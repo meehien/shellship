@@ -7,10 +7,10 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gdk, glib};
-use shellship_ui::draw::{Row, RowKind, Tool, ToolKind};
+use shellship_ui::draw::{RowKind, Tool, ToolKind};
 use shellship_ui::{user, words};
 
-use crate::rows::{self, Ctx, Made};
+use crate::rows::{self, Ctx, Made, Row};
 use crate::{icons, layout};
 
 pub fn is_one(r: &Row) -> bool {
@@ -18,7 +18,7 @@ pub fn is_one(r: &Row) -> bool {
 }
 
 /// The whole editor. `wide`: the parts of the toolbar are side by side as on it.
-pub fn editor(ctx: &Rc<Ctx>, all: &[&Row], wide: bool) -> (gtk::Box, Vec<Made>) {
+pub fn editor(ctx: &Rc<Ctx>, all: &[Row], wide: bool) -> (gtk::Box, Vec<Made>) {
     let content = layout::column(2);
     if wide {
         content.set_margin_start(layout::units(1));
@@ -39,7 +39,7 @@ pub fn editor(ctx: &Rc<Ctx>, all: &[&Row], wide: bool) -> (gtk::Box, Vec<Made>) 
             let head = layout::line(1);
             head.set_margin_top(layout::half());
             head.append(&name(r));
-            head.append(&layout::hint(&r.help));
+            head.append(&layout::hint(r.help));
             content.append(&head);
             let m = palette(ctx, r);
             content.append(&m.widget);
@@ -52,7 +52,7 @@ pub fn editor(ctx: &Rc<Ctx>, all: &[&Row], wide: bool) -> (gtk::Box, Vec<Made>) 
             m
         } else {
             let m = rows::drop_down(ctx, r);
-            bottom.append(&gtk::Label::new(Some(&r.title)));
+            bottom.append(&gtk::Label::new(Some(r.title)));
             bottom.append(&m.widget);
             m
         });
@@ -66,7 +66,7 @@ pub fn editor(ctx: &Rc<Ctx>, all: &[&Row], wide: bool) -> (gtk::Box, Vec<Made>) 
 }
 
 fn name(r: &Row) -> gtk::Label {
-    gtk::Label::builder().label(&r.title).xalign(0.0).css_classes(["shellship-tb-zone-title"]).build()
+    gtk::Label::builder().label(r.title).xalign(0.0).css_classes(["shellship-tb-zone-title"]).build()
 }
 
 fn children(b: &gtk::Widget) -> impl Iterator<Item = gtk::Widget> + use<> {
@@ -105,7 +105,7 @@ fn tile(r: &Row, t: &Tool, class: &str, picture: &gtk::Widget, name: gtk::Label)
     let b = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(layout::half()).css_classes([class]).tooltip_text(&t.tip).build();
     b.append(picture);
     b.append(&name);
-    let from = gtk::DragSource::builder().actions(gdk::DragAction::MOVE | gdk::DragAction::COPY).content(&gdk::ContentProvider::for_value(&rows::dragged(&r.among, &t.id))).build();
+    let from = gtk::DragSource::builder().actions(gdk::DragAction::MOVE | gdk::DragAction::COPY).content(&gdk::ContentProvider::for_value(&rows::dragged(r.among, &t.id))).build();
     from.connect_drag_begin(|from, _| {
         // Beside the pointer, so that the line where it would go stays in sight.
         from.set_icon(from.widget().map(|w| gtk::WidgetPaintable::new(Some(&w))).as_ref(), -12, -12);
@@ -176,12 +176,12 @@ fn zone(ctx: &Rc<Ctx>, r: &Row, wide: bool) -> Made {
     });
     let c = ctx.clone();
     Made::new(&all, None, move |r| {
-        if was.borrow().as_ref() == Some(&r.tools) {
+        if was.borrow().as_ref() == Some(r.tools) {
             return;
         }
         was.replace(Some(r.tools.clone()));
         children(there.upcast_ref()).collect::<Vec<_>>().iter().for_each(|w| there.remove(w));
-        for t in &r.tools {
+        for t in r.tools {
             let with = gtk::Overlay::builder().child(&picture(t)).build();
             let remove = gtk::Button::builder().child(&gtk::Image::builder().icon_name("window-close-symbolic").pixel_size(10).valign(gtk::Align::Center).build()).tooltip_text(words::REMOVE_TOOL).halign(gtk::Align::End).valign(gtk::Align::Start).css_classes(["image-button", "shellship-tb-remove", "flat"]).build();
             let (c, id) = (c.clone(), t.id.clone());
@@ -192,7 +192,7 @@ fn zone(ctx: &Rc<Ctx>, r: &Row, wide: bool) -> Made {
             there.append(&b);
         }
         if r.tools.is_empty() {
-            there.append(&gtk::Label::builder().label(&r.hint).css_classes(["dim-label", "shellship-tb-empty"]).hexpand(true).build());
+            there.append(&gtk::Label::builder().label(r.hint).css_classes(["dim-label", "shellship-tb-empty"]).hexpand(true).build());
         }
     })
 }
@@ -213,12 +213,12 @@ fn palette(ctx: &Rc<Ctx>, r: &Row) -> Made {
     takes(&all, r, false, move |from, _| user::row_moved(from, &id, false));
     let w = all.clone();
     Made::new(&all, None, move |r| {
-        if *was.borrow() == r.tools {
+        if *was.borrow() == *r.tools {
             return;
         }
         was.replace(r.tools.clone());
         w.remove_all();
-        for t in &r.tools {
+        for t in r.tools {
             let name = gtk::Label::builder().label(&t.label).justify(gtk::Justification::Center).wrap(true).max_width_chars(12).build();
             let b = tile(r, t, "shellship-tb-item", &picture(t), name);
             layout::class(&b, "used", t.on);

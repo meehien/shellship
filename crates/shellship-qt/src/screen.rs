@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::rc::Rc;
 
-use shellship_ui::draw::{Bars, Bottom, Drag, Layout, Pane, Place, Sheet, Spot, Summary, Theme};
+use shellship_ui::draw::{Bars, Bottom, Drag, Layout, Pane, Place, Frame, Spot, Summary, Theme};
 use shellship_ui::menu::MenuRequest;
 use shellship_ui::screen::{ListText, Metrics, Screen};
 
@@ -38,10 +38,10 @@ impl Screen for Window {
     fn summary(&self, s: &Summary) {
         (host().summary)(&s.give(&Hold::default()));
     }
-    fn sheets(&self, all: &[Rc<Sheet>]) {
+    fn frames(&self, all: &[Rc<Frame>]) {
         let h = Hold::default();
         let all: Vec<_> = all.iter().map(|s| s.give(&h)).collect();
-        (host().sheets)(List::new(&all));
+        (host().frames)(List::new(&all));
     }
     fn theme(&self, t: &Theme) {
         (host().theme)(&t.give(&Hold::default()));
@@ -89,8 +89,8 @@ impl Screen for Window {
     fn room(&self) -> (f32, f32) {
         (host().room)().into()
     }
-    fn sheet_room(&self) -> (f32, f32) {
-        (host().sheet_room)().into()
+    fn frame_room(&self) -> (f32, f32) {
+        (host().frame_room)().into()
     }
     fn area(&self) -> (f32, f32, f32, f32) {
         let a = (host().area)();

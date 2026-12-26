@@ -84,7 +84,7 @@ mod tests {
     fn every_window_is_known() {
         let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let mut used = std::collections::BTreeSet::new();
-        for f in std::fs::read_dir(crates.join("shellship-ui/src/sheets")).unwrap() {
+        for f in std::fs::read_dir(crates.join("shellship-ui/src/frames")).unwrap() {
             let text = std::fs::read_to_string(f.unwrap().path()).unwrap();
             for body in text.split("fn size(&self) -> &'static str {").skip(1) {
                 used.extend(body[..body.find('}').unwrap()].split('"').skip(1).step_by(2).map(str::to_owned));

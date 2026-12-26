@@ -18,7 +18,7 @@ const WINDOW: &[(&str, &str)] = &[
 ];
 
 /// Filled: the pin of a connection that has one.
-const FULL_PIN: &str = "pin-full";
+const FULL_PIN: &str = "pinned";
 
 macro_rules! files {
     ($($name:literal),*) => { &[$(($name, include_bytes!(concat!("../icons/", $name, ".svg")))),*] };
@@ -32,10 +32,19 @@ thread_local! {
     static MADE: RefCell<HashMap<(String, u32, i32), Image>> = RefCell::default();
 }
 
+/// What another picture stands for.
+fn drawn_as(name: &str) -> &str {
+    match name {
+        FULL_PIN => "pin",
+        "remove" => "close",
+        _ => name,
+    }
+}
+
 /// It follows the colour of the text.
 #[must_use]
 pub fn plain(name: &str) -> bool {
-    name == FULL_PIN || look::path(name).is_some() || WINDOW.iter().any(|(n, _)| *n == name)
+    look::path(drawn_as(name)).is_some() || WINDOW.iter().any(|(n, _)| *n == name)
 }
 
 /// `folder` is the colour of folders, `side` the size on the screen in pixels. It is drawn here once: an SVG would be
@@ -50,7 +59,7 @@ pub fn get(name: &str, folder: Color, side: i32) -> Image {
 fn make(name: &str, folder: Color, side: i32) -> Image {
     let svg = if name == "folder" {
         look::folder(folder.red(), folder.green(), folder.blue())
-    } else if let Some(svg) = look::svg(name.trim_end_matches("-full"), "#fff") {
+    } else if let Some(svg) = look::svg(drawn_as(name), "#fff") {
         if name == FULL_PIN { svg.replace("fill=\"none\"", "fill=\"#fff\"") } else { svg }
     } else if let Some((_, d)) = WINDOW.iter().find(|(n, _)| *n == name) {
         format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="{d}" fill="none" stroke="#fff" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>"##)
@@ -73,7 +82,7 @@ mod tests {
 
     #[test]
     fn every_picture_can_be_drawn() {
-        for name in look::LINES.iter().chain(WINDOW).map(|l| l.0).chain(look::FILES.iter().copied()).chain(["folder", FULL_PIN]) {
+        for name in look::LINES.iter().chain(WINDOW).map(|l| l.0).chain(look::FILES.iter().copied()).chain(["folder", FULL_PIN, "remove"]) {
             for side in [14, 16, 33, 64] {
                 let size = get(name, Color::from_rgb_u8(1, 2, 3), side).size();
                 assert_eq!((size.width, size.height), (side as u32, side as u32), "{name}");

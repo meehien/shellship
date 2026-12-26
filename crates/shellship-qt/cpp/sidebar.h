@@ -12,4 +12,5 @@ public:
 
 protected:
     void showEvent(QShowEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
 };

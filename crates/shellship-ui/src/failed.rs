@@ -10,8 +10,8 @@ use crate::exceptions::Exception;
 use crate::app::app;
 use crate::draw::Btn;
 use crate::list::Tab;
-use crate::sheet::btn;
-use crate::sheets::ask::sure;
+use crate::frame::btn;
+use crate::frames::ask::sure;
 
 /// The picture, the words (a title in the first line) and the buttons for it.
 pub fn page(t: &Tab, message: &str) -> (&'static str, String, Vec<Btn>) {

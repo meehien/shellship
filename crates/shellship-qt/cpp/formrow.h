@@ -16,9 +16,9 @@ class QToolButton;
 
 class FormRow : public QWidget {
 public:
-    // `sheet`: the number of its window. `first`: nothing is above it. `resets`: it has a default to go back to.
+    // `frame`: the number of its window. `first`: nothing is above it. `resets`: it has a default to go back to.
     // In a form that is no list of rows the window places the title and the cells, so that they stand in columns.
-    FormRow(const QByteArray &sheet, const bridge::Row &row, bridge::Form form, bool first, bool resets, QWidget *parent);
+    FormRow(const QByteArray &frame, const bridge::Row &row, bridge::Form form, bool first, bool resets, QWidget *parent);
     // It is not there any more.
     void leave();
     QLabel *title() const { return m_title; }
@@ -80,7 +80,7 @@ private:
     FormRow *under(const QPoint &pos, bool *behind) const;
     void aim(FormRow *at, bool behind);
 
-    const QByteArray m_sheet, m_id, m_key;
+    const QByteArray m_frame, m_id, m_key;
     const bridge::Form m_form;
     const bool m_resets;
     bool m_fills = false;

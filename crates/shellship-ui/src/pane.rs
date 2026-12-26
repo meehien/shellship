@@ -13,7 +13,7 @@ use shellship_model::views;
 use crate::exceptions::Exception;
 use crate::app::{PANES, app};
 use crate::list::{State, Tab};
-use crate::draw::{self, Colour, PaneState, Sort, ViewMode};
+use crate::draw::{self, Colour, Cut, Made, PaneState, Sort, ViewMode};
 use crate::system::system;
 
 #[derive(Default)]
@@ -58,7 +58,14 @@ fn usual_width(id: &str) -> f32 {
 }
 
 /// The icons make the height of a row where the toolkit's own style draws the lists.
-fn icon_size(d: settings::Density) -> f32 {
+fn icon_size(d: settings::Density, mode: ViewMode) -> f32 {
+    if Exception::SizesOfPictures.here() {
+        return match mode {
+            ViewMode::List => 22.0,
+            ViewMode::Icons => 56.0,
+            ViewMode::Columns => 18.0,
+        };
+    }
     match d {
         // Qt's desktops have larger icons where there is room.
         _ if !Exception::LargeIcons.here() => 16.0,
@@ -98,6 +105,12 @@ impl Pane {
         self.tabs.borrow_mut().insert(at, tab.clone());
         self.select(at);
         tab
+    }
+
+    /// The last tab stays, and a pinned one is unpinned first.
+    pub fn can_close(&self, n: usize) -> bool {
+        let all = self.tabs.borrow();
+        all.len() > 1 && all.get(n).is_some_and(|t| !t.look().pinned)
     }
 
     pub fn close(&self, n: usize) {
@@ -295,6 +308,8 @@ impl Pane {
                 tags: id == "tags",
                 sort: if view.sort != id { Sort::None } else if view.descending { Sort::Down } else { Sort::Up },
                 width: if id == "name" { 0.0 } else { width },
+                icon: id == "name",
+                cut: if id == "name" { Cut::Middle } else { Cut::End },
                 id,
                 ..draw::Column::blank()
             });
@@ -336,6 +351,8 @@ impl Pane {
                 colour: look.rgb().and_then(Colour::parse),
                 on: i == self.at.get(),
                 off: loc.server().is_some_and(|s| shellship_model::conn::peek(s).is_none()),
+                closes: self.can_close(i),
+                made: Made::new(),
             }
         });
         let crumbs = loc.crumbs();
@@ -345,6 +362,9 @@ impl Pane {
             text: if Exception::NoServerInPath.here() && to.path_string().is_empty() { "~".into() } else { text },
             tip: to.display(),
             last: i == last,
+            // The first one is the root, which is a sign by itself.
+            sign: i > 1,
+            made: Made::new(),
         });
         let (state, (icon, message, ways)) = match &*t.state.borrow() {
             State::List => (PaneState::List, Default::default()),
@@ -361,7 +381,7 @@ impl Pane {
             mode: ViewMode::of(&view.mode),
             // GTK draws its rows with room of their own around the text.
             row_height: Exception::RowsByDensity.or(view.density.row_height() as f32, view.density.height_for(text_size())),
-            icon_size: icon_size(view.density),
+            icon_size: icon_size(view.density, ViewMode::of(&view.mode)),
             zebra: settings::peek(|s| s.zebra),
             status_bar: settings::peek(|s| s.status_bar),
             name_width: t.name_width.get(),
@@ -377,6 +397,7 @@ impl Pane {
             before,
             after,
             drop,
+            made: Made::new(),
         });
         self.last.replace(Some(p.clone()));
         p
@@ -386,6 +407,6 @@ impl Pane {
     #[must_use]
     pub fn spot(&self) -> draw::Spot {
         let (t, (scroll_tick, top_tick)) = (self.tab(), self.ticks.get());
-        draw::Spot { status: t.status(), scroll_tick, scroll_row: t.current() as i32, top_tick }
+        draw::Spot { status: t.status(), scroll_tick, scroll_row: t.current() as i32, top_tick, made: Made::new() }
     }
 }

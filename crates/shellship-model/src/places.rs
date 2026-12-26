@@ -29,6 +29,16 @@ pub fn home() -> PathBuf {
     shellship_core::os::home()
 }
 
+/// Where a new local tab begins: the folder from the settings, or home while there is none (e.g. on a disk that is not connected).
+#[must_use]
+pub fn local() -> Location {
+    Location::Local(settings::peek(|s| local_or_home(&s.local_folder)))
+}
+
+fn local_or_home(own: &str) -> PathBuf {
+    Some(expand(own)).filter(|p| !own.is_empty() && p.is_dir()).unwrap_or_else(home)
+}
+
 impl Place {
     /// As [`encode`] writes it.
     #[must_use]
@@ -334,6 +344,14 @@ pub fn remember_recent(loc: &Location) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_local_tab_begins_in_the_chosen_folder_while_it_is_there() {
+        let _alone = settings::TEST_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let there = std::env::temp_dir();
+        assert_eq!(local_or_home(&there.display().to_string()), there);
+        assert_eq!((local_or_home(""), local_or_home("/no/such/folder")), (home(), home()));
+    }
 
     #[test]
     fn forms() {

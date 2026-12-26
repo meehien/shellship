@@ -8,10 +8,10 @@ use shellship_model::shortcut::Shortcut;
 use shellship_model::vfs::Location;
 
 use crate::exceptions::Exception;
-use crate::app::{PANES, SHEETS, SIDE, app};
+use crate::app::{PANES, FRAMES, SIDE, app};
 use crate::draw::{Colour, Panes, ViewMode};
 use crate::menu::{self, Item};
-use crate::sheet::{Open, Sheet};
+use crate::frame::{Open, Frame};
 use crate::{act, bars, files};
 
 /// Further than any list goes.
@@ -67,6 +67,20 @@ user! {
     fn tab_close(p: usize, i: usize) {
         app().activate(p);
         app().pane().close(i);
+    }
+
+    /// The middle button.
+    fn tab_middle(p: usize, i: usize) {
+        if app().panes()[p].can_close(i) {
+            app().activate(p);
+            app().pane().close(i);
+        }
+    }
+
+    /// A double click beside the tabs. It opens what the "+" opens.
+    fn tabs_twice(p: usize, at: At) {
+        enter_pane(p);
+        menu::open(bars::new_tab_menu(), at, 0.0, 0.0);
     }
 
     fn tab_menu(p: usize, i: usize, at: At) {
@@ -134,6 +148,29 @@ user! {
         }
     }
 
+    /// Before the field of the path takes the key. True: it is done.
+    fn path_key(p: usize, key: Option<&str>, held: Held, text: &str) -> bool {
+        match key {
+            Some("Return") if held.none() => path_go(p, text),
+            Some("Escape") if held.none() => {
+                path_edit(p, false);
+                app().focus();
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// The same in the field of the filter.
+    fn filter_key(p: usize, key: Option<&str>, held: Held) -> bool {
+        match key {
+            Some("Return" | "Down") if held.none() => filter_close(p, true),
+            Some("Escape") if held.none() => filter_close(p, false),
+            _ => return false,
+        }
+        true
+    }
+
     fn filter(p: usize, text: &str) {
         app().panes()[p].tab().filter(text);
     }
@@ -150,10 +187,6 @@ user! {
         } else if t.chosen().is_empty() {
             t.step(1, false);
         }
-    }
-
-    fn retry(p: usize) {
-        app().panes()[p].tab().browser.reload_now();
     }
 
     /// One of `Pane::ways` out of a folder that can't be shown.
@@ -255,6 +288,12 @@ user! {
         files::lift(p, row);
     }
 
+    /// Where the toolkit drags: its files or its tab, or files of another program (`from`: None), are over this place. None:
+    /// they have left the window. True: the pane there takes them, and says so ([`Pane::drop`](crate::draw::Pane)).
+    fn over(from: Option<usize>, at: Option<At>) -> bool {
+        files::over(from, at)
+    }
+
     fn drop(at: At, shift: bool) {
         files::dropped(at.0, at.1, shift);
     }
@@ -312,6 +351,20 @@ user! {
         bars::search(text);
     }
 
+    /// Before the search field takes the key. True: it is done.
+    fn search_key(key: Option<&str>, held: Held, text: &str) -> bool {
+        match key {
+            Some("Return") if held.none() => bars::search(text),
+            Some("Escape") if held.none() => {
+                app().tab().filter("");
+                app().focus();
+            }
+            Some("Down") if held.none() => app().focus(),
+            _ => return false,
+        }
+        true
+    }
+
     /// Back to the files.
     fn search_leave() {
         app().focus();
@@ -331,9 +384,9 @@ user! {
         bars::rest_menu(from, at.0, at.1);
     }
 
-    /// A line of the sidebar.
-    fn place(i: usize, new_tab: bool) {
-        app().bars.place(i, new_tab);
+    /// A line of the sidebar. With the middle button or Control it opens in a new tab.
+    fn place(i: usize, held: Held, middle: bool) {
+        app().bars.place(i, middle || held.ctrl);
         // Qt's sidebar has the keyboard after a click, as all lists of its desktop.
         if !Exception::SidebarHasKeys.here() {
             app().focus();
@@ -392,33 +445,33 @@ user! {
 
     /// The window is to be closed: ask first, if something runs.
     fn quit() {
-        crate::sheets::small::quit();
+        crate::frames::small::quit();
     }
 }
 
-// ---- windows inside the window ---------------------------------------------------------------------------
+// ---- windows and sheets ---------------------------------------------------------------------------
 
 /// Do something with the window on top.
-fn top(f: impl FnOnce(&Rc<Open>, Rc<dyn Sheet>)) {
-    if let Some(o) = app().sheets.top() {
-        f(&o, o.sheet.clone());
-        app().change(SHEETS);
+fn top(f: impl FnOnce(&Rc<Open>, Rc<dyn Frame>)) {
+    if let Some(o) = app().frames.top() {
+        f(&o, o.frame.clone());
+        app().change(FRAMES);
     }
 }
 
 user! {
     /// The value of a row was changed: chosen, switched, or typed and left. That can come when another window is already
     /// on top, so it says which one it is for.
-    fn row(sheet: &str, id: &str, value: &str) {
-        if let Some(o) = app().sheets.with_id(sheet) {
-            o.sheet.clone().set(id, value);
-            app().change(SHEETS);
+    fn row(frame: &str, id: &str, value: &str) {
+        if let Some(o) = app().frames.with_id(frame) {
+            o.frame.clone().set(id, value);
+            app().change(FRAMES);
         }
     }
 
     /// This window has the keyboard now, or the main one (""), where they are windows of their own.
-    fn front(sheet: &str) {
-        app().sheets.activate(sheet);
+    fn front(frame: &str) {
+        app().frames.activate(frame);
     }
 
     /// It is being typed.
@@ -450,7 +503,7 @@ user! {
                 let (s, id) = (s.clone(), id.to_string());
                 let i = Item::new(label, move || {
                     s.clone().set(&id, &value);
-                    app().change(SHEETS);
+                    app().change(FRAMES);
                 })
                 .radio(on);
                 match dot {
@@ -476,9 +529,9 @@ user! {
         });
     }
 
-    /// To the place of another row, or behind it.
-    fn row_moved(row: &str, to: &str, behind: bool) {
-        top(|_, s| s.moved(row, to, behind));
+    /// A row was dropped on the upper or the lower half of another one: to its place, or behind it. A title begins its list.
+    fn row_moved(row: &str, to: &str, lower: bool) {
+        top(|_, s| s.moved(row, to, lower || to.starts_with("begin:")));
     }
 
     /// A line of the list at the side.
@@ -500,10 +553,10 @@ user! {
 
     /// A field has the keyboard now: who goes there does not want to give a shortcut any more.
     fn field() {
-        if let Some(o) = app().sheets.top()
+        if let Some(o) = app().frames.top()
             && o.recording.take().is_some()
         {
-            app().change(SHEETS);
+            app().change(FRAMES);
         }
     }
 
@@ -539,7 +592,7 @@ user! {
     }
 
     fn close() {
-        app().sheets.close_top();
+        app().frames.close_top();
     }
 
     /// Return in a field.
@@ -548,14 +601,14 @@ user! {
     }
 }
 
-fn open_line(o: &Rc<Open>, s: Rc<dyn Sheet>, i: usize) {
+fn open_line(o: &Rc<Open>, s: Rc<dyn Frame>, i: usize) {
     if !o.is_title(i) {
         s.open(i);
     }
 }
 
 /// Return: the button in colour, or the line that is selected.
-fn press_default(o: &Rc<Open>, s: Rc<dyn Sheet>) {
+fn press_default(o: &Rc<Open>, s: Rc<dyn Frame>) {
     if let Some(b) = o.default_button() {
         s.button(&b, middle());
     } else if let Some(i) = o.chosen().first() {
@@ -595,18 +648,18 @@ user! {
     /// PgDown, Up, Down, Left, Right, Space, Menu, Pause or F1 to F24. None: only what is held, or an unknown one.
     fn key_first(key: Option<&str>, held: Held) -> bool {
         let a = app();
-        let Some(o) = a.sheets.top() else { return false };
+        let Some(o) = a.frames.top() else { return false };
         let recording = o.recording.borrow().clone();
         if let Some(row) = recording {
             match key {
                 None => {}
-                Some("Escape") if held.none() => a.sheets.close_top(),
+                Some("Escape") if held.none() => a.frames.close_top(),
                 Some(k) => {
                     o.recording.replace(None);
                     let none = k == "Backspace" && held.none();
                     let keys = written(k, held).map_or_else(|| held.write(k), |s| s.to_string());
-                    o.sheet.clone().set(&row, if none { "" } else { &keys });
-                    a.change(SHEETS);
+                    o.frame.clone().set(&row, if none { "" } else { &keys });
+                    a.change(FRAMES);
                 }
             }
             return true;
@@ -627,8 +680,8 @@ user! {
     /// After anything that has the keyboard. True: it is taken.
     fn key(key: Option<&str>, held: Held) -> bool {
         let Some(key) = key else { return false };
-        match app().sheets.top() {
-            Some(o) => sheet_key(&o, key, held),
+        match app().frames.top() {
+            Some(o) => frame_key(&o, key, held),
             None => list_key(key, held),
         }
     }
@@ -636,8 +689,8 @@ user! {
     /// The same where the keyboard is on something beside the files that moves it by the arrow keys and Tab itself.
     fn key_beside(key: Option<&str>, held: Held) -> bool {
         let Some(key) = key else { return false };
-        match app().sheets.top() {
-            Some(o) => sheet_key(&o, key, held),
+        match app().frames.top() {
+            Some(o) => frame_key(&o, key, held),
             None => match key {
                 "Escape" | "F10" | "Menu" => list_key(key, held),
                 _ => shortcut(key, held),
@@ -652,16 +705,16 @@ fn written(key: &str, held: Held) -> Option<Shortcut> {
     Shortcut::any(&Held { shift: held.shift && !sign, ..held }.write(key)).ok()
 }
 
-fn sheet_key(o: &Rc<Open>, key: &str, held: Held) -> bool {
-    let s = o.sheet.clone();
+fn frame_key(o: &Rc<Open>, key: &str, held: Held) -> bool {
+    let s = o.frame.clone();
     if s.clone().key(&held.write(key)) {
-        app().change(SHEETS);
+        app().change(FRAMES);
         return true;
     }
     match key {
-        "Escape" => app().sheets.close_top(),
+        "Escape" => app().frames.close_top(),
         // The window is what this key closes there.
-        _ if o.is_own() && written(key, held).is_some_and(|k| actions::keys("close-tab").contains(&k.to_string())) => app().sheets.close_top(),
+        _ if o.is_own() && written(key, held).is_some_and(|k| actions::keys("close-tab").contains(&k.to_string())) => app().frames.close_top(),
         "Return" if held.none() => top(press_default),
         _ if !o.has_table() => return false,
         "Up" => o.step(-1, held.shift),
@@ -676,7 +729,7 @@ fn sheet_key(o: &Rc<Open>, key: &str, held: Held) -> bool {
         "F10" if held.shift => menu::open(o.menu(None), middle(), 0.0, 0.0),
         _ => return false,
     }
-    app().change(SHEETS);
+    app().change(FRAMES);
     true
 }
 

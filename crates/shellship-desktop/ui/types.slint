@@ -1,11 +1,11 @@
 // What the program tells the interface. All state is in Rust; these are pictures of it.
 
-export struct Btn { id: string, label: string, icon: string, enabled: bool, kind: string, tip: string, on: bool }
+export struct Btn { id: string, label: string, icon: string, enabled: bool, kind: string, tip: string, on: bool, opens: bool, usual: bool }
 
 // ---- panes ---------------------------------------------------------------------------------------
-export struct Tab { title: string, icon: string, tip: string, pinned: bool, coloured: bool, colour: color, on: bool, off: bool }
-export struct Crumb { text: string, tip: string, last: bool }
-export struct Column { id: string, title: string, width: length, right: bool, mono: bool, tags: bool, sort: int }
+export struct Tab { title: string, icon: string, tip: string, pinned: bool, coloured: bool, colour: color, on: bool, off: bool, closes: bool }
+export struct Crumb { text: string, tip: string, last: bool, sign: bool }
+export struct Column { id: string, title: string, width: length, right: bool, mono: bool, tags: bool, sort: int, icon: bool }
 export struct Entry {
     name: string, icon: string, cells: [string], tags: [color], sign: string, sign-colour: color, tip: string,
     header: bool, open: bool, selected: bool, current: bool, dim: bool,
@@ -17,19 +17,33 @@ export struct Pane {
     mode: string,
     row-height: length, icon-size: length, zebra: bool, status-bar: bool, name-width: length,
     // "", "loading" or a message
-    state: string, message: string, empty: string,
+    state: string, message: string, message-icon: string, ways: [Btn], empty: string,
     editing: bool, path: string,
     filtering: bool, filter: string,
-    before: [Entry], after: [Entry],
+    before: [[Entry]], after: [Entry],
     drop: bool,
 }
 
-// ---- windows ("sheets") inside the window ------------------------------------------------------------
-export struct Cell { label: string, on: bool, part: bool, tip: string }
+// ---- windows ("frames") inside the window ------------------------------------------------------------
+export struct Cell { label: string, on: bool, part: bool, tip: string, enabled: bool }
+// tone: 0: as usual, 1: good, 2: a warning
+export struct Badge { label: string, tone: int, tip: string }
+// The colours of a small picture of the window.
+export struct Look {
+    accent: color, window: color, toolbar: color, text: color, secondary: color, list: color, alternate: color,
+    inactive-selection: color, bars: color, lines: color, folder: color,
+}
 export struct Row {
     id: string, kind: string, title: string, help: string, value: string, hint: string, detail: string, icon: string,
-    choices: [string], choice: string, on: bool, enabled: bool, changed: bool, bad: bool,
-    unit: string, colour: color, cells: [Cell], buttons: [Btn],
+    choices: [string], choice: string, on: bool, enabled: bool, changed: bool, bad: bool, warns: bool,
+    unit: string, least: int, most: int, colour: color, cells: [Cell], buttons: [Btn], badges: [Badge], looks: [[Look]],
+    tip: string, mono: bool,
+    // The control has the line below the title for itself.
+    wide: bool,
+    // Of cells: the names of the columns.
+    head: bool,
+    // Only its buttons change it.
+    fixed: bool,
     // So much of a name is selected at first (0: all of it).
     part: int,
     // It is moved among the rows with the same word.
@@ -47,16 +61,22 @@ export struct Side {
     title: string, detail: string, icon: string, header: bool, colour: color, coloured: bool, on: bool, sign: string, tip: string,
     // In a tree. fold: 0: nothing below it, 1: closed, 2: open
     depth: int, fold: int, pinned: bool,
+    // Of its server: 0: none, 1: off, 2: on its way, 3: on
+    link: int,
 }
-export struct Sheet {
+export struct Frame {
     id: string, title: string, width: length, height: length, info: string,
     has-side: bool, side: [Side], side-width: length, side-tree: bool, side-search: string, side-buttons: [Btn], side-find: bool, side-hint: string,
     heading: string, rows: [Row], halves: bool,
     find: bool, find-hint: string, find-text: string,
-    columns: [Column], lines: [Line], line-height: length, table: bool,
+    columns: [Column], lines: [Line], line-height: length, zebra: bool, table: bool,
+    // In place of the lines or of the content, and a name above it.
+    empty: string, empty-name: string,
     // Columns with titles; rows with a default to go back to
     heads: bool, resets: bool,
-    text: string, has-text: bool, mono: bool, icon: string, picture: image, has-picture: bool,
+    text: string, has-text: bool, mono: bool, icon: string,
+    // The text gets all the room there is; the picture is that of a warning.
+    long: bool, warns: bool, picture: image, has-picture: bool,
     status: string, bad: bool, busy: bool,
     left: [Btn], right: [Btn],
     scroll-tick: int, scroll-line: int,
@@ -65,12 +85,13 @@ export struct Sheet {
 }
 
 // ---- the rest of the window ---------------------------------------------------------------------------
-export struct MenuEntry { label: string, keys: string, line: bool, sub: bool, enabled: bool, checkable: bool, on: bool, radio: bool, dot: bool, colour: color, heading: bool, gap: bool, group: string, first: bool, last: bool, edits: bool, pins: bool, pinned: bool, icon: string, tinted: bool, tint: color }
+export struct ItemBtn { icon: string, tip: string, always: bool }
+export struct MenuEntry { label: string, keys: string, line: bool, sub: bool, enabled: bool, checkable: bool, on: bool, radio: bool, dot: bool, colour: color, heading: bool, gap: bool, group: string, first: bool, last: bool, detail: string, buttons: [ItemBtn], always: bool, icon: string, tinted: bool, tint: color }
 // `current`: of each entry. `seen`: one place, of the entry that has to be seen. They change with each step, and the size of the menu
 // depends on everything in `entries`, so they are in models of their own.
 export struct Menu { id: int, x: length, other-x: length, y: length, other-y: length, width: length, entries: [MenuEntry], current: [bool], seen: [length] }
-export struct Tool { id: string, label: string, icon: string, tip: string, shown: bool, on: bool, enabled: bool, kind: string, place: string }
-export struct Place { title: string, detail: string, icon: string, header: bool, colour: color, coloured: bool, tinted: bool, on: bool, connected: bool }
+export struct Tool { id: string, label: string, icon: string, tip: string, shown: bool, on: bool, enabled: bool, switches: bool, opens: bool, kind: string, place: string }
+export struct Place { title: string, detail: string, aside: string, icon: string, header: bool, colour: color, coloured: bool, tinted: bool, on: bool, link: int }
 export struct Job { title: string, route: string, icon: string, status: string, fraction: float, busy: bool, bar: bool, bad: bool, buttons: [Btn] }
 // What changes in a pane with each key. All that uses a part of a struct is drawn again when any other part changes, so this is not in `Pane`.
 export struct Spot {
@@ -78,4 +99,4 @@ export struct Spot {
     // Changes when `scroll-row` has to come into view.
     scroll-tick: int, scroll-row: int, top-tick: int,
 }
-export struct Panel { title: string, closes: bool }
+export struct Panel { title: string, closes: bool, log: bool }

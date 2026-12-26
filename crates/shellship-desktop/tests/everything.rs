@@ -30,7 +30,7 @@ const SAME: &[(&[&str], &str)] = &[
     (&["Copy All"], "it is in the clipboard"),
     (&["Refresh", "Try Again", "Retry", "Compare Again"], "it is the same again"),
     (&["Minimize", "Maximize", "Close ShellShip"], "there is no window on a screen"),
-    (&["List", "Transfers", "Documents", "website", "here"], "it is what is shown already"),
+    (&["List", "Transfers", "Documents", "website", "here", "ShellShip Dark"], "it is what is shown already"),
     (&["Sort By"], "the scene has opened it"),
     (&["New"], "the empty connection is shown already"),
     (&["Unpin “Raspberry Pi”"], "the scene has made a menu that does not follow"),
@@ -52,7 +52,7 @@ struct Element {
 }
 
 fn title() -> String {
-    app().sheets.top().map(|o| o.sheet.view().title).unwrap_or_default()
+    app().frames.top().map(|o| o.frame.view().title).unwrap_or_default()
 }
 
 /// All that can be used now, each kind once: the first two rows of each list count.
@@ -64,7 +64,7 @@ fn elements(s: &Stage) -> Vec<Element> {
     let mut all = Vec::new();
     // Below a menu or a window inside the window nothing can be reached; without one, everything can.
     let parts: Vec<(String, Area)> = layers(&the_window().ui).iter().map(|l| (l.type_name().unwrap_or_default().to_string(), Area::of(l))).collect();
-    let below = !the_window().menus.is_open() && app().sheets.is_empty();
+    let below = !the_window().menus.is_open() && app().frames.is_empty();
     let on_top = if below { vec![the_window().ui.root_element()] } else { layers(&the_window().ui) };
     for l in on_top {
         let own = Area::of(&l).both(window);
@@ -344,6 +344,22 @@ fn gestures(s: &Stage) {
     drag((first.x + 40.0, first.y + 12.0), (last.x + last.w - 10.0, last.y + 12.0));
     expect("a tab that is dragged beside another one", &["tab-drag", "tab-drop", "tab-moved"]);
 
+    // The other ways to open and to close a tab
+    fresh();
+    a.pane().open(a.tab().loc());
+    stage::settle();
+    let _ = s.draw();
+    let last = tab(1);
+    press(s, at((last.x + 40.0, last.y + 12.0)), PointerEventButton::Middle);
+    expect("the middle button on a tab", &["tab-middle"]);
+    fresh();
+    let first = tab(0);
+    // The window is wide enough for some room beside the button that adds one, except where the tabs are wide.
+    if !the_window().ui.global::<shellship_desktop::ui::M>().get_wide_tabs() {
+        twice((first.x + first.w + 120.0, first.y + 12.0));
+        expect("a double click beside the tabs", &["tabs-twice"]);
+    }
+
     // A field, and what the keys do there
     fresh();
     let search = Area::of(&with(AccessibleRole::TextInput)[0]);
@@ -351,11 +367,11 @@ fn gestures(s: &Stage) {
     type_one(s, "n".into());
     type_one(s, char::from(Key::Return).into());
     type_one(s, char::from(Key::Escape).into());
-    expect("the search", &["narrow", "search"]);
+    expect("the search", &["narrow", "search-key"]);
     fresh();
     press(s, search, PointerEventButton::Left);
     type_one(s, char::from(Key::Escape).into());
-    expect("Escape in the search", &["search-leave"]);
+    expect("Escape in the search", &["search-key"]);
 
     fresh();
     let status = ElementHandle::find_by_element_id(&the_window().ui, "PaneView::status-line").next().expect("a status bar");
@@ -382,7 +398,7 @@ fn gestures(s: &Stage) {
 
     // Windows inside the window
     fresh();
-    shellship_ui::inside::sheets::connection::open(None);
+    shellship_ui::inside::frames::connection::open(None);
     stage::settle();
     let _ = s.draw();
     let rows = || layers(&the_window().ui)[0].query_descendants().match_accessible_role(AccessibleRole::ListItem).find_all();
@@ -392,7 +408,7 @@ fn gestures(s: &Stage) {
     fresh();
     act::run("sync");
     stage::settle();
-    app().sheets.top().expect("the window").sheet.clone().button("go", (0.0, 0.0));
+    app().frames.top().expect("the window").frame.clone().button("go", (0.0, 0.0));
     let end = Instant::now() + Duration::from_secs(5);
     while rows().is_empty() && Instant::now() < end {
         std::thread::sleep(Duration::from_millis(5));
@@ -406,27 +422,35 @@ fn gestures(s: &Stage) {
     expect("a double click on a line", &["line", "line-open"]);
     // Somebody who goes into a field does not want to give a shortcut any more.
     fresh();
-    shellship_ui::inside::sheets::settings::open("shortcuts");
+    shellship_ui::inside::frames::settings::open("shortcuts");
     stage::settle();
     let _ = s.draw();
     press(s, Area::of(&button(&shellship_ui::menu::keys("Ctrl+R"))), PointerEventButton::Left);
-    assert!(app().sheets.top().is_some_and(|o| o.recording.borrow().is_some()), "it waits for the keys");
+    assert!(app().frames.top().is_some_and(|o| o.recording.borrow().is_some()), "it waits for the keys");
     let search = Area::of(&layers(&the_window().ui)[0].query_descendants().match_accessible_role(AccessibleRole::TextInput).find_all()[0]);
     let _ = heard();
     press(s, search, PointerEventButton::Left);
     type_one(s, "a".into());
     expect("a letter in a field after the button of a shortcut", &["side-find"]);
     fresh();
-    shellship_ui::inside::sheets::settings::open("toolbar");
+    shellship_ui::inside::frames::settings::open("toolbar");
     stage::settle();
     let _ = s.draw();
-    let sheet = Area::of(&layers(&the_window().ui)[0]);
-    s.window.dispatch_event(WindowEvent::PointerScrolled { position: LogicalPosition::new(sheet.x + sheet.w * 0.6, sheet.y + sheet.h * 0.6), delta_x: 0.0, delta_y: -2000.0 });
+    let frame = Area::of(&layers(&the_window().ui)[0]);
+    s.window.dispatch_event(WindowEvent::PointerScrolled { position: LogicalPosition::new(frame.x + frame.w * 0.6, frame.y + frame.h * 0.6), delta_x: 0.0, delta_y: -2000.0 });
     let _ = s.draw();
     let item = |label: &str| Area::of(of("FormRow").iter().rfind(|e| e.accessible_label().is_some_and(|l| l == label)).unwrap_or_else(|| panic!("no row “{label}”")));
     let (from, to) = (item("Terminal"), item("VS Code"));
     drag((from.x + 40.0, from.y + from.h / 2.0), (to.x + 60.0, to.y + to.h - 6.0));
     expect("an item of the toolbar that is dragged", &["row-moved"]);
+    fresh();
+    shellship_model::options::set("at-once", "5").expect("an option");
+    shellship_ui::inside::frames::settings::open("transfers");
+    stage::settle();
+    let _ = s.draw();
+    let back = with(AccessibleRole::Button).into_iter().find(|e| e.accessible_enabled() != Some(false) && e.accessible_label().is_some_and(|l| l == shellship_ui::words::BACK_TO_DEFAULT)).expect("the button of what is changed");
+    press(s, Area::of(&back), PointerEventButton::Left);
+    expect("the way back of an option", &["row-default"]);
     before.restore(s);
 }
 

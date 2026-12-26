@@ -25,7 +25,7 @@
 #include "chips.h"
 #include "layout.h"
 #include "look.h"
-#include "sheet.h"
+#include "frame.h"
 #include "window.h"
 
 namespace {
@@ -62,8 +62,8 @@ bool sameChoices(const QComboBox *c, const bridge::List<bridge::Text> &choices) 
 
 } // namespace
 
-FormRow::FormRow(const QByteArray &sheet, const bridge::Row &row, bridge::Form form, bool first, bool resets, QWidget *parent)
-    : QWidget(parent), m_sheet(sheet), m_id(row.id.bytes()), m_key(key(row, first)), m_form(form), m_resets(resets) {
+FormRow::FormRow(const QByteArray &frame, const bridge::Row &row, bridge::Form form, bool first, bool resets, QWidget *parent)
+    : QWidget(parent), m_frame(frame), m_id(row.id.bytes()), m_key(key(row, first)), m_form(form), m_resets(resets) {
     m_layout = new QVBoxLayout(this);
     const int edge = form == bridge::Form::Rows ? ui::unit() / 2 : 0;
     m_layout->setContentsMargins(0, edge, 0, edge);
@@ -193,8 +193,8 @@ void FormRow::line(const bridge::Row &row, QWidget *control) {
     m_reset->setIcon(look::button(QStringLiteral("reset")));
     m_reset->setAutoRaise(true);
     m_reset->setMinimumSize(ui::icon() + 2, ui::icon() + 2);
-    m_reset->setToolTip(word::RESET);
-    m_reset->setAccessibleName(word::RESET + QStringLiteral(": ") + title->text());
+    m_reset->setToolTip(word::BACK_TO_DEFAULT);
+    m_reset->setAccessibleName(word::BACK_TO_DEFAULT + QStringLiteral(": ") + title->text());
     // It keeps its place, also in windows without defaults: the fields of all windows stand alike.
     QSizePolicy keep = m_reset->sizePolicy();
     keep.setRetainSizeWhenHidden(true);
@@ -223,7 +223,7 @@ void FormRow::line(const bridge::Row &row, QWidget *control) {
 
 bool FormRow::isField() const { return qobject_cast<QLineEdit *>(m_control); }
 
-void FormRow::changed(const QString &value) const { bridge::user_row(m_sheet, m_id, value.toUtf8()); }
+void FormRow::changed(const QString &value) const { bridge::user_row(m_frame, m_id, value.toUtf8()); }
 
 void FormRow::press(const QByteArray &button, const QWidget *from) const { bridge::user_row_button(m_id, button, MainWindow::at(from, QPoint(0, from->height()))); }
 
@@ -304,7 +304,8 @@ void FormRow::file(const bridge::Row &row) {
     field(row, false, false);
     auto *e = static_cast<QLineEdit *>(m_control);
     QAction *a = e->addAction(QIcon::fromTheme(QStringLiteral("document-open-folder"), QIcon::fromTheme(QStringLiteral("folder-open"))), QLineEdit::TrailingPosition);
-    a->setToolTip(word::CHOOSE);
+    a->setToolTip(row.tip);
+    e->setReadOnly(row.fixed);
     connect(a, &QAction::triggered, this, [this, e] { press("choose", e); });
 }
 
@@ -327,6 +328,12 @@ void FormRow::combo(const bridge::Row &row, bool typed) {
             c->clear();
             for (const bridge::Text &t : r.choices)
                 c->addItem(t);
+            if (r.looks.size) {
+                c->setIconSize(QSize(2 * (ui::icon() - 4), ui::icon() - 4));
+                int n = 0;
+                for (const bridge::List<bridge::Look> &l : r.looks)
+                    c->setItemIcon(n++, l.size ? look::window(l) : QIcon());
+            }
             if (typed)
                 c->setEditText(now);
         }
@@ -462,13 +469,13 @@ private:
 
 void FormRow::keys(const bridge::Row &row) {
     auto *e = new KeysEdit(m_id, this);
-    e->setPlaceholderText(word::PRESS_SHORTCUT);
     line(row, e);
     QAction *none = e->addAction(look::button(QStringLiteral("close")), QLineEdit::TrailingPosition);
     none->setObjectName(QStringLiteral("no-keys"));
     none->setToolTip(word::NO_SHORTCUT);
     connect(none, &QAction::triggered, this, [this] { changed({}); });
     m_set = [e, none](const bridge::Row &r) {
+        e->setPlaceholderText(r.on ? word::PRESS_KEYS : word::NONE);
         e->setText(r.value);
         none->setVisible(!r.value.empty());
     };
@@ -725,19 +732,17 @@ void FormRow::cells(const bridge::Row &row) {
     } else {
         m_cells << title;
     }
-    // The first row only names the columns.
-    const bool names = m_id == "head";
     int n = 0;
     QList<QWidget *> all;
     for (const bridge::Cell &c : row.cells) {
         QWidget *w;
-        if (names) {
+        if (row.head) {
             w = new QLabel(c.label, in);
             w->setEnabled(false);
         } else {
             auto *b = new QCheckBox(in);
             // Only the last one stands for itself.
-            if (n == 3)
+            if (n + 1 == int(row.cells.size))
                 b->setText(c.label);
             b->setAccessibleName(title->text() + QStringLiteral(": ") + c.label);
             connect(b, &QCheckBox::clicked, this, [this, n] { bridge::user_row_button(m_id, QByteArray::number(n), {}); });
@@ -745,7 +750,7 @@ void FormRow::cells(const bridge::Row &row) {
         }
         w->setToolTip(c.tip);
         if (l)
-            l->addWidget(w, 1, n == 3 ? Qt::AlignLeft : Qt::AlignHCenter);
+            l->addWidget(w, 1, n + 1 == int(row.cells.size) ? Qt::AlignLeft : Qt::AlignHCenter);
         else
             m_cells << w;
         all << w;
@@ -755,7 +760,7 @@ void FormRow::cells(const bridge::Row &row) {
         int i = 0;
         for (const bridge::Cell &c : r.cells)
             if (auto *b = qobject_cast<QCheckBox *>(all.value(i++))) {
-                b->setEnabled(r.enabled);
+                b->setEnabled(r.enabled && c.enabled);
                 b->setTristate(c.part);
                 b->setCheckState(c.part ? Qt::PartiallyChecked : c.on ? Qt::Checked : Qt::Unchecked);
             }

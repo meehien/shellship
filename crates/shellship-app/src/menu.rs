@@ -8,7 +8,6 @@ use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 use shellship_ui::menu::{GroupStyle, Item, MenuRequest, Source, What};
 use shellship_ui::draw::Btn;
-use shellship_ui::words;
 
 use crate::{icons, layout};
 
@@ -196,7 +195,7 @@ impl Made {
 
 /// GTK draws only text and a tick.
 fn is_own(i: &Item) -> bool {
-    i.picture.is_some() || i.dot.is_some() || i.pin.is_some() || i.group.is_some()
+    i.picture.is_some() || i.dot.is_some() || !i.buttons.is_empty() || i.group.is_some()
 }
 
 /// A line under a letter is not meant.
@@ -211,13 +210,9 @@ fn name_of(c: char) -> Option<glib::GString> {
     key.name()
 }
 
-/// "Ctrl+Shift+Y" as GTK writes it.
-pub fn accelerator(keys: &str) -> Option<String> {
-    let (held, key) = match keys.strip_suffix('+') {
-        Some(held) if !keys.is_empty() => (held.trim_end_matches('+'), "plus"),
-        _ => keys.rsplit_once('+').unwrap_or(("", keys)),
-    };
-    let key = match key {
+/// A key of shellship-ui as GTK calls it.
+fn key_name(key: &str) -> Option<String> {
+    let name = match key {
         "Del" => "Delete".into(),
         "Backspace" => "BackSpace".into(),
         "PgUp" => "Page_Up".into(),
@@ -227,6 +222,16 @@ pub fn accelerator(keys: &str) -> Option<String> {
         k if k.chars().count() == 1 => k.chars().next().and_then(name_of).map_or(k.to_lowercase(), |n| n.to_lowercase()),
         k => k.to_string(),
     };
+    (!name.is_empty()).then_some(name)
+}
+
+/// "Ctrl+Shift+Y" as GTK writes it.
+pub fn accelerator(keys: &str) -> Option<String> {
+    let (held, key) = match keys.strip_suffix('+') {
+        Some(held) if !keys.is_empty() => (held.trim_end_matches('+'), "plus"),
+        _ => keys.rsplit_once('+').unwrap_or(("", keys)),
+    };
+    let key = key_name(key).unwrap_or_default();
     let held: String = held.split('+').filter(|h| !h.is_empty()).map(|h| if h == "Ctrl" { "<Control>".into() } else { format!("<{h}>") }).collect();
     (!key.is_empty()).then(|| held + &key).filter(|k| gtk::accelerator_parse(k).is_some())
 }
@@ -284,6 +289,41 @@ fn fill(all: &gtk::Box, source: &Source, from: usize, count: usize) {
     }
 }
 
+/// The buttons at the end of an entry, each with its key on `line`. `again` fills the menu once more.
+fn at_end(i: &Item, line: &impl IsA<gtk::Widget>, picture: impl Fn(&str) -> gtk::Widget, again: Rc<dyn Fn()>) -> Vec<gtk::Button> {
+    let all: Vec<_> = i
+        .buttons
+        .iter()
+        .map(|b| {
+            let w = gtk::Button::builder().child(&picture(b.icon)).tooltip_text(b.tip).valign(gtk::Align::Center).css_classes(["flat"]).build();
+            let (closes, press, again) = (b.closes, b.press.clone(), again.clone());
+            w.connect_clicked(move |w| {
+                if closes {
+                    close_around(w.upcast_ref());
+                    press();
+                } else {
+                    press();
+                    again();
+                }
+            });
+            w
+        })
+        .collect();
+    let keys: Vec<_> = i.buttons.iter().zip(&all).filter_map(|(b, w)| Some((gdk::Key::from_name(key_name(b.key)?)?, w.downgrade()))).collect();
+    if !keys.is_empty() {
+        let pressed = gtk::EventControllerKey::new();
+        pressed.connect_key_pressed(move |_, key, _, _| match keys.iter().find(|(k, _)| *k == key).and_then(|(_, w)| w.upgrade()) {
+            Some(w) => {
+                w.emit_clicked();
+                glib::Propagation::Stop
+            }
+            None => glib::Propagation::Proceed,
+        });
+        line.add_controller(pressed);
+    }
+    all
+}
+
 fn line(i: &Item, f: &Rc<dyn Fn()>, again: Rc<dyn Fn()>) -> gtk::Box {
     let line = gtk::Box::builder().css_classes(["line"]).build();
     let open = gtk::Button::builder().css_classes(["flat"]).hexpand(true).sensitive(i.enabled).build();
@@ -305,16 +345,11 @@ fn line(i: &Item, f: &Rc<dyn Fn()>, again: Rc<dyn Fn()>) -> gtk::Box {
         f();
     });
     line.append(&open);
-    if let Some(p) = &i.pin {
-        if p.0 {
-            line.add_css_class("pinned");
-        }
-        let b = gtk::Button::builder().child(&icons::small("pin", 14)).tooltip_text(if p.0 { words::UNPIN } else { words::PIN }).valign(gtk::Align::Center).css_classes(["flat", "pin"]).build();
-        let pin = p.1.clone();
-        b.connect_clicked(move |_| {
-            pin();
-            again();
-        });
+    if i.buttons.iter().any(|b| b.always) {
+        line.add_css_class("pinned");
+    }
+    for b in at_end(i, &line, |name| icons::small(name, 14), again) {
+        b.add_css_class("pin");
         line.append(&b);
     }
     line
@@ -326,11 +361,8 @@ fn places(source: &Source) -> gtk::Popover {
     let content = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(layout::half()).width_request(layout::chars(36)).css_classes(["shellship-favorites"]).build();
     content.append(&gtk::ScrolledWindow::builder().child(&list).hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(layout::lines(26)).build());
     content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
-    let items = source();
-    let end = items.iter().position(|i| matches!(i.what, What::Line)).unwrap_or(items.len());
-    for i in &items[..end] {
-        list.append(&place(i));
-    }
+    let (items, end) = favorites(source);
+    fill_places(&list, source);
     for i in items.iter().skip(end + 1) {
         let add = gtk::Button::builder().css_classes(["flat", "shellship-favadd"]).sensitive(i.enabled).build();
         add.set_child(Some(&adw::ButtonContent::builder().icon_name("starred-symbolic").label(&i.label).build()));
@@ -342,13 +374,40 @@ fn places(source: &Source) -> gtk::Popover {
         });
         content.append(&add);
     }
+    let source = source.clone();
     list.connect_row_activated(move |list, row| {
+        let (items, end) = favorites(&source);
         close_around(list.upcast_ref());
-        if let Some(i) = items.get(row.index() as usize) {
+        if let Some(i) = items[..end].get(row.index() as usize) {
             chosen(i, |f| f());
         }
     });
     gtk::Popover::builder().child(&content).build()
+}
+
+/// The entries, and how many of them are favorites.
+fn favorites(source: &Source) -> (Vec<Item>, usize) {
+    let items = source();
+    let end = items.iter().position(|i| matches!(i.what, What::Line)).unwrap_or(items.len());
+    (items, end)
+}
+
+fn fill_places(all: &gtk::ListBox, source: &Source) {
+    all.remove_all();
+    let (items, end) = favorites(source);
+    for i in &items[..end] {
+        let (list, source) = (all.downgrade(), source.clone());
+        // Later: the button that asks for it is in there.
+        let again = move || {
+            let (list, source) = (list.clone(), source.clone());
+            glib::idle_add_local_once(move || {
+                if let Some(list) = list.upgrade() {
+                    fill_places(&list, &source);
+                }
+            });
+        };
+        all.append(&place(i, Rc::new(again)));
+    }
 }
 
 fn chosen(i: &Item, with: impl FnOnce(Rc<dyn Fn()>)) {
@@ -357,7 +416,7 @@ fn chosen(i: &Item, with: impl FnOnce(Rc<dyn Fn()>)) {
     }
 }
 
-fn place(i: &Item) -> gtk::ListBoxRow {
+fn place(i: &Item, again: Rc<dyn Fn()>) -> gtk::ListBoxRow {
     let line = layout::line(2);
     if let Some((name, colour)) = &i.picture {
         let picture = icons::image(name, *colour, 16);
@@ -369,25 +428,14 @@ fn place(i: &Item) -> gtk::ListBoxRow {
     text.append(&gtk::Label::builder().label(&i.detail).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::Middle).css_classes(["detail"]).build());
     line.append(&text);
     let row = gtk::ListBoxRow::builder().child(&line).build();
-    if let Some(e) = &i.edits {
-        let button = |picture: &str, tip: &str| gtk::Button::builder().icon_name(picture).tooltip_text(tip).css_classes(["flat", "circular"]).build();
-        let (change, remove) = (button("document-edit-symbolic", words::EDIT_FAVORITE), button("window-close-symbolic", words::REMOVE_FAVORITE));
-        let (edit, gone) = (e.edit.clone(), e.remove.clone());
-        change.connect_clicked(move |b| {
-            close_around(b.upcast_ref());
-            edit();
-        });
-        let weak = row.downgrade();
-        remove.connect_clicked(move |_| {
-            gone();
-            if let Some(row) = weak.upgrade() {
-                row.set_visible(false);
-            }
-        });
-        let both = gtk::Box::builder().spacing(layout::half()).valign(gtk::Align::Center).css_classes(["at-end"]).build();
-        both.append(&change);
-        both.append(&remove);
-        line.append(&both);
+    let all = at_end(i, &row, |name| icons::sign(name).upcast(), again);
+    if !all.is_empty() {
+        let end = gtk::Box::builder().spacing(layout::half()).valign(gtk::Align::Center).css_classes(["at-end"]).build();
+        for b in all {
+            b.add_css_class("circular");
+            end.append(&b);
+        }
+        line.append(&end);
     }
     row
 }
@@ -412,8 +460,6 @@ pub fn quiet(b: &gtk::MenuButton) {
 pub struct Menus {
     /// The button that asks for a menu now: it is its own.
     asking: RefCell<Option<gtk::MenuButton>>,
-    /// The last one that asked: a window at a button is its own as well.
-    asked: glib::WeakRef<gtk::MenuButton>,
     open: RefCell<Option<glib::WeakRef<gtk::Popover>>>,
 }
 
@@ -424,7 +470,6 @@ impl Menus {
         b.set_create_popup_func(move |b| {
             let Some(me) = me.upgrade() else { return };
             me.asking.replace(Some(b.clone()));
-            me.asked.set(Some(b));
             ask(layout::below(b));
             me.asking.take();
         });
@@ -437,10 +482,6 @@ impl Menus {
         let id = b.id.clone();
         self.button(&w, move |at| ask(&id, at));
         w
-    }
-
-    pub fn asked(&self) -> Option<gtk::MenuButton> {
-        self.asked.upgrade()
     }
 
     /// A menu at a place of the window: its corner is there, and it moves up or to the left to stay on the screen. GTK's own

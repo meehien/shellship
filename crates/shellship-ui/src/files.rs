@@ -20,9 +20,9 @@ use crate::exceptions::Exception;
 use crate::app::{PANES, app};
 use crate::draw::{self, Panes};
 use crate::list::Tab;
-use crate::sheet::btn;
-use crate::sheets::ask::{Ask, Field, ask};
-use crate::sheets::tool;
+use crate::frame::btn;
+use crate::frames::ask::{Ask, Field, ask};
+use crate::frames::tool;
 use crate::system::{Offer, system};
 
 fn toast(text: &str) {
@@ -47,7 +47,7 @@ pub fn with_options() {
         return toast("Select files or folders to copy first");
     }
     let (dest, taken) = (dst.loc(), dst.all_names());
-    crate::sheets::small::copying(Form::new(&items, &dest), move |form| transfer(items.clone(), &dest, taken.clone(), false, Some(form)));
+    crate::frames::small::copying(Form::new(&items, &dest), move |form| transfer(items.clone(), &dest, taken.clone(), false, Some(form)));
 }
 
 /// Into a folder that is typed or chosen.
@@ -484,7 +484,17 @@ pub fn dragged(from: usize, row: Option<usize>, x: f32, y: f32, shift: bool) {
         a.change(PANES);
     }
     let what = if let [one] = d.items.as_slice() { one.target_name.clone() } else { format!("{} items", d.items.len()) };
-    a.drag(Some(draw::Drag { drag_text: if shift { format!("Move {what}") } else { what }, drag_x: x, drag_y: y }));
+    a.drag(Some(draw::Drag { drag_text: if shift { format!("Move {what}") } else { what }, drag_x: x, drag_y: y, made: draw::Made::new() }));
+}
+
+/// See [`user::over`](crate::user::over).
+pub fn over(from: Option<usize>, at: Option<(f32, f32)>) -> bool {
+    let a = app();
+    let over = at.and_then(|(x, y)| pane_at(x, y)).filter(|p| Some(*p) != from);
+    if a.over.replace(over) != over {
+        a.change(PANES);
+    }
+    over.is_some()
 }
 
 fn end_drag() {
@@ -514,7 +524,7 @@ pub fn tab_dragged(from: usize, n: usize, x: f32, y: f32) {
     if a.over.replace(over) != over {
         a.change(PANES);
     }
-    a.drag(over.map(|_| draw::Drag { drag_text: t.look().title(&t.loc()), drag_x: x, drag_y: y }));
+    a.drag(over.map(|_| draw::Drag { drag_text: t.look().title(&t.loc()), drag_x: x, drag_y: y, made: draw::Made::new() }));
 }
 
 /// True: the other pane has it now.

@@ -12,13 +12,13 @@ use shellship_model::vfs::Location;
 use shellship_model::{conn, siteimport};
 
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, SIDE, app};
+use crate::app::{FRAMES, SIDE, app};
 use crate::menu::Item;
 use crate::system::system;
 use crate::design::Stand;
 use crate::draw::Fold;
-use crate::sheet::{At, Row, Sheet, Side, View, btn, sign};
-use crate::sheets::ask::{Ask, ask, sure};
+use crate::frame::{At, Row, Frame, Side, View, btn, sign};
+use crate::frames::ask::{Ask, ask, sure};
 
 struct Window {
     editor: RefCell<Editor>,
@@ -32,11 +32,11 @@ struct Window {
 pub fn open(label: Option<&str>) {
     thread_local! { static LAST: RefCell<Weak<Window>> = const { RefCell::new(Weak::new()) }; }
     // What is not saved yet stays in the window that is there.
-    if let Some(w) = LAST.with_borrow(Weak::upgrade).filter(|_| app().sheets.raise("connection")) {
+    if let Some(w) = LAST.with_borrow(Weak::upgrade).filter(|_| app().frames.raise("connection")) {
         if label.is_some() {
             w.editor.borrow_mut().show(label);
         }
-        return app().change(SHEETS);
+        return app().change(FRAMES);
     }
     let mut editor = Editor::default();
     editor.show(label);
@@ -80,12 +80,12 @@ pub fn quick() {
     super::show(Rc::<Quick>::default(), "host");
 }
 
-impl Sheet for Quick {
+impl Frame for Quick {
     fn size(&self) -> &'static str {
         "answer"
     }
     fn stand(&self) -> Option<Stand> {
-        Some(Stand::Choice)
+        Some(Stand::Page)
     }
     fn view(&self) -> View {
         View {
@@ -103,7 +103,7 @@ impl Sheet for Quick {
     fn set(self: Rc<Self>, id: &str, value: &str) {
         self.editor.borrow_mut().draft().set(id, value);
         self.wrong.take();
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn typed(self: Rc<Self>, id: &str, value: &str) {
         self.set(id, value);
@@ -114,7 +114,7 @@ impl Sheet for Quick {
     }
     fn button(self: Rc<Self>, id: &str, _at: At) {
         if id != "connect" {
-            app().sheets.close_this(&self);
+            app().frames.close_this(&self);
             if id == "more" {
                 // With what was typed here.
                 open_with(self.editor.take());
@@ -124,16 +124,16 @@ impl Sheet for Quick {
         let done = self.editor.borrow_mut().save(false);
         match done {
             Ok(done) => {
-                app().sheets.close_this(&self);
+                app().frames.close_this(&self);
                 again(&done);
                 go(done);
             }
             Err(p) => {
                 self.wrong.replace(p.text);
-                if let Some(o) = app().sheets.of(&self) {
+                if let Some(o) = app().frames.of(&self) {
                     o.focus(p.id);
                 }
-                app().change(SHEETS);
+                app().change(FRAMES);
             }
         }
     }
@@ -160,7 +160,7 @@ impl Window {
     }
 
     fn focus(self: &Rc<Self>, id: &str) {
-        if let Some(o) = app().sheets.of(self) {
+        if let Some(o) = app().frames.of(self) {
             o.focus(id);
         }
     }
@@ -196,13 +196,13 @@ impl Window {
             if !Exception::SavesInSilence.here() {
                 app().toast(&format!("Saved {}", sites::title(&done.server)));
             }
-            app().change(SHEETS | SIDE);
+            app().change(FRAMES | SIDE);
         }
     }
 
     fn connect(self: &Rc<Self>) {
         let Some(done) = self.keep(false) else { return };
-        app().sheets.close_this(self);
+        app().frames.close_this(self);
         go(done);
     }
 
@@ -211,7 +211,7 @@ impl Window {
             let title = self.editor.borrow_mut().draft().title();
             if may_remove(&title, "Its settings are deleted. Files on the server stay as they are.").await {
                 self.editor.borrow_mut().remove();
-                app().change(SHEETS | SIDE);
+                app().change(FRAMES | SIDE);
             }
         });
     }
@@ -225,12 +225,12 @@ impl Window {
                 Ok(text) => (text, Exception::SavesInSilence.here()),
                 Err(text) => (text, true),
             });
-            app().change(SHEETS | SIDE);
+            app().change(FRAMES | SIDE);
         });
     }
 }
 
-impl Sheet for Window {
+impl Frame for Window {
     fn size(&self) -> &'static str {
         "connection"
     }
@@ -251,7 +251,7 @@ impl Sheet for Window {
                     colour: crate::bars::tint(&s.sign),
                     on: shown.as_ref() == Some(&s.label),
                     sign: if is == Status::Online { "connect" } else { "" }.into(),
-                    connecting: is == Status::Connecting,
+                    link: crate::bars::link(is),
                     pinned: s.pinned,
                     tip: sites::tip(&s),
                     ..row
@@ -289,7 +289,7 @@ impl Sheet for Window {
     fn set(self: Rc<Self>, id: &str, value: &str) {
         self.editor.borrow_mut().draft().set(id, value);
         self.said.take();
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn typed(self: Rc<Self>, id: &str, value: &str) {
         self.set(id, value);
@@ -310,7 +310,7 @@ impl Sheet for Window {
             None if self.search.borrow().trim().is_empty() => sites::fold(&l.group, l.open),
             None => {}
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn side_open(self: Rc<Self>, n: usize) {
         if self.label_of(n).is_some() {
@@ -328,7 +328,7 @@ impl Sheet for Window {
         let me = self.clone();
         let pin = Item::new(if site.pinned { "Unpin From Menu" } else { "Pin to Menu" }, move || {
             me.editor.borrow_mut().pin(&site.server, !site.pinned);
-            app().change(SHEETS | SIDE);
+            app().change(FRAMES | SIDE);
         })
         .pictured(if site.pinned { "window-unpin" } else { "window-pin" });
         vec![
@@ -341,7 +341,7 @@ impl Sheet for Window {
     }
     fn side_find(self: Rc<Self>, text: &str) {
         self.search.replace(text.into());
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 
     fn button(self: Rc<Self>, id: &str, at: At) {
@@ -365,7 +365,7 @@ impl Sheet for Window {
             "connect" => self.connect(),
             _ => {
                 if self.clone().may_close() {
-                    app().sheets.close_this(&self);
+                    app().frames.close_this(&self);
                 }
             }
         }
@@ -388,7 +388,7 @@ impl Sheet for Window {
             let q = Ask::new("Discard changes?", "Changes to a connection are not saved.", vec![stay, btn("discard", "Discard").danger()]);
             if ask(q.within("Discard Changes", "question").short().calm()).await.is_some_and(|a| a.button == "discard") {
                 self.may_go.set(true);
-                app().sheets.close_this(&self);
+                app().frames.close_this(&self);
             }
         });
         false

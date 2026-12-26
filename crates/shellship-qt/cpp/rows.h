@@ -35,6 +35,8 @@ public:
     void setNone(const QString &text);
     // Whether they were others.
     bool setColumns(const bridge::List<bridge::Column> &columns);
+    // Where a text is cut that has no room; `other` without columns.
+    Qt::TextElideMode cut(int column, Qt::TextElideMode other) const;
     QString columnId(int column) const { return m_columns.value(column).id; }
 
     Row row(int n) const;
@@ -51,6 +53,7 @@ private:
     struct Column {
         QString id, title;
         bool right, mono, tags, icon;
+        bridge::Cut cut;
         auto operator<=>(const Column &) const = default;
     };
     static Row of(const bridge::Entry &e);

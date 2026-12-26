@@ -108,10 +108,14 @@ bool RowsModel::hasIcon(int column) const {
     return column == 0;
 }
 
+Qt::TextElideMode RowsModel::cut(int column, Qt::TextElideMode other) const {
+    return column >= m_columns.size() ? other : m_columns[column].cut == bridge::Cut::End ? Qt::ElideRight : Qt::ElideMiddle;
+}
+
 bool RowsModel::setColumns(const bridge::List<bridge::Column> &columns) {
     QList<Column> now;
     for (const bridge::Column &c : columns)
-        now.append({c.id, c.title, c.right, c.mono, c.tags, c.icon});
+        now.append({c.id, c.title, c.right, c.mono, c.tags, c.icon, c.cut});
     if (now == m_columns)
         return false;
     const int before = columnCount(), after = qMax(1, int(now.size()));
@@ -287,6 +291,8 @@ void RowDelegate::initStyleOption(QStyleOptionViewItem *option, const QModelInde
     QStyledItemDelegate::initStyleOption(option, index);
     const RowsModel::Row r = rowOf(index);
     option->state.setFlag(QStyle::State_Selected, r.selected);
+    if (const auto *rows = dynamic_cast<const RowsModel *>(index.model()))
+        option->textElideMode = rows->cut(index.column(), option->textElideMode);
     if (option->decorationPosition == QStyleOptionViewItem::Top)
         option->displayAlignment = Qt::AlignCenter;
     option->state.setFlag(QStyle::State_HasFocus, r.current && option->widget && option->widget->hasFocus());

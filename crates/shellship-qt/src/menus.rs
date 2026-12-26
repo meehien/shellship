@@ -29,12 +29,24 @@ pub enum ItemKind {
     Heading,
 }
 
-/// `what`, `edit`, `remove` and `pin` are numbers for `menu_use`, and that of a `Sub` is for `menu_items`. 0: it has none.
+/// A button at the end of an entry: `shellship_ui::menu::ItemBtn`. `press` is a number for `menu_use`.
+#[repr(C)]
+pub struct ItemBtn {
+    pub icon: Text,
+    pub tip: Text,
+    pub always: bool,
+    pub key: Text,
+    pub closes: bool,
+    pub press: u64,
+}
+
+/// `what` is a number for `menu_use`, and that of a `Sub` is for `menu_items`. 0: it has none.
 #[repr(C)]
 pub struct Item {
     pub kind: ItemKind,
     pub id: Text,
     pub label: Text,
+    pub detail: Text,
     pub keys: Text,
     pub enabled: bool,
     pub on: Check,
@@ -43,10 +55,7 @@ pub struct Item {
     pub picture: Text,
     pub picture_colour: *const Colour,
     pub what: u64,
-    pub edit: u64,
-    pub remove: u64,
-    pub pin: u64,
-    pub pinned: bool,
+    pub buttons: List<ItemBtn>,
     pub group: *const Group,
 }
 
@@ -79,11 +88,13 @@ pub extern "C" fn menu_items(source: u64, to: *mut c_void, take: extern "C" fn(*
             What::Gap => (ItemKind::Gap, 0),
             What::Heading => (ItemKind::Heading, 0),
         };
-        let of = |f: Option<&Rc<dyn Fn()>>| f.map_or(0, |f| keep(Kept::Do(f.clone())));
+        let text = |t: &'static str| Text::new(t.as_bytes());
+        let buttons: Vec<_> = i.buttons.iter().map(|b| ItemBtn { icon: text(b.icon), tip: text(b.tip), always: b.always, key: text(b.key), closes: b.closes, press: keep(Kept::Do(b.press.clone())) }).collect();
         let item = Item {
             kind,
             id: Text::new(i.id.as_bytes()),
             label: i.label.give(&hold),
+            detail: i.detail.give(&hold),
             keys: i.keys.give(&hold),
             enabled: i.enabled,
             on: i.on.give(&hold),
@@ -92,10 +103,7 @@ pub extern "C" fn menu_items(source: u64, to: *mut c_void, take: extern "C" fn(*
             picture: i.picture.as_ref().map_or(Text::NONE, |(name, _)| name.give(&hold)),
             picture_colour: i.picture.as_ref().map_or(std::ptr::null(), |(_, c)| c.give(&hold)),
             what,
-            edit: of(i.edits.as_ref().map(|e| &e.edit)),
-            remove: of(i.edits.as_ref().map(|e| &e.remove)),
-            pin: of(i.pin.as_ref().map(|p| &p.1)),
-            pinned: i.pin.as_ref().is_some_and(|p| p.0),
+            buttons: List::new(&buttons),
             group: i.group.give(&hold),
         };
         take(to, &item);

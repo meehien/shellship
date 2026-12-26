@@ -26,16 +26,16 @@ private:
 };
 
 // All that are open.
-class Sheets {
+class Frames {
 public:
-    explicit Sheets(QWidget *main) : m_main(main) {}
-    void show(const bridge::List<bridge::Sheet> &all);
+    explicit Frames(QWidget *main) : m_main(main) {}
+    void show(const bridge::List<bridge::Frame> &all);
 
 private:
     struct Open {
         QByteArray id;
         QDialog *window;
-        std::function<void(const bridge::Sheet &)> show;
+        std::function<void(const bridge::Frame &)> show;
     };
     QWidget *const m_main;
     QList<Open> m_open;

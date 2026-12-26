@@ -37,9 +37,6 @@ export global C {
     out property <color> shade: #00000059;
     out property <color> shadow: #00000070;
     // The button that closes a window on macOS
-    out property <color> mac-close: #ff5f57;
-    out property <color> mac-close-pressed: #bf4943;
-    out property <color> on-mac-close: #4d0000;
 }
 
 // One unit is the space between things that belong together; groups are two apart (docs/layout.md).
@@ -72,18 +69,16 @@ export global Dbg { in property <bool> on; }
 export global W {
     in property <string> close-window;
     in property <string> minimize;
-    in property <string> menu;
+    in property <string> restore;
+    in property <string> maximize;
+    in property <string> loading;
     in property <string> more-buttons;
-    in property <string> transfers;
-    in property <string> saved;
     in property <string> new-tab;
     in property <string> folders-above;
     in property <string> edit-path;
     in property <string> path;
-    in property <string> try-again;
     in property <string> filter-names;
     in property <string> close;
-    in property <string> close-with-key;
     in property <string> about-this;
     in property <string> clear;
     in property <string> back-to-default;

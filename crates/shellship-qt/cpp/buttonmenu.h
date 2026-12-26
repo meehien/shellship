@@ -1,7 +1,9 @@
-// Every menu, filled by shellship-ui each time it opens. Its entries can have small buttons at their end: favorites are
-// edited (F2) and removed (Delete) with them, and connections are pinned. The menu stays open for the last two.
+// Every menu, filled by shellship-ui each time it opens. Its entries can have small buttons at their end, which can have a
+// key too.
 #pragma once
 
+#include <QIcon>
+#include <QKeySequence>
 #include <QMenu>
 
 #include "bridge.h"
@@ -24,15 +26,23 @@ protected:
     void keyPressEvent(QKeyEvent *event) override;
 
 private:
-    enum Button { None, Edit, Remove, Pin };
+    struct Button {
+        QIcon icon;
+        QString tip;
+        QKeySequence key;
+        bool always, closes;
+        uint64_t press;
+    };
     static QList<Button> buttons(const QAction *a);
     void add(const bridge::Item &item);
     void giveUp();
     QString withRoom(const QString &text, int buttons) const;
     QRect line(QAction *a) const;
-    QRect place(QAction *a, Button b) const;
-    Button at(const QPoint &pos) const;
-    void use(QAction *a, Button b);
+    // `before`: how many buttons are after it, at the end of the line.
+    QRect place(QAction *a, qsizetype before) const;
+    // Which button of the entry there, -1: none.
+    qsizetype at(const QPoint &pos) const;
+    void use(const Button &b);
 
     uint64_t m_source;
     // The numbers of its entries.

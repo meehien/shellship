@@ -7,7 +7,7 @@ All windows follow the same rules, so that they look alike and nothing is cut of
 - The table in `crates/shellship-model/src/ui/layout.rs` has the size of every window in characters and lines of the font. A window is never larger than 90 % of the screen, and one without a height is as high as its content.
 - One unit is a third of a line (6 pixels with a usual font). It is the space between things that belong together, and two units separate groups.
 - The versions add only the size of their font: `layout.rs` in `shellship-app`, `layout.h` in `shellship-qt`. A window has no pixel sizes of its own.
-- Each version has one general window that draws all of them: `sheet.rs` in `shellship-app`, `sheet.cpp` in `shellship-qt`, and `ui/sheet.slint` in `shellship-desktop`, which draws them inside the main window. Their content is in `shellship-ui/src/sheets/`.
+- Each version has one general window that draws all of them: `frame.rs` in `shellship-app`, `frame.cpp` in `shellship-qt`, and `ui/frame.slint` in `shellship-desktop`, which draws them inside the main window. Their content is in `shellship-ui/src/frames/`.
 - All fields of a form have the same width and end at the same edge. Buttons are where the desktop has them: in the title bar in the GTK version, at the bottom right in the Qt version and on Windows and macOS.
 
 ## Buttons in a line

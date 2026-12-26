@@ -7,6 +7,7 @@ use gtk::gdk;
 use shellship_ui::draw::Place;
 use shellship_ui::user;
 
+use crate::window::{held_in, held_now};
 use crate::{icons, layout, menu};
 
 pub struct Side {
@@ -18,14 +19,14 @@ pub struct Side {
 impl Side {
     pub fn new() -> Side {
         let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).build();
-        list.connect_row_activated(|_, row| user::place(row.index() as usize, false));
+        list.connect_row_activated(|list, row| user::place(row.index() as usize, held_now(list), false));
         let click = gtk::GestureClick::builder().button(0).build();
         click.connect_pressed(|g, _, x, y| {
             let Some(list) = g.widget().and_downcast::<gtk::ListBox>() else { return };
             let Some(row) = list.row_at_y(y as i32) else { return };
             match g.current_button() {
                 gdk::BUTTON_SECONDARY => user::place_menu(row.index() as usize, layout::at(&list, x, y)),
-                gdk::BUTTON_MIDDLE => user::place(row.index() as usize, true),
+                gdk::BUTTON_MIDDLE => user::place(row.index() as usize, held_in(g.current_event_state()), true),
                 _ => return,
             }
             g.set_state(gtk::EventSequenceState::Claimed);
@@ -56,12 +57,13 @@ impl Side {
 }
 
 fn row(p: &Place) -> gtk::ListBoxRow {
-    if p.header {
-        let title = gtk::Label::builder().label(&p.title).xalign(0.0).css_classes(["section-title"]).build();
+    let Place { title, detail, aside, icon, header, colour, tint, on, link, made: _ } = p;
+    if *header {
+        let title = gtk::Label::builder().label(title).xalign(0.0).css_classes(["section-title"]).build();
         return gtk::ListBoxRow::builder().child(&title).activatable(false).selectable(false).focusable(false).css_classes(["section"]).build();
     }
     let b = layout::line(1);
-    match p.colour {
+    match *colour {
         Some(c) => {
             let dot = menu::dot(c);
             dot.set_margin_start(layout::half());
@@ -69,21 +71,20 @@ fn row(p: &Place) -> gtk::ListBoxRow {
             b.append(&dot);
         }
         None => {
-            let icon = icons::image(&p.icon, p.tint, 16);
+            let icon = icons::image(icon, *tint, 16);
             icon.add_css_class("item-icon");
             b.append(&icon);
         }
     }
-    b.append(&gtk::Label::builder().label(&p.title).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).build());
-    if !p.aside.is_empty() {
-        b.append(&gtk::Label::builder().label(&p.aside).css_classes(["detail"]).build());
+    b.append(&gtk::Label::builder().label(title).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    if !aside.is_empty() {
+        b.append(&gtk::Label::builder().label(aside).css_classes(["detail"]).build());
     }
-    if p.server {
-        let state = if p.connected { "online" } else if p.connecting { "connecting" } else { "offline" };
+    if let Some(state) = layout::state(*link) {
         b.append(&gtk::Box::builder().css_classes(["status-dot", state]).valign(gtk::Align::Center).build());
     }
-    let row = gtk::ListBoxRow::builder().child(&b).tooltip_text(&p.detail).build();
-    if p.on {
+    let row = gtk::ListBoxRow::builder().child(&b).tooltip_text(detail).build();
+    if *on {
         row.add_css_class("chosen");
     }
     row

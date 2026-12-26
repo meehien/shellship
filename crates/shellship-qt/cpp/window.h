@@ -3,6 +3,7 @@
 
 #include <functional>
 
+#include <QLineEdit>
 #include <QMainWindow>
 #include <QPointer>
 
@@ -12,13 +13,26 @@ class BottomPanel;
 class ButtonMenu;
 class Divided;
 class Pane;
-class Sheets;
+class Frames;
 class Sidebar;
 class Toolbar;
 class WindowTop;
 class QAbstractButton;
 class QKeyEvent;
 class QToolButton;
+
+// A field that shows its keys to shellship-ui before it takes them.
+class Field : public QLineEdit {
+public:
+    using Tell = std::function<bool(bridge::Text key, bridge::Held held, bridge::Text text)>;
+    Field(QWidget *parent, Tell tell) : QLineEdit(parent), m_tell(std::move(tell)) {}
+
+protected:
+    void keyPressEvent(QKeyEvent *event) override;
+
+private:
+    const Tell m_tell;
+};
 
 class MainWindow : public QMainWindow {
 public:
@@ -33,6 +47,8 @@ public:
     void press(QAbstractButton *b, const std::function<void(bridge::At)> &tell);
     // A key was pressed; `first`: before what has the focus gets it. True: it did something.
     static bool key(const QKeyEvent *e, bool first = false);
+    // Tells the name of a key and what is held with it.
+    static bool tellKey(const QKeyEvent *e, const std::function<bool(bridge::Text, bridge::Held)> &tell);
 
     // From a launcher, or another program.
     void present();
@@ -66,7 +82,7 @@ private:
     WindowTop *m_top = nullptr;
     QPointer<QWidget> m_icon;
     QToolButton *m_kept, *m_transfers;
-    Sheets *m_sheets;
+    Frames *m_frames;
     QHash<QString, QAction *> m_actions;
     QStringList m_titles;
     QPointer<ButtonMenu> m_menu;

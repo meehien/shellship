@@ -16,7 +16,7 @@ use crate::exceptions::Exception;
 use crate::app::{JOBS, LAYOUT, PANES, SIDE, TOOLS, app};
 use crate::files;
 use crate::menu::{GroupStyle, Item, in_groups};
-use crate::sheets::{self, tool};
+use crate::frames::{self, tool};
 
 /// Whether the menus are in a bar. In the version for GTK they are at the end of the title bar if the user has not chosen that.
 pub fn menu_bar() -> bool {
@@ -44,7 +44,7 @@ pub fn run(id: &str) {
         "go-up" => t.browser.up(),
         "go-home" => t.browser.navigate(Location::home()),
         "reload" => t.browser.reload_now(),
-        "quick-open" => sheets::small::quick_open(""),
+        "quick-open" => frames::small::quick_open(""),
         "add-favorite" => {
             let [l, r] = a.panes().map(|p| p.tab().loc());
             tool::open(Favorite::add([&l, &r], a.active()));
@@ -53,7 +53,7 @@ pub fn run(id: &str) {
         "open-with" => files::choose_program(),
         "open-default" => files::open_in_default(),
         "edit" => files::edit_selected(),
-        "preview" => sheets::small::preview(),
+        "preview" => frames::small::preview(),
         "copy-to-other" => files::to_other(false),
         "move-to-other" => files::to_other(true),
         "copy-with-options" => files::with_options(),
@@ -78,17 +78,17 @@ pub fn run(id: &str) {
         "compress" => files::compress(),
         "extract" => files::extract(),
         "compare" => files::compare(),
-        "checksums" => sheets::checksums::open(),
-        "get-info" => sheets::info::open(),
+        "checksums" => frames::checksums::open(),
+        "get-info" => frames::info::open(),
         "find" => tool::open(shellship_model::finder::Finder::open(&t.loc())),
         "select-all" => t.select_all(),
         "select-invert" => t.invert(),
-        "quick-select" => sheets::small::quick_select(),
+        "quick-select" => frames::small::quick_select(),
         "show-hidden" => {
             let on = !t.view.borrow().show_hidden;
             views::set(&t.loc(), "show-hidden", if on { "true" } else { "false" });
         }
-        "view-options" => sheets::small::view_options(),
+        "view-options" => frames::small::view_options(),
         "filter" => {
             if t.filtering.get() {
                 t.end_filter();
@@ -107,7 +107,7 @@ pub fn run(id: &str) {
             a.change(JOBS);
         }
         // GTK and Qt: in a window of its own, where its text can be selected.
-        "show-log" if Exception::LogInWindow.here() => sheets::log::open(),
+        "show-log" if Exception::LogInWindow.here() => frames::log::open(),
         "show-log" => {
             a.bottom.toggle(1);
             a.change(JOBS);
@@ -115,7 +115,7 @@ pub fn run(id: &str) {
         "close-tab" => a.pane().close(a.pane().at.get()),
         "close-other-tabs" => a.pane().close_others(),
         "new-tab" | "duplicate-tab" => a.open_as(Look { pinned: false, ..t.look() }, t.loc()),
-        "open-local" => drop(a.pane().open(shellship_model::vfs::Location::home())),
+        "open-local" => drop(a.pane().open(shellship_model::places::local())),
         "pin-tab" => t.set_look(Look { pinned: !t.look().pinned, ..t.look() }),
         "tab-options" => tool::open(TabOptions::open(&t.loc(), t.look(), move |look| t.set_look(look))),
         "tab-to-other" => {
@@ -143,16 +143,16 @@ pub fn run(id: &str) {
             a.toast(if on { "Sync Browsing on: steps repeat in the other pane" } else { "Sync Browsing off" });
             a.change(TOOLS);
         }
-        "connect" => sheets::connection::quick(),
-        "manage-connections" => sheets::connection::open(None),
-        "connection-settings" => on_server(|s| sheets::connection::open(Some(&s.label()))),
-        "server-information" => on_server(|s| sheets::small::server(&s)),
+        "connect" => frames::connection::quick(),
+        "manage-connections" => frames::connection::open(None),
+        "connection-settings" => on_server(|s| frames::connection::open(Some(&s.label()))),
+        "server-information" => on_server(|s| frames::small::server(&s)),
         "disconnect" => on_server(|s| app().disconnect(&s)),
-        "ssh-keys" => sheets::keys::open(""),
-        "new-key" => sheets::keys::open("new-key"),
-        "import-key" => sheets::keys::open("import-key"),
-        "known-hosts" => sheets::keys::open("known-hosts"),
-        "key-settings" => sheets::settings::open("keys"),
+        "ssh-keys" => frames::keys::open(""),
+        "new-key" => frames::keys::open("new-key"),
+        "import-key" => frames::keys::open("import-key"),
+        "known-hosts" => frames::keys::open("known-hosts"),
+        "key-settings" => frames::settings::open("keys"),
         "terminal" => {
             if let Err(e) = shellship_model::terminal::open(&t.loc()) {
                 a.toast(&e);
@@ -169,8 +169,8 @@ pub fn run(id: &str) {
             tool::open(shellship_model::sync::Sync::open(&l, &r, names));
         }
         "saved" => tool::open(shellship_model::saved::Saved::open()),
-        "workspaces" => sheets::small::workspaces(),
-        "edit-commands" => sheets::settings::open("commands"),
+        "workspaces" => frames::small::workspaces(),
+        "edit-commands" => frames::settings::open("commands"),
         "show-menu-bar" => {
             let on = !menu_bar();
             settings::update(Change::Toolbar, |s| if Exception::OwnMenuBarSetting.here() { s.toolbar.gtk_menu_bar = on } else { options::show_bars(s, None, Some(on)) });
@@ -188,12 +188,12 @@ pub fn run(id: &str) {
         }
         "show-status-bar" => settings::update(Change::Layout, |s| s.status_bar = !s.status_bar),
         // GTK has it in a window of its own, too; the others only in the settings.
-        "customize-toolbar" if Exception::ToolbarWindow.here() => sheets::toolbar::open(),
-        "customize-toolbar" => sheets::settings::open("toolbar"),
-        "preferences" => sheets::settings::open(""),
-        "shortcuts" => sheets::small::shortcuts(),
-        "about" => sheets::small::about(),
-        "quit" => sheets::small::quit(),
+        "customize-toolbar" if Exception::ToolbarWindow.here() => frames::toolbar::open(),
+        "customize-toolbar" => frames::settings::open("toolbar"),
+        "preferences" => frames::settings::open(""),
+        "shortcuts" => frames::small::shortcuts(),
+        "about" => frames::small::about(),
+        "quit" => frames::small::quit(),
         _ => crate::heard::note(|| format!("unknown {id}")),
     }
 }

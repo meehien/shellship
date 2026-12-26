@@ -13,13 +13,13 @@ use shellship_model::theme;
 use shellship_model::views;
 
 use crate::exceptions::{self, Exception};
-use crate::app::{SHEETS, app};
+use crate::app::{FRAMES, app};
 use crate::draw::{Colour, Look};
 use crate::menu::Item;
 use crate::system::system;
-use crate::sheet::{At, Btn, Row, RowKind, Sheet, Side, Tick, View, btn, sign};
-use crate::sheets::ask::{Ask, ask, sure};
-use crate::sheets::lists::Lists;
+use crate::frame::{At, Btn, Row, RowKind, Frame, Side, Tick, View, btn, sign};
+use crate::frames::ask::{Ask, ask, sure};
+use crate::frames::lists::Lists;
 
 struct Window {
     page: Cell<usize>,
@@ -32,12 +32,12 @@ struct Window {
 pub fn open(page: &str) {
     thread_local! { static LAST: RefCell<Weak<Window>> = const { RefCell::new(Weak::new()) }; }
     let at = options::PAGES.iter().position(|p| p.id == page);
-    if let Some(w) = LAST.with_borrow(Weak::upgrade).filter(|_| app().sheets.raise("settings")) {
+    if let Some(w) = LAST.with_borrow(Weak::upgrade).filter(|_| app().frames.raise("settings")) {
         if let Some(at) = at {
             w.search.borrow_mut().clear();
             w.page.set(at);
         }
-        return app().change(SHEETS);
+        return app().change(FRAMES);
     }
     let w = Rc::new(Window { page: Cell::new(at.unwrap_or(0)), search: RefCell::default(), problem: RefCell::default(), lists: Lists::default() });
     LAST.set(Rc::downgrade(&w));
@@ -113,8 +113,8 @@ fn colours() -> Vec<Row> {
     out
 }
 
-/// GTK: the themes are pictures, and the accent colour comes right after them.
-fn appearance(mut rows: Vec<Row>) -> Vec<Row> {
+/// The themes to choose from with their small pictures.
+fn themes(rows: &mut [Row]) {
     let s = settings::get();
     let look = |id: &str| {
         let all = theme::colors_of(&s, theme::preset(id));
@@ -135,11 +135,23 @@ fn appearance(mut rows: Vec<Row>) -> Vec<Row> {
             bars: c("bars"),
             lines: c("lines"),
             folder: c("folder"),
+            made: crate::draw::Made::new(),
         }
     };
-    if let Some(r) = rows.iter_mut().find(|r| r.id == "theme") {
-        r.looks = r.choices.iter().map(|(id, _)| if id == "system" { vec![look("shellship-dark"), look("light")] } else { vec![look(id)] }).collect();
+    if let Some(r) = rows.iter_mut().find(|r| ["theme", "qt-theme"].contains(&r.id.as_str())) {
+        let looks = |id: &str| match id {
+            "system" => vec![look("shellship-dark"), look("light")],
+            // Only the desktop knows its colours.
+            "desktop" => Vec::new(),
+            _ => vec![look(id)],
+        };
+        r.looks = r.choices.iter().map(|(id, _)| looks(id)).collect();
     }
+}
+
+/// GTK: the accent colour comes right after the themes.
+fn appearance(mut rows: Vec<Row>) -> Vec<Row> {
+    themes(&mut rows);
     let mut colours = colours();
     let rest = colours.split_off(2);
     rows.splice(2..2, colours);
@@ -175,7 +187,7 @@ fn columns_in_order(c: &ColumnLayout) -> Vec<Row> {
     let order = c.full_order();
     let mut out = vec![Row::heading("List View Columns"), Row::new(RowKind::Buttons, "columns", "").buttons(vec![btn("reset", "Reset")])];
     out.extend(order.iter().enumerate().map(|(i, id)| {
-        let box_of = |label: &str, remote| Tick { label: label.into(), on: c.shows(id, remote), part: false, tip: String::new(), enabled: id != "name" };
+        let box_of = |label: &str, remote| Tick { label: label.into(), on: c.shows(id, remote), part: false, tip: String::new(), enabled: id != "name", made: crate::draw::Made::new() };
         let mut r = Row::new(RowKind::Item, &format!("column:all:{id}"), column_name(id));
         r.cells = vec![box_of("Local", false), box_of("Servers", true)];
         r.buttons(vec![sign("up", "up", "Move left").when(i > 0), sign("down", "down", "Move right").when(i + 1 < order.len())])
@@ -208,10 +220,11 @@ fn command_list(list: List) -> Vec<Row> {
     let mut out = vec![begin(title, &among)];
     for (i, e) in all.iter().enumerate() {
         // GTK: the row itself opens the form.
-        let mut b = vec![if gtk { sign("open", "", "") } else { sign("edit", "edit", "Edit…") }];
+        let mut b = if gtk { Vec::new() } else { vec![sign("edit", "edit", "Edit…")] };
         b.extend(moves(i == 0, i + 1 == all.len()));
         b.push(sign("remove", "trash", "Delete"));
         let mut r = Row::new(RowKind::Item, &format!("command:{name}:{}", e.id), &e.title).buttons(b).among(&*among);
+        r.opens = gtk.then(|| sign("open", "", ""));
         if !gtk {
             r.value = crate::menu::keys(&e.shortcut);
         }
@@ -264,7 +277,7 @@ fn import(me: Rc<Window>) {
                 // All rows have other values now: GTK makes them anew, Qt begins with the first page.
                 Ok(()) => {
                     if Exception::SettingsMadeAnew.here() {
-                        app().sheets.close_top();
+                        app().frames.close_top();
                         open("");
                     } else if Exception::SettingsFromFirstPage.here() {
                         me.page.set(0);
@@ -273,7 +286,7 @@ fn import(me: Rc<Window>) {
                     }
                 }
             }
-            app().change(SHEETS);
+            app().change(FRAMES);
         }
     });
 }
@@ -288,7 +301,10 @@ fn page_rows(id: &str, lists: &Lists) -> Vec<Row> {
             rows.push(Row::new(RowKind::Buttons, "all", "").buttons(vec![btn("export", "Export…").pictured("document-export"), btn("import", "Import…").pictured("document-import")]).help("With favorites and connections, without passwords and keys"));
         }
         "appearance" if Exception::ColorsOfTheme.here() => return appearance(rows),
-        "appearance" => rows.extend(colours()),
+        "appearance" => {
+            themes(&mut rows);
+            rows.extend(colours());
+        }
         // Below the heading.
         "keys" => drop(rows.splice(1..1, super::keys::store_rows())),
         // Qt has tables with buttons for these lists, which stand on pages of their own.
@@ -342,7 +358,7 @@ fn found(text: &str) -> Vec<Row> {
 impl Window {
     fn tell(&self, r: Result<(), String>) {
         self.problem.replace(r.err().unwrap_or_default());
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 
     /// Something else has the keys (None: the default ones): ask first.
@@ -367,7 +383,7 @@ fn page_icon(p: &options::Page) -> String {
     crate::look::of(if Exception::KdePictures.here() { p.icons.1 } else { p.icons.0 }).into()
 }
 
-impl Sheet for Window {
+impl Frame for Window {
     fn size(&self) -> &'static str {
         "settings"
     }
@@ -420,7 +436,7 @@ impl Sheet for Window {
 
     fn press(self: Rc<Self>, id: &str, button: &str, at: At) {
         if self.lists.press(id, button) {
-            return app().change(SHEETS);
+            return app().change(FRAMES);
         }
         let menu = |m: Vec<Item>| crate::menu::open(m, at, 0.0, 0.0);
         let parts: Vec<&str> = id.splitn(3, ':').collect();
@@ -473,7 +489,7 @@ impl Sheet for Window {
                 super::press(options::row_of(id), button, at, move |v| me.clone().set(&own, v));
             }
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 
     fn moved(self: Rc<Self>, row: &str, to: &str, behind: bool) {
@@ -500,7 +516,7 @@ impl Sheet for Window {
             }
             _ => {}
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 
     fn side(self: Rc<Self>, n: usize) {
@@ -515,7 +531,7 @@ impl Sheet for Window {
         self.tell(Ok(()));
     }
     fn button(self: Rc<Self>, _id: &str, _at: At) {
-        app().sheets.close_this(&self);
+        app().frames.close_this(&self);
     }
 }
 

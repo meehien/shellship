@@ -1,4 +1,4 @@
-import { C, M, W, Label, Picture } from "theme.slint";
+import { C, M, W, Label, Picture, TipOn } from "theme.slint";
 import { Menu, MenuEntry } from "types.slint";
 import { Act } from "act.slint";
 import { Grip } from "top.slint";
@@ -10,7 +10,7 @@ component EntryRow inherits Rectangle {
     in property <bool> signs;
     callback hover(length, length);
     callback pick;
-    callback press(string);
+    callback press(int);
     height: e.gap ? M.unit : e.line ? 9px : 24px;
     // The connections of a group are at the right of the line that joins them.
     property <length> inset: e.group == "tree" && !e.heading ? 2 * M.unit : 0;
@@ -27,7 +27,7 @@ component EntryRow inherits Rectangle {
     // In a colour of its own: opacity would need a picture of its own for each such line.
     property <color> fg: e.heading ? (e.group != "" ? C.text : C.secondary) : !e.enabled ? C.text.transparentize(0.55) : current ? C.on-accent : C.text;
     // Beside the buttons
-    property <length> own: self.width - (e.edits && current ? 48px : e.pins && (current || e.pinned) ? 24px : 0);
+    property <length> own: self.width - (current || e.always ? e.buttons.length * 24px : 0);
     if !e.line: Rectangle {
         x: 0;
         width: root.own;
@@ -51,11 +51,10 @@ component EntryRow inherits Rectangle {
         if e.icon != "": VerticalLayout { alignment: center; Picture { name: e.icon; size: 14px; tone: e.tinted && !current ? e.tint : current ? fg : C.icon; } }
         Label { text: e.label; color: fg; horizontal-stretch: 1; font-weight: e.heading ? 600 : 400; }
         if e.keys != "": HorizontalLayout { padding-left: 4 * M.unit; Label { text: e.keys; color: current ? C.on-accent : e.enabled ? C.secondary : C.secondary.transparentize(0.55); } }
-        if e.edits: Rectangle { width: 48px - M.unit; }
-        if e.pins: Rectangle { width: 24px - M.unit; }
+        if e.buttons.length > 0: Rectangle { width: e.buttons.length * 24px - M.unit; }
         if e.sub: VerticalLayout { alignment: center; Picture { name: "right"; size: 14px; tone: current ? C.on-accent : C.secondary; } }
     }
-    TouchArea {
+    ta := TouchArea {
         x: 0;
         width: root.own;
         clicked => { root.pick(); }
@@ -63,17 +62,14 @@ component EntryRow inherits Rectangle {
         changed has-hover => { if (self.has-hover) { self.here(); } }
         pointer-event(e) => { if (e.kind == PointerEventKind.move) { self.here(); } }
     }
-    if e.edits && current: HorizontalLayout {
+    TipOn { text: e.detail; hover: ta.has-hover; place: ta.absolute-position; place-width: ta.width; place-height: ta.height; mouse-x: ta.mouse-x; }
+    if e.buttons.length > 0: HorizontalLayout {
         x: parent.width - self.width;
-        width: 48px;
-        VerticalLayout { alignment: center; LineButton { line: root.height; sign-size: 14px; lit: root.fg; under: root.fg.transparentize(0.75); sign: "edit"; label: "Edit “" + e.label + "”"; tone: root.fg; clicked => { root.press("edit"); } } }
-        VerticalLayout { alignment: center; LineButton { line: root.height; sign-size: 14px; lit: root.fg; under: root.fg.transparentize(0.75); sign: "close"; label: "Remove “" + e.label + "”"; tone: root.fg; clicked => { root.press("remove"); } } }
-    }
-    if e.pins && (current || e.pinned): VerticalLayout {
-        x: parent.width - self.width;
-        width: 24px;
-        alignment: center;
-        LineButton { line: root.height; sign-size: 14px; lit: root.fg; under: root.fg.transparentize(0.75); sign: e.pinned ? "pin-full" : "pin"; label: (e.pinned ? "Unpin “" : "Pin “") + e.label + "”"; tone: current ? root.fg : C.secondary; clicked => { root.press("pin"); } }
+        width: e.buttons.length * 24px;
+        for b[i] in e.buttons: VerticalLayout {
+            alignment: center;
+            LineButton { visible: current || b.always; line: root.height; sign-size: 14px; lit: root.fg; under: root.fg.transparentize(0.75); sign: b.icon; tip: b.tip; label: b.tip + " “" + e.label + "”"; tone: current ? root.fg : C.secondary; clicked => { root.press(i); } }
+        }
     }
 }
 

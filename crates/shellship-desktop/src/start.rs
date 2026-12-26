@@ -113,7 +113,7 @@ pub fn heard(e: &WindowEvent) {
 }
 
 /// What a window beside the main one tells.
-pub fn beside(ui: &ui::SheetWindow, id: &str) {
+pub fn beside(ui: &ui::FrameWindow, id: &str) {
     let (weak, close, id) = (ui.as_weak(), id.to_string(), id.to_string());
     ui.window().on_close_requested(move || {
         open_window().fronted(&close);

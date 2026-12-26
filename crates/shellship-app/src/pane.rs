@@ -5,13 +5,15 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gdk, glib, pango};
-use shellship_ui::draw::{self, Btn, BtnKind, Colour, Entry, PaneState, Sort, Spot, ViewMode};
+use shellship_ui::draw::{self, Btn, Colour, Cut, Entry, PaneState, Sort, Spot, ViewMode};
 use shellship_ui::screen::ListText;
 use shellship_ui::{user, words};
 
 use crate::layout::{self, class};
 use crate::list::{Hits, Keeper, List};
 use crate::menu::Menus;
+use crate::rows::some;
+use crate::window::{held_in, name as name_of};
 use crate::{icons, theme};
 
 /// The width of the "+" beside the tabs, and its distance from them (style.css).
@@ -19,8 +21,8 @@ const PLUS: i32 = 28;
 const GAP: i32 = 3;
 /// The least room of an icon in the view of icons, its padding of style.css with it: GTK fits so many beside each other.
 pub const TILE: f32 = 112.0;
-/// The pictures of the files in the three views.
-pub const PICTURE: [i32; 3] = [22, 56, 18];
+/// The picture before a name in the list with columns, for the width of that column.
+pub const PICTURE: i32 = 22;
 
 pub struct Pane {
     pub widget: gtk::Box,
@@ -42,8 +44,16 @@ pub struct Pane {
     list: Rc<List<Entry>>,
     files: gtk::ColumnView,
     columns: RefCell<Vec<(String, gtk::ColumnViewColumn)>>,
+    /// The width that they leave for the names.
+    names: Cell<f32>,
+    /// The size of the pictures, in all lists of this pane.
+    size: Size,
     grid: gtk::GridView,
     here: gtk::ListView,
+    /// Of each tab, for the parts that libadwaita does not give: its colour, that it is not connected, and that it can be closed.
+    looks: RefCell<Vec<(Option<Colour>, bool, bool)>>,
+    /// The menu of the folders above, in sight while the path has no room.
+    above: gtk::Button,
     /// The folders that this one is in, the nearest last, and the selected one.
     before: [Side; 3],
     after: Side,
@@ -56,6 +66,8 @@ pub struct Pane {
     drawing: Cell<bool>,
 }
 
+type Size = Rc<Cell<i32>>;
+
 /// A folder beside this one, in the view of columns.
 struct Side {
     list: Rc<List<Entry>>,
@@ -64,9 +76,9 @@ struct Side {
 }
 
 impl Side {
-    fn new() -> Side {
-        let list = List::new(|e: &Entry| e.selected);
-        let view = gtk::ListView::builder().model(&list.model).factory(&name_cells(&list, false)).css_classes(["shellship-column"]).can_focus(false).build();
+    fn new(size: &Size) -> Side {
+        let list = List::new(|e: &Entry| File::of(e).selected);
+        let view = gtk::ListView::builder().model(&list.model).factory(&name_cells(&list, size, None)).css_classes(["shellship-column"]).can_focus(false).build();
         let widget = gtk::ScrolledWindow::builder().child(&view).hscrollbar_policy(gtk::PolicyType::Never).width_request(layout::chars(30)).build();
         Side { list, view, widget }
     }
@@ -105,20 +117,27 @@ impl Pane {
         let bar = adw::TabBar::builder().view(&view).autohide(false).build();
         let tabs = gtk::Overlay::builder().child(&bar).build();
         let crumbs = gtk::Box::builder().spacing(layout::half()).css_classes(["pathbar"]).build();
+        let above = gtk::Button::builder().icon_name("view-more-symbolic").tooltip_text(words::FOLDERS_ABOVE).visible(false).css_classes(["flat", "folders-above"]).build();
+        above.connect_clicked(move |b| user::crumbs(n, layout::below(b)));
+        let long = gtk::ScrolledWindow::builder().child(&crumbs).hexpand(true).hscrollbar_policy(gtk::PolicyType::External).vscrollbar_policy(gtk::PolicyType::Never).build();
+        let way = gtk::Box::default();
+        way.append(&above);
+        way.append(&long);
         let path = gtk::Entry::builder().tooltip_text(words::PATH).build();
         let place = gtk::Stack::builder().hhomogeneous(false).vhomogeneous(false).build();
-        place.add_named(&gtk::ScrolledWindow::builder().child(&crumbs).hscrollbar_policy(gtk::PolicyType::External).vscrollbar_policy(gtk::PolicyType::Never).build(), Some("crumbs"));
+        place.add_named(&way, Some("crumbs"));
         place.add_named(&path, Some("path"));
         let filter = gtk::SearchEntry::builder().placeholder_text(words::FILTER_HINT).hexpand(true).build();
         let narrow = gtk::SearchBar::builder().child(&filter).show_close_button(true).css_classes(["shellship-filter"]).build();
 
-        let list = List::new(|e: &Entry| e.selected);
+        let list = List::new(|e: &Entry| File::of(e).selected);
+        let size = Size::default();
         let files = gtk::ColumnView::builder().reorderable(true).build();
-        let grid = gtk::GridView::builder().max_columns(24).min_columns(2).enable_rubberband(true).factory(&icon_cells(&list)).css_classes(["shellship-grid"]).build();
-        let here = gtk::ListView::builder().factory(&name_cells(&list, false)).css_classes(["shellship-column"]).build();
+        let grid = gtk::GridView::builder().max_columns(24).min_columns(2).enable_rubberband(true).factory(&icon_cells(&list, &size)).css_classes(["shellship-grid"]).build();
+        let here = gtk::ListView::builder().factory(&name_cells(&list, &size, None)).css_classes(["shellship-column"]).build();
         let row = gtk::Box::builder().css_classes(["shellship-columns"]).build();
         let middle = gtk::ScrolledWindow::builder().child(&here).hscrollbar_policy(gtk::PolicyType::Never).width_request(layout::chars(32)).build();
-        let (before, after) = ([0; 3].map(|_| Side::new()), Side::new());
+        let (before, after) = ([0; 3].map(|_| Side::new(&size)), Side::new(&size));
         after.widget.set_hexpand(true);
         let line = || gtk::Separator::new(gtk::Orientation::Vertical);
         for b in &before {
@@ -186,8 +205,12 @@ impl Pane {
             list,
             files,
             columns: RefCell::default(),
+            names: Cell::default(),
+            size,
             grid,
             here,
+            looks: RefCell::default(),
+            above,
             before,
             after,
             columns_view,
@@ -199,6 +222,7 @@ impl Pane {
         p.add_button(&tabs, menus);
         p.tabs_heard();
         p.fields_heard();
+        p.path_fits(&long);
         p.pointer();
         p.heads_heard();
         for (at, side) in p.before.iter().enumerate() {
@@ -297,8 +321,13 @@ impl Pane {
                     user::tab_menu(n, v.page_position(&page) as usize, layout::at(&bar, x, y));
                     g.set_state(gtk::EventSequenceState::Claimed);
                 }
+                (gdk::BUTTON_MIDDLE, Some(page)) => {
+                    let Some(v) = bar.view() else { return };
+                    user::tab_middle(n, v.page_position(&page) as usize);
+                    g.set_state(gtk::EventSequenceState::Claimed);
+                }
                 // The empty part of the bar.
-                (gdk::BUTTON_PRIMARY, None) if times == 2 && !on.iter().any(|w| w.is::<gtk::Button>()) => user::tab_add(n, layout::at(&bar, x, y)),
+                (gdk::BUTTON_PRIMARY, None) if times == 2 && !on.iter().any(|w| w.is::<gtk::Button>()) => user::tabs_twice(n, layout::at(&bar, x, y)),
                 _ => {}
             }
         });
@@ -313,14 +342,10 @@ impl Pane {
 
     fn fields_heard(self: &Rc<Self>) {
         let n = self.n;
-        self.path.connect_activate(move |e| user::path_go(n, &e.text()));
-        let keys = gtk::EventControllerKey::new();
-        keys.connect_key_pressed(move |_, key, _, _| {
-            if key != gdk::Key::Escape {
-                return glib::Propagation::Proceed;
-            }
-            user::path_edit(n, false);
-            glib::Propagation::Stop
+        let keys = gtk::EventControllerKey::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
+        keys.connect_key_pressed(move |c, key, _, held| {
+            let text = c.widget().and_downcast::<gtk::Entry>().map(|e| e.text()).unwrap_or_default();
+            user::path_key(n, name_of(key).as_deref(), held_in(held), &text).into()
         });
         self.path.add_controller(keys);
         let away = gtk::EventControllerFocus::new();
@@ -350,16 +375,8 @@ impl Pane {
             }
         });
         let keys = gtk::EventControllerKey::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
-        keys.connect_key_pressed(move |_, key, _, _| {
-            if key != gdk::Key::Down {
-                return glib::Propagation::Proceed;
-            }
-            user::filter_close(n, true);
-            glib::Propagation::Stop
-        });
+        keys.connect_key_pressed(move |_, key, _, held| user::filter_key(n, name_of(key).as_deref(), held_in(held)).into());
         self.filter.add_controller(keys);
-        self.filter.connect_activate(move |_| user::filter_close(n, true));
-        self.filter.connect_stop_search(move |_| user::filter_close(n, false));
         let weak = Rc::downgrade(self);
         self.narrow.connect_search_mode_enabled_notify(move |b| {
             if !b.is_search_mode() && weak.upgrade().is_some_and(|p| !p.drawing.get()) {
@@ -374,11 +391,9 @@ impl Pane {
     /// A button of the page that says why there is no list.
     fn way(&self, b: &Btn) -> gtk::Button {
         let w = gtk::Button::builder().label(&b.label).css_classes(["pill"]).build();
-        match b.kind {
-            BtnKind::Plain => {}
-            BtnKind::Primary => w.add_css_class("suggested-action"),
-            BtnKind::Danger => w.add_css_class("destructive-action"),
-        }
+        layout::kind(b.kind).into_iter().for_each(|c| w.add_css_class(c));
+        w.set_sensitive(b.enabled);
+        w.set_tooltip_text(some(&b.tip));
         let (n, id) = (self.n, b.id.clone());
         w.connect_clicked(move |_| user::way(n, &id));
         w
@@ -475,7 +490,7 @@ impl Pane {
             let Some(id) = all.item(at).and_downcast::<gtk::ColumnViewColumn>().and_then(|c| p.id_of(&c)) else { return };
             // In the middle of what is at its new place still.
             let x = p.now.borrow().as_ref().map(|now| {
-                let width = |c: &draw::Column| if c.width > 0.0 { c.width } else { now.name_width };
+                let width = |c: &draw::Column| if c.width > 0.0 { c.width } else { p.names.get() };
                 now.columns.iter().take(at as usize).map(width).sum::<f32>() + 1.0
             });
             x.into_iter().for_each(|x| user::head_moved(n, &id, x));
@@ -569,73 +584,84 @@ impl Pane {
     // ---- drawing -----------------------------------------------------------------------------------
 
     pub fn show(self: &Rc<Self>, p: &draw::Pane, s: &Spot) {
-        self.status.set_label(&s.status);
+        let draw::Spot { status, scroll_tick, scroll_row, top_tick, made: _ } = s;
+        self.status.set_label(status);
         let was = self.now.replace(Some(p.clone()));
         if was.as_ref() != Some(p) {
             self.drawing.set(true);
             self.draw(p, was.as_ref());
             self.drawing.set(false);
         }
-        let (row, top) = self.ticks.replace((s.scroll_tick, s.top_tick));
-        self.keyboard.follow(s.scroll_row.max(0) as u32, row != s.scroll_tick || top != s.top_tick);
+        let (row, top) = self.ticks.replace((*scroll_tick, *top_tick));
+        self.keyboard.follow((*scroll_row).max(0) as u32, row != *scroll_tick || top != *top_tick);
     }
 
     fn draw(self: &Rc<Self>, p: &draw::Pane, was: Option<&draw::Pane>) {
-        class(&self.widget, "active", p.active);
-        class(&self.pages, "drop", p.drop);
-        if was.is_none_or(|w| w.tabs != p.tabs) {
-            self.tabs(&p.tabs);
+        let draw::Pane {
+            tabs, crumbs, columns, rows, active, mode, row_height, icon_size, zebra, status_bar, name_width, state, message, message_icon, ways,
+            empty, editing, path, filtering, filter, before, after, drop, made: _,
+        } = p;
+        self.names.set(*name_width);
+        self.size.set(*icon_size as i32);
+        let sides = self.before.iter().chain([&self.after]).map(|s| s.view.upcast_ref::<gtk::Widget>());
+        for view in sides.chain([self.files.upcast_ref(), self.here.upcast_ref()]) {
+            class(view, "striped", *zebra);
         }
-        if was.is_none_or(|w| w.crumbs != p.crumbs) {
-            self.crumbs(&p.crumbs);
+        class(&self.widget, "active", *active);
+        class(&self.pages, "drop", *drop);
+        if was.is_none_or(|w| w.tabs != *tabs) {
+            self.tabs(tabs);
         }
-        if was.is_none_or(|w| w.columns != p.columns) {
-            self.heads(&p.columns);
+        if was.is_none_or(|w| w.crumbs != *crumbs) {
+            self.crumbs(crumbs);
         }
-        theme::row_height(p.row_height);
-        self.list.show(&p.rows);
-        if was.is_none_or(|w| w.before != p.before || w.mode != p.mode) {
-            self.enclosing(&p.before);
+        if was.is_none_or(|w| w.columns != *columns) {
+            self.heads(columns);
         }
-        if was.is_none_or(|w| w.after != p.after) {
-            self.after.show(&p.after);
+        theme::row_height(*row_height);
+        self.list.show(rows);
+        if was.is_none_or(|w| w.before != *before || w.mode != *mode) {
+            self.enclosing(before);
         }
-        if was.is_none_or(|w| w.mode != p.mode || w.state != p.state) {
+        if was.is_none_or(|w| w.after != *after) {
+            self.after.show(after);
+        }
+        if was.is_none_or(|w| w.mode != *mode || w.state != *state) {
             self.keyboard.hold();
         }
-        self.seen(p.mode);
-        self.views.set_visible_child_name(match p.mode {
+        self.seen(*mode);
+        self.views.set_visible_child_name(match mode {
             ViewMode::List => "list",
             ViewMode::Icons => "icons",
             ViewMode::Columns => "columns",
         });
-        self.pages.set_visible_child_name(match p.state {
+        self.pages.set_visible_child_name(match state {
             PaneState::List => "list",
             PaneState::Loading => "loading",
             PaneState::Message => "message",
         });
-        for (page, text) in [(&self.empty, &p.empty), (&self.message, &p.message)] {
+        for (page, text) in [(&self.empty, empty), (&self.message, message)] {
             let (title, more) = text.split_once('\n').unwrap_or((text, ""));
             page.set_title(title);
             page.set_description(Some(glib::markup_escape_text(more)).filter(|m| !m.is_empty()).as_deref());
         }
-        self.empty.set_visible(!p.empty.is_empty());
-        if p.state == PaneState::Message && was.is_none_or(|w| w.ways != p.ways) {
-            self.message.set_icon_name(icons::sign(&p.message_icon).icon_name().as_deref());
-            crate::bottom::fill(&self.ways, p.ways.iter().map(|b| self.way(b)));
+        self.empty.set_visible(!empty.is_empty());
+        if *state == PaneState::Message && was.is_none_or(|w| w.ways != *ways) {
+            self.message.set_icon_name(icons::sign(message_icon).icon_name().as_deref());
+            crate::bottom::fill(&self.ways, ways.iter().map(|b| self.way(b)));
         }
-        self.status.set_visible(p.status_bar);
-        self.place.set_visible_child_name(if p.editing { "path" } else { "crumbs" });
-        if p.editing && was.is_none_or(|w| !w.editing) {
-            self.path.set_text(&p.path);
+        self.status.set_visible(*status_bar);
+        self.place.set_visible_child_name(if *editing { "path" } else { "crumbs" });
+        if *editing && was.is_none_or(|w| !w.editing) {
+            self.path.set_text(path);
             self.path.grab_focus();
         }
-        if self.filter.text() != p.filter {
-            self.filter.set_text(&p.filter);
+        if self.filter.text() != *filter {
+            self.filter.set_text(filter);
             self.filter.set_position(-1);
         }
-        self.narrow.set_search_mode(p.filtering);
-        if p.filtering && was.is_none_or(|w| !w.filtering) {
+        self.narrow.set_search_mode(*filtering);
+        if *filtering && was.is_none_or(|w| !w.filtering) {
             self.filter.grab_focus();
             self.filter.set_position(-1);
         }
@@ -697,22 +723,23 @@ impl Pane {
             v.insert(&gtk::Box::default(), new as i32);
         }
         let set = |old: glib::GString, new: &str| old != new;
+        let mut looks = Vec::new();
         for (n, t) in tabs.iter().enumerate() {
+            let draw::Tab { title, icon, tip, pinned, colour, on, off, closes, made: _ } = t;
             let page = v.nth_page(n as i32);
-            if set(page.title(), &t.title) {
-                page.set_title(&t.title);
+            if set(page.title(), title) {
+                page.set_title(title);
             }
-            page.set_tooltip(&glib::markup_escape_text(&t.tip));
-            let colour = t.colour.or(self.text.get());
-            page.set_icon(colour.and_then(|c| icons::file(&t.icon, c)).as_ref());
-            page.set_indicator_icon(self.text.get().filter(|_| t.pinned).and_then(|c| icons::file("view-pin-symbolic", c)).as_ref());
-            page.set_indicator_tooltip(if t.pinned { words::PINNED } else { "" });
-            if t.on && v.selected_page().as_ref() != Some(&page) {
+            page.set_tooltip(&glib::markup_escape_text(tip));
+            page.set_icon(colour.or(self.text.get()).and_then(|c| icons::file(icon, c)).as_ref());
+            page.set_indicator_icon(self.text.get().filter(|_| *pinned).and_then(|c| icons::file("view-pin-symbolic", c)).as_ref());
+            page.set_indicator_tooltip(if *pinned { words::PINNED } else { "" });
+            looks.push((*colour, *off, *closes));
+            if *on && v.selected_page().as_ref() != Some(&page) {
                 v.set_selected_page(&page);
             }
         }
-        // A pane keeps one tab: the only one has no button to close it.
-        class(&self.bar, "one-tab", tabs.len() < 2);
+        self.looks.replace(looks);
         self.dress_tabs();
         if changed {
             // libadwaita makes the parts of a new tab a little later.
@@ -721,16 +748,18 @@ impl Pane {
         }
     }
 
-    /// Each tab has the colour of its page and its title at the left.
+    /// Each tab has the colour of its page, its title at the left, and the button that closes it only if that can be done.
     fn dress_tabs(&self) {
-        let now = self.now.borrow();
-        let tabs = now.as_ref().map(|p| p.tabs.as_slice()).unwrap_or_default();
+        let looks = self.looks.borrow();
         let wide = self.bar.expands_tabs();
         each(self.bar.upcast_ref(), &mut |w| {
             if w.type_().name() == "AdwTab" {
-                let tab = page_of(w).and_then(|p| tabs.get(self.view.page_position(&p) as usize));
                 theme::plain(w);
-                tab.and_then(|t| t.colour).into_iter().for_each(|c| w.add_css_class(&theme::tint(c)));
+                let look = page_of(w).and_then(|p| looks.get(self.view.page_position(&p) as usize));
+                let Some((colour, off, closes)) = look else { return };
+                colour.iter().for_each(|c| w.add_css_class(&theme::tint(*c)));
+                class(w, "offline", *off);
+                class(w, "stays", !closes);
             } else if w.type_().name() == "AdwFadingLabel" {
                 align_title(w, wide);
             }
@@ -738,9 +767,10 @@ impl Pane {
     }
 
     /// The colours are other ones, and with them all that is made of them.
-    pub fn colours(self: &Rc<Self>, t: &draw::Theme) {
-        self.text.set(t.text);
-        self.bar.set_expand_tabs(t.wide_tabs);
+    pub fn colours(self: &Rc<Self>) {
+        let (text, wide) = theme::tabs();
+        self.text.set(text);
+        self.bar.set_expand_tabs(wide);
         self.list.again();
         self.before.iter().chain([&self.after]).for_each(|s| s.list.again());
         let now = self.now.borrow().as_ref().map(|p| p.tabs.clone());
@@ -758,10 +788,12 @@ impl Pane {
         }
         let n = self.n;
         for (i, c) in all.iter().enumerate() {
-            if i > 1 {
+            let draw::Crumb { text, tip, last, sign, made: _ } = c;
+            if *sign {
                 self.crumbs.append(&gtk::Label::builder().label("/").css_classes(["crumb-sep"]).build());
             }
-            let b = gtk::Button::builder().label(&c.text).tooltip_text(&c.tip).css_classes(["flat"]).build();
+            let b = gtk::Button::builder().label(text).tooltip_text(tip).css_classes(["flat"]).build();
+            class(&b, "last", *last);
             b.connect_clicked(move |_| user::crumb(n, i));
             self.crumbs.append(&b);
         }
@@ -771,27 +803,49 @@ impl Pane {
         }
     }
 
+    /// The button for the folders above is there while the path is longer than its place, with the button's own room in it.
+    fn path_fits(&self, way: &gtk::ScrolledWindow) {
+        let above = self.above.downgrade();
+        way.hadjustment().connect_changed(move |a| {
+            let Some(above) = above.upgrade() else { return };
+            let own = if above.is_visible() { above.width() } else { 0 };
+            let long = a.upper() > a.page_size() + f64::from(own);
+            if above.is_visible() != long {
+                let a = a.clone();
+                // GTK gives the parts their places just now.
+                glib::idle_add_local_once(move || {
+                    above.set_visible(long);
+                    a.set_value(a.upper());
+                });
+            }
+        });
+    }
+
     /// The columns with their order, widths and the arrow of the one that is sorted by.
     fn heads(self: &Rc<Self>, all: &[draw::Column]) {
         let shown = self.files.columns();
         for (at, c) in all.iter().enumerate() {
-            let there = self.columns.borrow().iter().find(|(id, _)| *id == c.id).map(|(_, c)| c.clone());
+            let draw::Column { id, title, width, right, mono, tags, sort, icon, cut, made: _ } = c;
+            let there = self.columns.borrow().iter().find(|(i, _)| i == id).map(|(_, c)| c.clone());
             let column = there.unwrap_or_else(|| {
-                let made = self.column(c);
-                self.columns.borrow_mut().push((c.id.clone(), made.clone()));
+                let cells = if *icon { name_cells(&self.list, &self.size, Some(*cut)) } else if *tags { tag_cells(&self.list) } else { self.text_cells(id, *right, *mono, *cut) };
+                // Only its arrow is wanted: shellship-ui sorts.
+                let sorter = gtk::CustomSorter::new(|_, _| gtk::Ordering::Equal);
+                let made = gtk::ColumnViewColumn::builder().factory(&cells).sorter(&sorter).build();
+                self.columns.borrow_mut().push((id.clone(), made.clone()));
                 made
             });
-            column.set_title(Some(&c.title));
-            column.set_expand(c.width <= 0.0);
-            column.set_fixed_width(if c.width > 0.0 { c.width as i32 } else { -1 });
+            column.set_title(Some(title));
+            column.set_expand(*width <= 0.0);
+            column.set_fixed_width(if *width > 0.0 { *width as i32 } else { -1 });
             if shown.item(at as u32).as_ref() != Some(column.upcast_ref()) {
                 if column.column_view().is_some() {
                     self.files.remove_column(&column);
                 }
                 self.files.insert_column(at as u32, &column);
             }
-            if c.sort != Sort::None {
-                self.files.sort_by_column(Some(&column), if c.sort == Sort::Down { gtk::SortType::Descending } else { gtk::SortType::Ascending });
+            if *sort != Sort::None {
+                self.files.sort_by_column(Some(&column), if *sort == Sort::Down { gtk::SortType::Descending } else { gtk::SortType::Ascending });
             }
         }
         while let Some(c) = shown.item(all.len() as u32).and_downcast::<gtk::ColumnViewColumn>() {
@@ -799,23 +853,16 @@ impl Pane {
         }
     }
 
-    fn column(self: &Rc<Self>, c: &draw::Column) -> gtk::ColumnViewColumn {
-        let cells = if c.width <= 0.0 { name_cells(&self.list, true) } else if c.tags { tag_cells(&self.list) } else { self.text_cells(c) };
-        // Only its arrow is wanted: shellship-ui sorts.
-        let sorter = gtk::CustomSorter::new(|_, _| gtk::Ordering::Equal);
-        gtk::ColumnViewColumn::builder().factory(&cells).sorter(&sorter).build()
-    }
-
-    fn text_cells(self: &Rc<Self>, c: &draw::Column) -> gtk::SignalListItemFactory {
-        let (right, mono, id, me) = (c.right, c.mono, c.id.clone(), Rc::downgrade(self));
+    fn text_cells(self: &Rc<Self>, id: &str, right: bool, mono: bool, cut: Cut) -> gtk::SignalListItemFactory {
+        let (id, me) = (id.to_string(), Rc::downgrade(self));
         let make = move || {
-            let l = gtk::Label::builder().xalign(if right { 1.0 } else { 0.0 }).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["meta"]).build();
+            let l = gtk::Label::builder().xalign(if right { 1.0 } else { 0.0 }).ellipsize(layout::cut(cut)).css_classes(["meta"]).build();
             class(&l, "mono", mono);
             l
         };
         self.list.factory(make, move |l: &gtk::Label, e, _| {
             let at = me.upgrade().and_then(|p| p.now.borrow().as_ref()?.columns.iter().position(|c| c.id == id));
-            l.set_label(at.and_then(|at| e.cells.get(at)).map_or("", String::as_str));
+            l.set_label(at.and_then(|at| File::of(e).cells.get(at)).map_or("", String::as_str));
         })
     }
 }
@@ -857,22 +904,44 @@ fn align_title(w: &gtk::Widget, wide: bool) {
 
 // ---- a file in the three views -----------------------------------------------------------------------
 
-fn picture(e: &Entry) -> String {
-    match e.icon.as_str() {
-        "folder" | "folder-up" => theme::folder_icon(),
-        "down" => "pan-down-symbolic".into(),
-        "right" => "pan-end-symbolic".into(),
-        own => own.into(),
+/// What an entry gives to draw.
+struct File<'a> {
+    name: &'a str,
+    icon: &'a str,
+    cells: &'a [String],
+    tags: &'a [Colour],
+    sign: &'a str,
+    sign_colour: Option<Colour>,
+    tip: &'a str,
+    header: bool,
+    open: bool,
+    selected: bool,
+    dim: bool,
+}
+
+impl File<'_> {
+    fn of(e: &Entry) -> File<'_> {
+        let draw::Entry { name, icon, cells, tags, sign, sign_colour, tip, header, open, selected, current: _, dim, made: _ } = e;
+        File { name, icon, cells, tags, sign, sign_colour: *sign_colour, tip, header: *header, open: *open, selected: *selected, dim: *dim }
+    }
+
+    fn picture(&self) -> String {
+        match self.icon {
+            _ if self.header => (if self.open { "pan-down-symbolic" } else { "pan-end-symbolic" }).into(),
+            "folder" | "folder-up" => theme::folder_icon(),
+            own => own.into(),
+        }
     }
 }
 
 /// Picture and name, and how both look for this one. They are the first two in every cell.
-fn name(b: &gtk::Box, e: &Entry) {
+fn name(b: &gtk::Box, e: &File, size: i32) {
     let image = b.first_child().and_downcast::<gtk::Image>().expect("a picture");
     let label = image.next_sibling().and_downcast::<gtk::Label>().expect("a name");
-    image.set_icon_name(Some(&picture(e)));
-    label.set_label(&if e.sign.is_empty() { e.name.clone() } else { format!("{}  {}", e.name, e.sign) });
-    b.set_tooltip_text(Some(e.tip.as_str()).filter(|t| !t.is_empty()));
+    image.set_pixel_size(size);
+    image.set_icon_name(Some(&e.picture()));
+    label.set_label(&if e.sign.is_empty() { e.name.to_string() } else { format!("{}  {}", e.name, e.sign) });
+    b.set_tooltip_text(some(e.tip));
     theme::plain(&label);
     class(&label, "marked", !e.sign.is_empty());
     // On a selection it is as the others.
@@ -891,28 +960,31 @@ fn mark_row(b: &gtk::Box) {
     row.into_iter().for_each(|row| class(&row, "group-title", b.has_css_class("group-title")));
 }
 
-fn cell(b: gtk::Box, size: i32, label: &gtk::Label) -> gtk::Box {
-    b.append(&gtk::Image::builder().pixel_size(size).build());
+fn cell(b: gtk::Box, label: &gtk::Label) -> gtk::Box {
+    b.append(&gtk::Image::new());
     b.append(label);
     b.connect_map(mark_row);
     b
 }
 
 /// Big icon above the name.
-fn icon_cells(list: &Rc<List<Entry>>) -> gtk::SignalListItemFactory {
+fn icon_cells(list: &Rc<List<Entry>>, size: &Size) -> gtk::SignalListItemFactory {
     let make = || {
         let b = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(layout::half()).width_request(TILE as i32 - 8).css_classes(["shellship-icon-item"]).build();
         let label = gtk::Label::builder().wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::Middle).justify(gtk::Justification::Center).max_width_chars(14).build();
-        cell(b, PICTURE[1], &label)
+        cell(b, &label)
     };
-    list.factory(make, |b: &gtk::Box, e, _| name(b, e))
+    let size = size.clone();
+    list.factory(make, move |b: &gtk::Box, e, _| name(b, &File::of(e), size.get()))
 }
 
-/// Picture and name in a line: with the tags in the list with columns, else with a sign that a folder has more.
-fn name_cells(list: &Rc<List<Entry>>, tags: bool) -> gtk::SignalListItemFactory {
+/// Picture and name in a line. `column`: in the list with columns, and where a name without room is cut; else with a sign that a
+/// folder has more.
+fn name_cells(list: &Rc<List<Entry>>, size: &Size, column: Option<Cut>) -> gtk::SignalListItemFactory {
+    let (tags, cut, size) = (column.is_some(), layout::cut(column.unwrap_or(Cut::Middle)), size.clone());
     let make = move || {
-        let label = gtk::Label::builder().xalign(0.0).hexpand(!tags).ellipsize(gtk::pango::EllipsizeMode::Middle).build();
-        let b = cell(layout::line(1), if tags { PICTURE[0] } else { PICTURE[2] }, &label);
+        let label = gtk::Label::builder().xalign(0.0).hexpand(!tags).ellipsize(cut).build();
+        let b = cell(layout::line(1), &label);
         b.append(&tag_dots());
         if !tags {
             b.append(&gtk::Image::builder().icon_name("go-next-symbolic").pixel_size(12).css_classes(["dim-label"]).build());
@@ -920,10 +992,11 @@ fn name_cells(list: &Rc<List<Entry>>, tags: bool) -> gtk::SignalListItemFactory 
         b
     };
     list.factory(make, move |b: &gtk::Box, e, _| {
-        name(b, e);
+        let e = &File::of(e);
+        name(b, e, size.get());
         let (last, dots) = (b.last_child().expect("the last"), if tags { b.last_child() } else { b.last_child().and_then(|l| l.prev_sibling()) });
         if !tags {
-            last.set_visible(["folder", "folder-up"].contains(&e.icon.as_str()));
+            last.set_visible(["folder", "folder-up"].contains(&e.icon));
         }
         show_tags(&dots.and_downcast::<gtk::Box>().expect("the tags"), e);
     })
@@ -933,7 +1006,7 @@ fn tag_dots() -> gtk::Box {
     gtk::Box::builder().spacing(layout::half()).valign(gtk::Align::Center).css_classes(["shellship-tags"]).build()
 }
 
-fn show_tags(dots: &gtk::Box, e: &Entry) {
+fn show_tags(dots: &gtk::Box, e: &File) {
     while let Some(c) = dots.first_child() {
         dots.remove(&c);
     }
@@ -942,5 +1015,5 @@ fn show_tags(dots: &gtk::Box, e: &Entry) {
 
 /// The column that has only them.
 fn tag_cells(list: &Rc<List<Entry>>) -> gtk::SignalListItemFactory {
-    list.factory(tag_dots, |b: &gtk::Box, e, _| show_tags(b, e))
+    list.factory(tag_dots, |b: &gtk::Box, e, _| show_tags(b, &File::of(e)))
 }

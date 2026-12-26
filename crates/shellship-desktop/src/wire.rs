@@ -31,18 +31,16 @@ where
     let w = ui.global::<ui::W>();
     w.set_close_window(words::CLOSE_WINDOW.into());
     w.set_minimize(words::MINIMIZE.into());
-    w.set_menu(words::MENU.into());
+    w.set_restore(words::RESTORE.into());
+    w.set_maximize(words::MAXIMIZE.into());
+    w.set_loading(words::LOADING.into());
     w.set_more_buttons(words::MORE_BUTTONS.into());
-    w.set_transfers(words::TRANSFERS.into());
-    w.set_saved(words::SAVED.into());
     w.set_new_tab(words::NEW_TAB.into());
     w.set_folders_above(words::FOLDERS_ABOVE.into());
     w.set_edit_path(words::EDIT_PATH.into());
     w.set_path(words::PATH.into());
-    w.set_try_again(words::TRY_AGAIN.into());
-    w.set_filter_names(words::FILTER_NAMES.into());
+    w.set_filter_names(words::FILTER_HINT.into());
     w.set_close(words::CLOSE.into());
-    w.set_close_with_key(words::CLOSE_WITH_KEY.into());
     w.set_about_this(words::ABOUT_THIS.into());
     w.set_clear(words::CLEAR.into());
     w.set_back_to_default(words::BACK_TO_DEFAULT.into());
@@ -53,7 +51,7 @@ where
     w.set_choices(words::CHOICES.into());
     w.set_choose_color(words::CHOOSE_COLOR.into());
     w.set_press_keys(words::PRESS_KEYS.into());
-    w.set_no_keys(words::NO_KEYS.into());
+    w.set_no_keys(words::NO_SHORTCUT.into());
     w.set_none(words::NONE.into());
 
     let a = ui.global::<ui::Act>();
@@ -64,7 +62,7 @@ where
     panes(&a);
     around(&a);
     menus(&a);
-    sheets(&a);
+    frames(&a);
 }
 
 fn n(i: i32) -> usize {
@@ -80,6 +78,8 @@ fn panes(a: &ui::Act) {
     a.on_touch(|p| user::touch(n(p)));
     a.on_tab(|p, i| user::tab(n(p), n(i)));
     a.on_tab_close(|p, i| user::tab_close(n(p), n(i)));
+    a.on_tab_middle(|p, i| user::tab_middle(n(p), n(i)));
+    a.on_tabs_twice(|p, x, y| user::tabs_twice(n(p), (x, y)));
     a.on_tab_menu(|p, i, x, y| user::tab_menu(n(p), n(i), (x, y)));
     a.on_tab_moved(|p, from, to| user::tab_moved(n(p), n(from), n(to)));
     a.on_tab_drag(|p, i, x, y| user::tab_drag(n(p), n(i), (x, y)));
@@ -87,10 +87,10 @@ fn panes(a: &ui::Act) {
     a.on_tab_add(|p, x, y| user::tab_add(n(p), (x, y)));
     a.on_crumb(|p, i| user::crumb(n(p), n(i)));
     a.on_path_edit(|p, on| user::path_edit(n(p), on));
-    a.on_path_go(|p, text| user::path_go(n(p), &text));
+    a.on_path_key(|p, text, ctrl, alt, shift, meta, path| user::path_key(n(p), name(&text).as_deref(), Held { ctrl, alt, shift, meta }, &path));
     a.on_filter(|p, text| user::filter(n(p), &text));
-    a.on_filter_close(|p, keep| user::filter_close(n(p), keep));
-    a.on_retry(|p| user::retry(n(p)));
+    a.on_filter_key(|p, text, ctrl, alt, shift, meta| user::filter_key(n(p), name(&text).as_deref(), Held { ctrl, alt, shift, meta }));
+    a.on_way(|p, id| user::way(n(p), &id));
     a.on_head(|p, id| user::head(n(p), &id));
     a.on_head_menu(|p, id, x, y| user::head_menu(n(p), &id, (x, y)));
     a.on_head_width(|p, at, by, end| user::head_width(n(p), n(at), by, end));
@@ -101,7 +101,7 @@ fn panes(a: &ui::Act) {
     a.on_release(|p, row, ctrl, shift| user::release(n(p), n(row), ctrl, shift));
     a.on_open(|p, row| user::open(n(p), n(row)));
     a.on_menu(|p, row, x, y| user::menu(n(p), at(row), (x, y)));
-    a.on_side_row(|p, after, i, twice| user::side_row(n(p), (!after).then_some(0), n(i), twice));
+    a.on_side_row(|p, column, i, twice| user::side_row(n(p), at(column), n(i), twice));
     a.on_drag(|p, row, x, y, shift| user::drag(n(p), at(row), (x, y), shift));
     a.on_drop(|x, y, shift| user::drop((x, y), shift));
     a.on_back(|p| user::back(n(p)));
@@ -111,13 +111,12 @@ fn panes(a: &ui::Act) {
 fn around(a: &ui::Act) {
     a.on_tool(|id, x, y| user::tool(&id, (x, y)));
     a.on_narrow(|text| user::narrow(&text));
-    a.on_search(|text| user::search(&text));
-    a.on_search_leave(user::search_leave);
+    a.on_search_key(|text, ctrl, alt, shift, meta, sought| user::search_key(name(&text).as_deref(), Held { ctrl, alt, shift, meta }, &sought));
     a.on_bar_menu(|on, x, y| user::bar_menu(&on, (x, y)));
     a.on_status_menu(|x, y| user::status_menu((x, y)));
     a.on_tools_rest(|from, x, y| user::tools_rest(n(from), (x, y)));
     a.on_crumbs(|p, x, y| user::crumbs(n(p), (x, y)));
-    a.on_place(|i, new_tab| user::place(n(i), new_tab));
+    a.on_place(|i, ctrl, alt, shift, meta, middle| user::place(n(i), Held { ctrl, alt, shift, meta }, middle));
     a.on_place_menu(|i, x, y| user::place_menu(n(i), (x, y)));
     a.on_sidebar_width(user::sidebar_width);
     a.on_split(user::split);
@@ -154,9 +153,9 @@ fn menus(a: &ui::Act) {
         note("menu-pick");
         window().menus.pick(n(level), n(i));
     });
-    a.on_menu_button(|level, i, what| {
+    a.on_menu_button(|level, i, b| {
         note("menu-button");
-        window().menus.press(n(level), n(i), &what);
+        window().menus.press(n(level), n(i), n(b));
     });
     a.on_menu_close(|| {
         note("menu-close");
@@ -168,13 +167,14 @@ fn menus(a: &ui::Act) {
     });
 }
 
-fn sheets(a: &ui::Act) {
-    a.on_row(|sheet, id, value| user::row(&sheet, &id, &value));
+fn frames(a: &ui::Act) {
+    a.on_row(|frame, id, value| user::row(&frame, &id, &value));
     a.on_row_typed(|id, value| user::row_typed(&id, &value));
     a.on_row_default(|id| user::row_default(&id));
     a.on_row_choose(|id, x, y, w| user::row_choose(&id, (x, y), w));
     a.on_row_button(|id, button, x, y| user::row_button(&id, &button, (x, y)));
-    a.on_row_moved(|row, to, behind| user::row_moved(&row, &to, behind));
+    a.on_row_pick(|id, i| user::row_pick(&id, n(i)));
+    a.on_row_moved(|row, to, lower| user::row_moved(&row, &to, lower));
     a.on_side(|i| user::side(n(i)));
     a.on_side_open(|i| user::side_open(n(i)));
     a.on_side_find(|text| user::side_find(&text));
@@ -186,7 +186,6 @@ fn sheets(a: &ui::Act) {
     a.on_line_check(|i| user::line_check(n(i)));
     a.on_line_menu(|i, x, y| user::line_menu(at(i), (x, y)));
     a.on_button(|id, x, y| user::button(&id, (x, y)));
-    a.on_close(user::close);
     a.on_enter(user::enter);
 }
 

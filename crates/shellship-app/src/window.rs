@@ -17,7 +17,7 @@ use crate::bars::Bars;
 use crate::bottom::{Panel, Summed};
 use crate::menu::Menus;
 use crate::pane::{self, Pane};
-use crate::sheet::Sheets;
+use crate::frame::Frames;
 use crate::side::Side;
 use crate::{layout, theme};
 
@@ -36,7 +36,7 @@ pub struct Window {
     panes: [Rc<Pane>; 2],
     panel: Panel,
     summed: Summed,
-    sheets: Rc<Sheets>,
+    frames: Rc<Frames>,
     actions: RefCell<HashMap<String, gio::SimpleAction>>,
     share: Cell<f32>,
     /// The parts are given their places: nobody has moved a divider.
@@ -89,7 +89,7 @@ impl Window {
         all.add_bottom_bar(&bars.bottom);
         all.add_bottom_bar(&summed.widget);
         win.set_content(Some(&all));
-        let sheets = Sheets::new(&win, &menus);
+        let frames = Frames::new(&win, &menus);
         let w = Rc::new(Window {
             win,
             over,
@@ -104,7 +104,7 @@ impl Window {
             panes,
             panel,
             summed,
-            sheets,
+            frames,
             actions: RefCell::default(),
             share: Cell::new(0.5),
             placing: Cell::default(),
@@ -123,7 +123,7 @@ impl Window {
 
     /// This one, or the one beside it that has the keyboard.
     pub fn in_front(&self) -> gtk::Window {
-        self.sheets.top().and_then(|w| w.root()).and_downcast().unwrap_or_else(|| self.win.clone().upcast())
+        self.frames.top().and_then(|w| w.root()).and_downcast().unwrap_or_else(|| self.win.clone().upcast())
     }
 
     /// What the user does with the dividers. GTK moves them, and shellship-ui says where they may be.
@@ -211,9 +211,9 @@ pub fn hear_keys(win: &(impl IsA<gtk::Window> + IsA<gtk::Widget>)) {
         keys.connect_key_pressed(move |c, key, _, held| {
             let focus = c.widget().and_then(|w| w.root()).and_then(|r| r.focus());
             if let (Some(w), gtk::PropagationPhase::Bubble) = (there(), phase) {
-                w.sheets.flush();
+                w.frames.flush();
             }
-            if focus.is_some_and(|f| f.ancestor(gtk::Popover::static_type()).is_some()) || !to(name(key).as_deref(), these(held)) {
+            if focus.is_some_and(|f| f.ancestor(gtk::Popover::static_type()).is_some()) || !to(name(key).as_deref(), held_in(held)) {
                 return glib::Propagation::Proceed;
             }
             glib::Propagation::Stop
@@ -226,11 +226,11 @@ pub fn hear_keys(win: &(impl IsA<gtk::Window> + IsA<gtk::Widget>)) {
 
 /// A key for the list that has the keyboard. False: GTK may use it.
 pub fn key(key: gdk::Key, held: gdk::ModifierType) -> bool {
-    user::key(name(key).as_deref(), these(held))
+    user::key(name(key).as_deref(), held_in(held))
 }
 
 /// The names that the shortcuts have. None: only a modifier, or nothing that is known.
-fn name(key: gdk::Key) -> Option<String> {
+pub fn name(key: gdk::Key) -> Option<String> {
     use gdk::Key;
     let name = match key {
         Key::Escape => "Escape",
@@ -259,24 +259,32 @@ fn name(key: gdk::Key) -> Option<String> {
     Some(name.into())
 }
 
-fn these(held: gdk::ModifierType) -> Held {
+/// The keys that are held, for something that GTK tells without them.
+pub fn held_now(w: &impl IsA<gtk::Widget>) -> Held {
+    let keys = w.as_ref().display().default_seat().and_then(|s| s.keyboard());
+    held_in(keys.map_or(gdk::ModifierType::empty(), |k| k.modifier_state()))
+}
+
+pub fn held_in(held: gdk::ModifierType) -> Held {
     let has = |m| held.contains(m);
     Held { ctrl: has(gdk::ModifierType::CONTROL_MASK), alt: has(gdk::ModifierType::ALT_MASK), shift: has(gdk::ModifierType::SHIFT_MASK), meta: has(gdk::ModifierType::SUPER_MASK) || has(gdk::ModifierType::META_MASK) }
 }
 
 impl Screen for Window {
     fn layout(&self, l: &draw::Layout) {
+        let draw::Layout { sidebar, sidebar_width, panes, active, share, bottom, bottom_height, made: _ } = l;
         self.placing.set(true);
-        self.side.widget.set_visible(l.sidebar);
-        self.main.set_position(l.sidebar_width as i32);
-        self.split.set_orientation(if l.panes == Panes::Stacked { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal });
+        self.side.widget.set_visible(*sidebar);
+        self.main.set_position(*sidebar_width as i32);
+        self.split.set_orientation(if *panes == Panes::Stacked { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal });
         for (n, p) in self.panes.iter().enumerate() {
-            p.widget.set_visible(l.panes != Panes::One || n == l.active);
+            p.widget.set_visible(*panes != Panes::One || n == *active);
         }
         self.placing.set(false);
-        self.share.set(l.share);
+        self.share.set(*share);
         self.place_split();
-        self.panel.widget.set_reveal_child(l.bottom);
+        self.panel.place(*bottom, *bottom_height);
+        self.summed.list_open(*bottom);
     }
     fn pane(&self, n: usize, p: &draw::Pane, s: &draw::Spot) {
         self.panes[n].show(p, s);
@@ -293,13 +301,13 @@ impl Screen for Window {
     fn summary(&self, s: &draw::Summary) {
         self.summed.show(s);
     }
-    fn sheets(&self, all: &[Rc<draw::Sheet>]) {
-        self.sheets.show(all);
+    fn frames(&self, all: &[Rc<draw::Frame>]) {
+        self.frames.show(all);
     }
     fn theme(&self, t: &draw::Theme) {
         theme::apply(t);
         for p in &self.panes {
-            p.colours(t);
+            p.colours();
         }
     }
     fn caption(&self, text: &str) {
@@ -316,8 +324,11 @@ impl Screen for Window {
         }
         // libadwaita's own title would cut a long reason off.
         let words = gtk::Label::builder().label(text).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).css_classes(["heading"]).build();
+        let press = gtk::GestureClick::new();
+        press.connect_released(|_, _, _, _| user::toast());
+        words.add_controller(press);
         let t = adw::Toast::builder().custom_title(&words).timeout(0).build();
-        self.sheets.toasts().unwrap_or_else(|| self.toasts.clone()).add_toast(t.clone());
+        self.frames.toasts().unwrap_or_else(|| self.toasts.clone()).add_toast(t.clone());
         self.toast.replace(Some(t));
     }
     fn focus(&self) {
@@ -327,16 +338,16 @@ impl Screen for Window {
     }
     fn drag(&self, d: Option<&draw::Drag>) {
         self.ghost.set_visible(d.is_some());
-        if let Some(d) = d {
+        if let Some(draw::Drag { drag_text, drag_x, drag_y, made: _ }) = d {
             let (_, top, ..) = place(&self.over, &self.win);
-            self.ghost.set_label(&d.drag_text);
-            self.ghost.set_margin_start((d.drag_x as i32 + layout::units(2)).max(0));
-            self.ghost.set_margin_top((d.drag_y - top) as i32 + layout::units(2));
+            self.ghost.set_label(drag_text);
+            self.ghost.set_margin_start((*drag_x as i32 + layout::units(2)).max(0));
+            self.ghost.set_margin_top((*drag_y - top) as i32 + layout::units(2));
         }
     }
 
     fn menu(&self, m: MenuRequest) {
-        self.menus.open(&m, &self.sheets.top().unwrap_or_else(|| self.over.clone().upcast()));
+        self.menus.open(&m, &self.frames.top().unwrap_or_else(|| self.over.clone().upcast()));
     }
     fn close_menus(&self) {
         self.menus.close();
@@ -368,7 +379,7 @@ impl Screen for Window {
 
     fn metrics(&self) -> Metrics {
         let (character, line) = layout::measure();
-        Metrics { character: character as f32, letter: character as f32, line: line as f32, unit: layout::units(1) as f32, bar: 0.0, head: 0.0, cell: 20.0, name: (20 + pane::PICTURE[0] + layout::units(2)) as f32, dot: (8 + layout::half()) as f32, tile: pane::TILE, title: 0.0 }
+        Metrics { character: character as f32, letter: character as f32, line: line as f32, unit: layout::units(1) as f32, bar: 0.0, head: 0.0, cell: 20.0, name: (20 + pane::PICTURE + layout::units(2)) as f32, dot: (8 + layout::half()) as f32, tile: pane::TILE, title: 0.0 }
     }
     fn text_width(&self, text: &str, of: ListText) -> f32 {
         self.panes[0].text_width(text, of)
@@ -377,8 +388,8 @@ impl Screen for Window {
         let (w, h) = (self.win.width(), self.win.height());
         if w > 0 { (w as f32, h as f32) } else { (self.win.default_width() as f32, self.win.default_height() as f32) }
     }
-    /// libadwaita keeps its dialogs inside the window.
-    fn sheet_room(&self) -> (f32, f32) {
+    /// A sheet is inside the window.
+    fn frame_room(&self) -> (f32, f32) {
         (self.room().0, f32::from(u16::MAX))
     }
     fn area(&self) -> (f32, f32, f32, f32) {

@@ -84,7 +84,7 @@ fn values_come_from_the_shared_part() {
         let lines: Vec<&str> = text.lines().collect();
         for (n, l) in lines.iter().enumerate() {
             let above = lines[n.saturating_sub(6)..n].iter().rev().take_while(|l| l.trim_start().starts_with("#[") || l.trim_start().starts_with("///"));
-            if l.trim_start().starts_with("pub struct") && !above.into_iter().any(|l| l.contains("non_exhaustive")) {
+            if l.trim_start().starts_with("pub struct") && !l.contains("made: Made }") && !l.contains("Made(())") && !above.into_iter().any(|l| l.contains("non_exhaustive")) {
                 faults.push(format!("{file}:{}: {} can be made anywhere", n + 1, l.trim()));
             }
             if l.contains("pub fn ") && (l.contains("-> Item") || l.contains("-> Self") || l.contains("-> Row ") || l.contains("-> Btn")) {

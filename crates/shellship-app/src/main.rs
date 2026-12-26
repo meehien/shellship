@@ -12,7 +12,7 @@ mod list;
 mod menu;
 mod pane;
 mod rows;
-mod sheet;
+mod frame;
 mod side;
 mod system;
 mod theme;

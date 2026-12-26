@@ -16,20 +16,21 @@ use shellship_model::settings::{self, Change, Workspace};
 use shellship_model::vfs::{FileEntry, Location, Server};
 use shellship_model::views;
 
+use crate::design::Stand;
 use crate::exceptions::Exception;
-use crate::app::{PANES, SHEETS, SIDE, app};
+use crate::app::{PANES, FRAMES, SIDE, app};
 use crate::draw::Form;
 use crate::menu::Item;
 use crate::system::system;
-use crate::sheet::{At, Btn, Line, Row, RowKind, Sheet, View, btn, col, sign};
-use crate::sheets::ask::{Ask, Field, ask, sure};
+use crate::frame::{At, Btn, Line, Row, RowKind, Frame, View, btn, col, sign};
+use crate::frames::ask::{Ask, Field, ask, sure};
 
 fn redraw() {
-    app().change(SHEETS);
+    app().change(FRAMES);
 }
 
-fn close(s: &Rc<impl Sheet + 'static>) {
-    app().sheets.close_this(s);
+fn close(s: &Rc<impl Frame + 'static>) {
+    app().frames.close_this(s);
 }
 
 // ---- Quick Open ------------------------------------------------------------------------------------
@@ -66,7 +67,7 @@ impl QuickOpen {
     }
 }
 
-impl Sheet for QuickOpen {
+impl Frame for QuickOpen {
     fn size(&self) -> &'static str {
         "quick-open"
     }
@@ -90,7 +91,7 @@ impl Sheet for QuickOpen {
     }
     fn find(self: Rc<Self>, text: &str) {
         self.fill(text);
-        if let Some(o) = app().sheets.of(&self) {
+        if let Some(o) = app().frames.of(&self) {
             o.select([0]);
         }
     }
@@ -133,7 +134,7 @@ impl QuickSelect {
     }
 }
 
-impl Sheet for QuickSelect {
+impl Frame for QuickSelect {
     fn size(&self) -> &'static str {
         "answer"
     }
@@ -201,7 +202,7 @@ pub fn view_options() {
     super::show(Rc::new(ViewOptions(RefCell::new(app().tab().form()))), "");
 }
 
-impl Sheet for ViewOptions {
+impl Frame for ViewOptions {
     fn size(&self) -> &'static str {
         "view"
     }
@@ -242,7 +243,7 @@ impl Sheet for ViewOptions {
 struct Workspaces(Cell<Option<usize>>, RefCell<String>);
 
 pub fn workspaces() {
-    if app().sheets.raise("workspaces") {
+    if app().frames.raise("workspaces") {
         return;
     }
     let o = super::show(Rc::new(Workspaces(Cell::default(), RefCell::default())), "name");
@@ -264,7 +265,7 @@ fn save_workspace(name: &str) {
     redraw();
 }
 
-impl Sheet for Workspaces {
+impl Frame for Workspaces {
     fn size(&self) -> &'static str {
         "workspaces"
     }
@@ -275,7 +276,8 @@ impl Sheet for Workspaces {
             let mut rows = vec![Row::heading("Workspaces")];
             rows.extend((0..count).map(|n| {
                 let l = self.line(n);
-                let mut r = Row::new(RowKind::Item, &n.to_string(), &l.cells[0]).buttons(vec![sign("delete", "trash", "Delete"), sign("open", "forward", "")]);
+                let mut r = Row::new(RowKind::Item, &n.to_string(), &l.cells[0]).buttons(vec![sign("delete", "trash", "Delete")]);
+                r.opens = Some(sign("open", "forward", ""));
                 r.detail = l.detail;
                 r
             }));
@@ -292,8 +294,7 @@ impl Sheet for Workspaces {
             count,
             tall: true,
             empty: "No workspaces yet".into(),
-            // Qt says it in the list alone, and the names of its buttons are short.
-            status: if count == 0 && !Exception::WorkspacesByName.here() { "No workspaces yet".into() } else { String::new() },
+            // The names of Qt's buttons are short.
             left: vec![btn("save", "Save Current Tabs…").pictured("document-save"), btn("delete", if Exception::ShortNames.here() { "Delete" } else { "Delete…" }).when(one).pictured("edit-delete")],
             right: vec![btn("close", "Close"), btn("open", "Open").primary().when(one).pictured("document-open")],
             ..View::default()
@@ -343,7 +344,7 @@ impl Sheet for Workspaces {
             ("open", Some(n)) => self.open(n),
             ("save", _) => spawn_local(async move {
                 // Qt's windows have a name, and its fields one of their own.
-                let (title, text) = if Exception::QuestionsAreWindows.here() { ("Save Workspace", "Name:") } else { ("Save Current Tabs", "") };
+                let (title, text) = if Exception::QuestionsHaveNames.here() { ("Save Workspace", "Name:") } else { ("Save Current Tabs", "") };
                 let mut q = Ask::new(title, text, vec![btn("cancel", "Cancel"), btn("save", "Save").primary()]);
                 q.field = Some(Field { check: Some(Box::new(|t| (None, !t.trim().is_empty()))), ..Field::default() });
                 let Some(answer) = ask(q).await.filter(|a| a.button == "save") else { return };
@@ -353,7 +354,7 @@ impl Sheet for Workspaces {
                 let Some(name) = all_workspaces().into_iter().nth(n).map(|w| w.name) else { return };
                 let question = format!("Delete the workspace “{name}”?");
                 // Qt asks in a window with a name.
-                let sure = if Exception::QuestionsAreWindows.here() { !settings::peek(|s| s.confirm_remove) || sure(("Delete Workspace", "question"), &question, "", btn("delete", "Delete").danger().or_yes()).await } else { super::connection::may_remove(&name, "").await };
+                let sure = if Exception::QuestionsHaveNames.here() { !settings::peek(|s| s.confirm_remove) || sure(("Delete Workspace", "question"), &question, "", btn("delete", "Delete").danger().or_yes()).await } else { super::connection::may_remove(&name, "").await };
                 if sure {
                     settings::update(Change::Session, |s| s.workspaces.retain(|w| w.name != name));
                     redraw();
@@ -416,7 +417,7 @@ impl Facts {
     }
 }
 
-impl Sheet for Facts {
+impl Frame for Facts {
     fn size(&self) -> &'static str {
         self.size
     }
@@ -497,7 +498,7 @@ pub fn server(server: &Server) {
 }
 
 pub fn shortcuts() {
-    if app().sheets.raise("shortcuts") {
+    if app().frames.raise("shortcuts") {
         return;
     }
     let mut f = facts("Keyboard Shortcuts".into(), "shortcuts");
@@ -538,7 +539,7 @@ impl Page {
     }
 }
 
-impl Sheet for Page {
+impl Frame for Page {
     fn size(&self) -> &'static str {
         self.size
     }
@@ -634,9 +635,12 @@ pub fn preview() {
 
 struct About;
 
-impl Sheet for About {
+impl Frame for About {
     fn size(&self) -> &'static str {
         "answer"
+    }
+    fn stand(&self) -> Option<Stand> {
+        Some(Stand::About)
     }
     fn view(&self) -> View {
         use shellship_model::about;
@@ -675,7 +679,7 @@ pub fn copying(form: copying::Form, go: impl Fn(&copying::Form) + 'static) {
     super::show(Rc::new(Copying { form: RefCell::new(form), go: Box::new(go) }), "");
 }
 
-impl Sheet for Copying {
+impl Frame for Copying {
     fn size(&self) -> &'static str {
         "form"
     }
@@ -707,7 +711,7 @@ impl Sheet for Copying {
 
 /// End the program, after a question while transfers run.
 pub fn quit() {
-    if !app().sheets.may_all_close() {
+    if !app().frames.may_all_close() {
         return;
     }
     let question = jobs::quit_question().filter(|_| settings::peek(|s| s.confirm_quit));

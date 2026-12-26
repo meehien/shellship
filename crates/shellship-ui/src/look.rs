@@ -42,12 +42,6 @@ pub fn folder_icon() -> Option<(String, std::path::PathBuf)> {
     theme::folder_icon_file(settings::peek(|s| theme::palette(s).1["folder"]))
 }
 
-/// The buttons of the toolbar have the pictures of the desktop.
-#[must_use]
-pub fn desktop_icons() -> bool {
-    settings::peek(|s| s.toolbar.desktop_icons)
-}
-
 /// What the program says about itself.
 pub mod about {
     pub use shellship_model::about::{AUTHOR, COPYRIGHT, HOME, NAME, VERSION, WHAT};

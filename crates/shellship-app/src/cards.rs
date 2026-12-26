@@ -6,10 +6,10 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::cairo;
-use shellship_ui::draw::{Colour, Look, Row};
+use shellship_ui::draw::{Colour, Look};
 
 use crate::layout;
-use crate::rows::{Ctx, Made};
+use crate::rows::{Ctx, Made, Row};
 
 fn rounded(cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, r: f64) {
     cr.new_sub_path();
@@ -34,32 +34,33 @@ fn block(cr: &cairo::Context, c: Colour, (x, y, w, h): (f64, f64, f64, f64), r: 
 fn mini(cr: &cairo::Context, w: f64, h: f64, c: &Look) -> Result<(), cairo::Error> {
     const BAR: f64 = 15.0;
     const LINE: f64 = 7.0;
+    let Look { accent, window, toolbar, text, secondary, list, alternate, inactive_selection, bars, lines, folder, made: _ } = *c;
     let half = w / 2.0;
     rounded(cr, 0.5, 0.5, w - 1.0, h - 1.0, 7.0);
     cr.save()?;
     cr.clip_preserve();
-    set(cr, c.window);
+    set(cr, window);
     cr.fill()?;
-    block(cr, c.toolbar, (0.0, 0.0, w, BAR), 0.0)?;
+    block(cr, toolbar, (0.0, 0.0, w, BAR), 0.0)?;
     for i in 0..3 {
-        block(cr, c.secondary, (8.0 + f64::from(i) * 11.0, 5.0, 7.0, 5.0), 1.5)?;
+        block(cr, secondary, (8.0 + f64::from(i) * 11.0, 5.0, 7.0, 5.0), 1.5)?;
     }
-    block(cr, c.accent, (w - 22.0, 5.0, 14.0, 5.0), 1.5)?;
+    block(cr, accent, (w - 22.0, 5.0, 14.0, 5.0), 1.5)?;
     // A line is selected in both panes, and the first one is in use.
-    for (x, chosen, selection) in [(0.0, 2, c.accent), (half, 1, c.inactive_selection)] {
-        block(cr, c.bars, (x, BAR, half, LINE), 0.0)?;
+    for (x, chosen, selection) in [(0.0, 2, accent), (half, 1, inactive_selection)] {
+        block(cr, bars, (x, BAR, half, LINE), 0.0)?;
         for i in 0..((h - BAR) / LINE) as i32 {
             let y = BAR + LINE * f64::from(i + 1);
             let selected = i == chosen;
-            block(cr, if selected { selection } else if i % 2 == 1 { c.alternate } else { c.list }, (x, y, half, LINE), 0.0)?;
-            block(cr, if i < 3 { c.folder } else { c.secondary }, (x + 5.0, y + 1.5, 5.0, 4.0), 1.0)?;
-            if selected && x == 0.0 { cr.set_source_rgb(1.0, 1.0, 1.0) } else { set(cr, c.text) }
+            block(cr, if selected { selection } else if i % 2 == 1 { alternate } else { list }, (x, y, half, LINE), 0.0)?;
+            block(cr, if i < 3 { folder } else { secondary }, (x + 5.0, y + 1.5, 5.0, 4.0), 1.0)?;
+            if selected && x == 0.0 { cr.set_source_rgb(1.0, 1.0, 1.0) } else { set(cr, text) }
             rounded(cr, x + 13.0, y + 2.5, 18.0 + f64::from((i * 7) % 13), 2.0, 1.0);
             cr.fill()?;
         }
     }
-    block(cr, c.lines, (half - 0.5, BAR, 1.0, h - BAR), 0.0)?;
-    block(cr, c.lines, (0.0, BAR - 0.5, w, 1.0), 0.0)?;
+    block(cr, lines, (half - 0.5, BAR, 1.0, h - BAR), 0.0)?;
+    block(cr, lines, (0.0, BAR - 0.5, w, 1.0), 0.0)?;
     cr.restore()?;
     rounded(cr, 0.5, 0.5, w - 1.0, h - 1.0, 7.0);
     cr.set_source_rgba(0.5, 0.5, 0.5, 0.45);
@@ -105,10 +106,10 @@ pub fn cards(ctx: &Rc<Ctx>, r: &Row) -> Made {
         cards.push((button, area));
     }
     Made::new(&all, None, move |r| {
-        for ((b, _), name) in cards.iter().zip(&r.choices) {
-            b.set_active(*name == r.choice);
+        for ((b, _), name) in cards.iter().zip(r.choices) {
+            b.set_active(*name == *r.choice);
         }
-        if *looks.borrow() != r.looks {
+        if *looks.borrow() != *r.looks {
             looks.replace(r.looks.clone());
             cards.iter().for_each(|(_, area)| area.queue_draw());
         }

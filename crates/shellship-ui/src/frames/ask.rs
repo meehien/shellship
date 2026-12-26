@@ -9,9 +9,9 @@ use shellship_model::exec;
 use tokio::sync::oneshot;
 
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
+use crate::app::{FRAMES, app};
 use crate::draw::BtnKind;
-use crate::sheet::{At, Btn, Row, RowKind, Sheet, View, btn};
+use crate::frame::{At, Btn, Row, RowKind, Frame, View, btn};
 
 /// What is wrong with the text, if that is to be said, and whether it will do.
 pub type Check = Box<dyn Fn(&str) -> (Option<String>, bool)>;
@@ -61,7 +61,7 @@ impl Ask {
     /// Qt has questions in windows of their own, with a name and a picture.
     #[must_use]
     pub fn within(mut self, window: &str, icon: &'static str) -> Ask {
-        if Exception::QuestionsAreWindows.here() {
+        if Exception::QuestionsHaveNames.here() {
             (self.window, self.icon) = (Some(window.into()), icon);
         }
         self
@@ -97,7 +97,7 @@ struct Question {
     tell: RefCell<Option<oneshot::Sender<Answer>>>,
 }
 
-impl Sheet for Question {
+impl Frame for Question {
     fn size(&self) -> &'static str {
         "answer"
     }
@@ -150,7 +150,7 @@ impl Sheet for Question {
             f.value = value.into();
             f.part = 0;
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 
     fn set(self: Rc<Self>, id: &str, value: &str) {
@@ -160,7 +160,7 @@ impl Sheet for Question {
         if let Some(t) = &mut self.ask.borrow_mut().tick {
             t.1 = value == "true";
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 
     fn button(self: Rc<Self>, id: &str, _at: At) {
@@ -169,7 +169,7 @@ impl Sheet for Question {
             Answer { button: id.into(), text: q.field.as_ref().map(|f| f.value.clone()).unwrap_or_default(), on: q.tick.as_ref().is_some_and(|t| t.1) }
         };
         let tell = self.tell.take();
-        app().sheets.close_this(&self);
+        app().frames.close_this(&self);
         if let Some(t) = tell {
             let _ = t.send(answer);
         }
@@ -184,12 +184,12 @@ impl Sheet for Question {
 pub async fn ask(q: Ask) -> Option<Answer> {
     let (tell, hear) = oneshot::channel();
     let (focus, passes) = (q.field.is_some(), q.passes);
-    let sheet = Rc::new(Question { ask: RefCell::new(q), tell: RefCell::new(Some(tell)) });
+    let frame = Rc::new(Question { ask: RefCell::new(q), tell: RefCell::new(Some(tell)) });
     if passes {
-        let gone = Rc::downgrade(&sheet);
-        exec::after(Duration::from_secs(20), move || if let Some(s) = gone.upgrade() { app().sheets.close_this(&s) });
+        let gone = Rc::downgrade(&frame);
+        exec::after(Duration::from_secs(20), move || if let Some(s) = gone.upgrade() { app().frames.close_this(&s) });
     }
-    let open = app().sheets.open(sheet);
+    let open = app().frames.open(frame);
     if focus {
         open.focus("text");
     }

@@ -50,9 +50,9 @@ public:
 
 private:
     struct Part {
-        bridge::ToolKind kind;
+        bridge::ToolKind kind = bridge::ToolKind::Button;
         QString id, icon;
-        QWidget *widget;
+        QWidget *widget = nullptr;
     };
     QWidget *make(const bridge::Tool &t);
     void set(Part &part, const bridge::Tool &t, const bridge::Bars &b);
@@ -62,5 +62,6 @@ private:
     // What the bar is made of. It is made again when this is another.
     QStringList m_made;
     QLineEdit *m_search = nullptr;
-    QToolButton *m_menu = nullptr;
+    // The button with every menu, at the end of the bar.
+    Part m_menu;
 };

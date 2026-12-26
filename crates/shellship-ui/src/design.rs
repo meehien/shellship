@@ -1,19 +1,18 @@
-//! What each window is for, and what follows from it: where it opens, and how it is drawn. A version gets only what follows
+//! What each window is for, and what follows from it: if it is a window, and how it is drawn. A version gets only what follows
 //! (`draw::Design` and the buttons in their places). What it is for stays here, so that no version can decide by it.
 
+use crate::app::app;
 use crate::exceptions::Exception;
-use crate::draw::{Btn, Design, Form, LineLook, Native, RowKind};
-use crate::sheet::{Sheet, View};
+use crate::draw::{self, Btn, Design, Form, FrameKind, LineLook, Native, RowAt, RowKind};
+use crate::frame::{Frame, View};
 
 /// What a window is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Stand {
+pub enum Stand {
     /// Something to look at or to set: it is only closed.
     Page,
     /// The same, and it is only read, e.g. the facts about a file.
     Reader,
-    /// Drawn as a page, and gone after one answer: where to connect to, or an icon.
-    Choice,
     /// Something is done with what is filled in.
     Task,
     /// The same, with settings only.
@@ -22,38 +21,29 @@ pub(crate) enum Stand {
     Question,
     /// A field, and what it finds.
     Palette,
-    /// Something to choose, at the button that asks for it.
-    Popover,
     /// The program about itself.
     About,
 }
 
 impl Stand {
-    /// Where a window of this kind is. This is the only place that says it: a window can choose its kind, and nothing else.
-    /// What is looked at, set or worked with has a window of its own, and the main one stays in use beside it. What has to
-    /// be answered first, or is gone after one choice, is inside the window that asks.
-    pub(crate) const fn is_beside(self) -> bool {
+    /// What has to be answered or filled in first is a sheet, and everything else a window. This is the only place that says it.
+    pub(crate) const fn kind(self) -> FrameKind {
         match self {
-            Stand::Page | Stand::Reader | Stand::Task => true,
-            Stand::Choice | Stand::Form | Stand::Question | Stand::Palette | Stand::Popover | Stand::About => false,
+            Stand::Page | Stand::Reader | Stand::Task | Stand::Palette | Stand::About => FrameKind::Window,
+            Stand::Form | Stand::Question => FrameKind::Sheet,
         }
     }
 }
 
-/// The kind of a window. `icon`: of the question that is about the program.
-pub(crate) fn stand(sheet: &dyn Sheet, icon: &str) -> Stand {
-    if let Some(own) = sheet.stand() {
+/// The kind of a window.
+pub(crate) fn stand(frame: &dyn Frame) -> Stand {
+    if let Some(own) = frame.stand() {
         return own;
     }
-    match sheet.size() {
+    match frame.size() {
         "quick-open" => Stand::Palette,
-        // GTK opens it at its button.
-        "icons" => Exception::IconsAtButton.or(Stand::Popover, Stand::Choice),
-        "answer" if icon == "shellship" => Stand::About,
         "answer" => Stand::Question,
-        "form" => Stand::Form,
-        // GTK: its groups are as wide as those of the settings.
-        "command" => Exception::WideCommandForm.or(Stand::Form, Stand::Task),
+        "form" | "command" => Stand::Form,
         "tool-form" | "tool-list" | "sync" | "saved" => Stand::Task,
         "preview" | "errors" | "checksums" | "checksums-two" | "info" | "shortcuts" | "server" => Stand::Reader,
         _ => Stand::Page,
@@ -74,15 +64,16 @@ fn is_text(v: &View) -> bool {
 }
 
 impl Stand {
-    /// How a window of this kind is drawn. `beside`: in a window of its own. `fits`: it is as high as what is in it.
-    pub(crate) fn design(self, v: &View, beside: bool, fits: bool) -> Design {
+    /// How it is drawn. `fits`: it is as high as what is in it.
+    pub(crate) fn design(self, v: &View, kind: FrameKind, fits: bool) -> Design {
+        let window = kind == FrameKind::Window;
         let (table, fields) = (!v.columns.is_empty(), v.rows.iter().any(|r| r.kind != RowKind::Code));
         let named = self == Stand::Reader;
         let native = match self {
             Stand::About => Native::About,
             // The message box of Qt has no fields.
-            Stand::Question if Exception::QuestionsWithFields.here() || !fields => Native::Message,
-            Stand::Popover => Native::Popover,
+            // One that holds nothing up is a window as the others; that of Qt has its name and its picture anyway.
+            Stand::Question if if Exception::QuestionsWithFields.here() { !window } else { !fields } => Native::Message,
             _ => Native::None,
         };
         let lines = match self {
@@ -92,36 +83,49 @@ impl Stand {
         };
         Design {
             native,
-            title_bar: self != Stand::Palette,
             page: self != Stand::Task && !table && !v.halves && !is_text(v),
-            read: named || beside && is_text(v),
+            read: named || window && is_text(v),
             named,
             long: v.text.is_some() && (v.mono || named),
             short_fields: named,
             status_room: self == Stand::Question && v.form == Some(Form::Fields),
-            narrow_buttons: matches!(self, Stand::Form | Stand::Reader) || matches!(self, Stand::Page | Stand::Choice) && fits && !table,
+            narrow_buttons: matches!(self, Stand::Form | Stand::Reader) || self == Stand::Page && fits && !table,
             left_takes_return: named,
             lines,
             roomy: matches!(self, Stand::Task | Stand::Palette),
+            warns: v.icon == "warning",
+        }
+    }
+
+    /// GNOME has a choice about a table in the title bar, and one about a text at the bottom.
+    pub(crate) fn place(self, r: &draw::Row, table: bool, text: bool) -> RowAt {
+        match r.kind {
+            RowKind::Choice if !Exception::ChoicesInBars.here() => RowAt::Body,
+            RowKind::Choice if table && r.title.is_empty() => RowAt::Title,
+            RowKind::Choice if text => RowAt::Foot,
+            _ => RowAt::Body,
         }
     }
 
     /// What is done is at the bottom right in all versions, and what else there is at the bottom left.
-    pub(crate) fn buttons(self, v: &mut View, beside: bool) -> Buttons {
+    pub(crate) fn buttons(self, v: &mut View, kind: FrameKind) -> Buttons {
+        let window = kind == FrameKind::Window;
         let (left, mut right) = (std::mem::take(&mut v.left), std::mem::take(&mut v.right));
+        // They begin with what changes nothing.
+        if Exception::ActionFirst.each(false, true, !app().screen().is_mac()) {
+            right.reverse();
+        }
         if !Exception::NoCloseButton.here() {
             return Buttons { bar: Vec::new(), left, right };
         }
         match self {
-            // The one at which it opens closes it.
-            Stand::Popover => return Buttons { right: left, ..Buttons::default() },
-            Stand::Question => return Buttons { right, ..Buttons::default() },
-            Stand::Palette | Stand::About => return Buttons::default(),
-            Stand::Page | Stand::Choice | Stand::Reader | Stand::Task | Stand::Form => {}
+            Stand::About => return Buttons::default(),
+            Stand::Question if !window => return Buttons { right, ..Buttons::default() },
+            Stand::Page | Stand::Reader | Stand::Task | Stand::Form | Stand::Question | Stand::Palette => {}
         }
-        // GNOME: the title bar has the button that closes a window.
-        right.retain(|b| !["close", "cancel"].contains(&b.id.as_str()));
+        // GNOME: the title bar has the button that closes a window. A sheet has none.
+        right.retain(|b| !window || !["close", "cancel"].contains(&b.id.as_str()));
         // Above a long text there are only signs.
-        if beside && is_text(v) { Buttons { bar: left, left: Vec::new(), right } } else { Buttons { bar: Vec::new(), left, right } }
+        if window && is_text(v) { Buttons { bar: left, left: Vec::new(), right } } else { Buttons { bar: Vec::new(), left, right } }
     }
 }

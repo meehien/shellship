@@ -28,8 +28,8 @@ pub mod menu;
 mod pane;
 mod rows;
 pub mod screen;
-mod sheet;
-mod sheets;
+mod frame;
+mod frames;
 pub mod system;
 pub mod user;
 pub mod words;
@@ -122,7 +122,7 @@ pub fn begin() {
             true
         });
     }
-    shellship_model::afterwards::listen(sheets::ended::done);
+    shellship_model::afterwards::listen(frames::ended::done);
     if jobs::restore() > 0 {
         app().bottom.open(0);
     }
@@ -158,7 +158,7 @@ pub mod inside {
             }
         )*};
     }
-    parts!(act, app, bars, files, heard, host, list, pane, sheet, sheets);
+    parts!(act, app, bars, files, heard, host, list, pane, frame, frames);
 
     pub mod menu {
         use crate::menu::{self, GroupStyle, Item};

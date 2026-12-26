@@ -14,7 +14,7 @@ use shellship_model::exec::{Executor, LocalFuture};
 use shellship_model::settings::{self, Change};
 use shellship_model::vfs::Location;
 use shellship_ui::inside::app::{self, App, app};
-use shellship_ui::inside::sheets::{self, ask};
+use shellship_ui::inside::frames::{self, ask};
 use shellship_ui::inside::{act, bars, host, menu};
 use slint::{ComponentHandle, Model};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
@@ -322,8 +322,8 @@ fn select(names: &[&str]) {
 /// Close all that is open.
 pub fn clear() {
     let a = app();
-    while let Some(o) = a.sheets.top() {
-        a.sheets.close(&o);
+    while let Some(o) = a.frames.top() {
+        a.frames.close(&o);
     }
     window().menus.close();
     a.end_toast(None);
@@ -395,12 +395,12 @@ impl Before {
 }
 
 /// The window of the keys, once it has read them.
-pub fn keys() -> Rc<shellship_ui::inside::sheet::Open> {
+pub fn keys() -> Rc<shellship_ui::inside::frame::Open> {
     act::run("ssh-keys");
-    let o = app().sheets.top().expect("a window");
+    let o = app().frames.top().expect("a window");
     for _ in 0..100 {
         settle();
-        if !o.sheet.view().busy {
+        if !o.frame.view().busy {
             break;
         }
     }
@@ -546,18 +546,18 @@ pub fn scenes() -> Vec<Scene> {
         // On the button that removes the first one.
         window().ui.window().dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(609.0, 78.0) });
     }));
-    add("connection", Box::new(|_| sheets::connection::open(Some("database"))));
+    add("connection", Box::new(|_| frames::connection::open(Some("database"))));
     add("icon-of-a-connection", Box::new(|_| {
-        sheets::connection::open(Some("web"));
-        sheets::icons::open("Icon", "nvr", |_| {});
+        frames::connection::open(Some("web"));
+        frames::icons::open("Icon", "nvr", |_| {});
     }));
-    add("server", Box::new(|_| sheets::small::server(&shellship_model::vfs::Server::new("web"))));
+    add("server", Box::new(|_| frames::small::server(&shellship_model::vfs::Server::new("web"))));
     add("keys", Box::new(|_| drop(keys())));
     let of_keys = |id: &'static str| {
         Box::new(move |_: &App| {
             let o = keys();
             o.select([0]);
-            o.sheet.clone().button(id, (420.0, 200.0));
+            o.frame.clone().button(id, (420.0, 200.0));
         }) as Box<dyn Fn(&App)>
     };
     add("keys-menu", of_keys("more"));
@@ -569,8 +569,8 @@ pub fn scenes() -> Vec<Scene> {
     add("sync-with-differences", Box::new(|a| {
         act::run("sync");
         settle();
-        if let Some(o) = a.sheets.top() {
-            o.sheet.clone().button("go", (0.0, 0.0));
+        if let Some(o) = a.frames.top() {
+            o.frame.clone().button("go", (0.0, 0.0));
         }
     }));
     add("saved", run("saved"));
@@ -579,16 +579,16 @@ pub fn scenes() -> Vec<Scene> {
     add("about", run("about"));
     add("add-favorite", run("add-favorite"));
     add("favorite", Box::new(|_| bars::edit_favorite(&settings::peek(|s| s.favorites[0].clone()))));
-    add("command", Box::new(|_| sheets::command::open(shellship_model::commands::List::Commands, Some("a1"))));
-    add("editor", Box::new(|_| sheets::command::open(shellship_model::commands::List::Editors, None)));
-    add("errors", Box::new(|_| sheets::small::errors(&["/srv/www/a: Permission denied".into(), "/srv/www/b: No space left on device".into()])));
+    add("command", Box::new(|_| frames::command::open(shellship_model::commands::List::Commands, Some("a1"))));
+    add("editor", Box::new(|_| frames::command::open(shellship_model::commands::List::Editors, None)));
+    add("errors", Box::new(|_| frames::small::errors(&["/srv/www/a: Permission denied".into(), "/srv/www/b: No space left on device".into()])));
     for p in shellship_model::options::PAGES {
-        add(&format!("settings-{}", p.id), Box::new(|_| sheets::settings::open(p.id)));
+        add(&format!("settings-{}", p.id), Box::new(|_| frames::settings::open(p.id)));
     }
     add("settings-search", Box::new(|a| {
-        sheets::settings::open("");
-        if let Some(o) = a.sheets.top() {
-            o.sheet.clone().side_find("key");
+        frames::settings::open("");
+        if let Some(o) = a.frames.top() {
+            o.frame.clone().side_find("key");
         }
     }));
 
@@ -607,7 +607,7 @@ pub fn scenes() -> Vec<Scene> {
     }));
     add("question-sleep", Box::new(|_| {
         use shellship_model::afterwards::{Ended, Then};
-        sheets::ended::done(&Ended { text: String::new(), failed: false, then: Then::Sleep });
+        frames::ended::done(&Ended { text: String::new(), failed: false, then: Then::Sleep });
     }));
     add("message", Box::new(|_| ask::say("Can't Connect", "ssh: connect to host web.example.org port 22: Connection timed out")));
     add("flat", Box::new(|_| setting("theme", "flat")));

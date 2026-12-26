@@ -8,6 +8,8 @@ export global Act {
     callback touch(int);
     callback tab(int, int);
     callback tab-close(int, int);
+    callback tab-middle(int, int);
+    callback tabs-twice(int, length, length);
     callback tab-menu(int, int, length, length);
     callback tab-moved(int, int, int);
     // To the other pane. Dropped elsewhere it is not taken.
@@ -16,10 +18,12 @@ export global Act {
     callback tab-add(int, length, length);
     callback crumb(int, int);
     callback path-edit(int, bool);
-    callback path-go(int, string);
+    // A key in the field, with ctrl, alt, shift and meta, and its text. True: it is done.
+    callback path-key(int, string, bool, bool, bool, bool, string) -> bool;
     callback filter(int, string);
-    callback filter-close(int, bool);
-    callback retry(int);
+    callback filter-key(int, string, bool, bool, bool, bool) -> bool;
+    // One of the ways out of a folder that cannot be shown.
+    callback way(int, string);
     callback head(int, string);
     callback head-menu(int, string, length, length);
     // The last one says true.
@@ -34,7 +38,8 @@ export global Act {
     callback open(int, int);
     // row -1: the empty place below the list
     callback menu(int, int, length, length);
-    callback side-row(int, bool, int, bool);
+    // The column: -1 is the one behind the list.
+    callback side-row(int, int, int, bool);
     // The pointer moves with the button held, on the window.
     callback drag(int, int, length, length, bool);
     callback drop(length, length, bool);
@@ -45,15 +50,15 @@ export global Act {
     callback tool(string, length, length);
     // The button under the pointer, or ""
     callback bar-menu(string, length, length);
-    // The search field: what the active pane is narrowed to; Return, with everything below; and back to the files
+    // The search field: what the active pane is narrowed to
     in property <string> narrowed;
     callback narrow(string);
-    callback search(string);
-    callback search-leave;
+    callback search-key(string, bool, bool, bool, bool, string) -> bool;
     callback status-menu(length, length);
     callback tools-rest(int, length, length);
     callback crumbs(int, length, length);
-    callback place(int, bool);
+    // With ctrl, alt, shift and meta; the last one: the middle button.
+    callback place(int, bool, bool, bool, bool, bool);
     callback place-menu(int, length, length);
     callback sidebar-width(length, bool);
     callback split(length, bool);
@@ -74,8 +79,8 @@ export global Act {
     callback menu-title(int, length, length, bool);
     callback menu-hover(int, int, length, length);
     callback menu-pick(int, int);
-    // One of the buttons in an entry: "edit" or "remove"
-    callback menu-button(int, int, string);
+    // One of the buttons in an entry
+    callback menu-button(int, int, int);
     callback menu-close();
     callback menu-place(int, length, length, length);
 
@@ -86,7 +91,9 @@ export global Act {
     callback row-default(string);
     callback row-choose(string, length, length, length);
     callback row-button(string, string, length, length);
-    // To the place of another row, or behind it.
+    // One of the choices that stand beside each other
+    callback row-pick(string, int);
+    // On another row; true: on its lower half.
     callback row-moved(string, string, bool);
     callback side(int);
     callback side-open(int);
@@ -100,7 +107,6 @@ export global Act {
     callback line-check(int);
     callback line-menu(int, length, length);
     callback button(string, length, length);
-    callback close();
     callback enter();
 
     callback toast();

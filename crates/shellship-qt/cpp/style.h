@@ -8,11 +8,6 @@
 
 class QTabBar;
 
-// The icon size of a list with this row height (Settings, or a folder's own).
-inline int rowIconSize(const QString &density) {
-    return density == QLatin1String("compact") ? 16 : density == QLatin1String("large") ? 32 : 22;
-}
-
 class ShellShipStyle : public QProxyStyle {
 public:
     using QProxyStyle::QProxyStyle;

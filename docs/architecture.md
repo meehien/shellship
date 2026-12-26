@@ -19,9 +19,9 @@ All of this is compiled into one program. There is no language of our own and no
 | An option in the settings or of a connection | `shellship-model/src/ui/options.rs`, `shellship-model/src/sites.rs` |
 | The items of the toolbar, where the parts of the window are, the size of a window | `toolbar.rs`, `arrange.rs` and `layout.rs` in the same folder |
 | Colors and icons | `theme.rs`, `icons.rs` and `signs.rs` in the same folder |
-| Where a window opens, where its buttons are and how it is drawn | `Stand` in `shellship-ui/src/design.rs`: a window chooses its kind, and everything else follows from it |
+| If something is a window or a sheet, where its buttons are and how it is drawn | `Stand` in `shellship-ui/src/design.rs`: a frame chooses what it is for, and everything else follows from it |
 | What is different in one version | `shellship-ui/src/exceptions.rs` |
-| What a window shows and does | `shellship-ui/src/sheets/`, one file for each kind of window |
+| What a window shows and does | `shellship-ui/src/frames/`, one file for each kind of window |
 | What a click or a key does | `shellship-ui/src/act.rs` for actions, `user.rs` for everything else |
 | A word that a version draws by itself, e.g. the hover text of the button for a new tab | `shellship-ui/src/words.rs` |
 
@@ -38,6 +38,20 @@ A new kind of row or button is the only thing that needs code in each version. I
 `user.rs` has one function for each thing that the user can do, and a version calls these functions and nothing else.
 
 The Qt version is written in C++, therefore `cbindgen` makes its header from the Rust code during the build. A change on one side is an error on the other because of this.
+
+## Windows and sheets
+
+Beside the main window there are only two elements, and the definition (`FrameKind` in `draw.rs`) is built on them. Both have the same content, i.e. a title, rows or a table, and buttons, and the code calls this a frame.
+
+| | Window | Sheet |
+|---|---|---|
+| What it is for | Everything one looks at or works with, e.g. Settings, Connections, Quick Open, About | A question or a small form that has to be answered first |
+| Where it is | Anywhere on the screen | In the middle of the window that asked |
+| What it holds up | Nothing | The window that asked, which is dimmed. All others stay in use |
+| Title bar | As all windows of the system | None, so it can't be moved |
+| How it closes | Its close button | Its own buttons. One of them changes nothing, and Escape presses it |
+
+The name is from macOS. Windows and GNOME call a sheet a dialog, and their guidelines ask for the same: it belongs to one window, holds up only that one, and always has a button that changes nothing. The order of the buttons is the one of each system (`ActionFirst` in `exceptions.rs`). Return never presses a button by which something is lost.
 
 ## Where the versions are different
 

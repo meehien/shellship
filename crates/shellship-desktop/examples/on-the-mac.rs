@@ -95,7 +95,7 @@ mod mac {
     fn state(what: &str) {
         let a = app();
         let style = shellship_model::settings::peek(|s| s.toolbar.style.id());
-        println!("{what}: sheets {}, menu {}, sidebar {}, files {}, toolbar {style}", a.sheets.top().is_some(), shown().menus.is_open(), a.sidebar.get(), a.tab().chosen().len());
+        println!("{what}: frames {}, menu {}, sidebar {}, files {}, toolbar {style}", a.frames.top().is_some(), shown().menus.is_open(), a.sidebar.get(), a.tab().chosen().len());
     }
 
     /// An entry of the menu bar, as the system uses it when it is chosen.
@@ -191,8 +191,8 @@ mod mac {
                     step(100, Box::new(move || shown().ui.window().set_size(slint::LogicalSize::new(w, h))));
                 } else if let Some(names) = what.strip_prefix("select:").map(String::from) {
                     step(100, Box::new(move || {
-                        while let Some(o) = app().sheets.top() {
-                            app().sheets.close(&o);
+                        while let Some(o) = app().frames.top() {
+                            app().frames.close(&o);
                         }
                         app().end_toast(None);
                         select(&names);
@@ -204,8 +204,8 @@ mod mac {
                 step(if what.contains('>') { 1500 } else { 400 }, Box::new(move || {
                     state(&format!("after {what}"));
                     let a = app();
-                    if let Some(o) = a.sheets.top() {
-                        println!("  window: {}", o.sheet.view().title);
+                    if let Some(o) = a.frames.top() {
+                        println!("  window: {}", o.frame.view().title);
                     }
                     println!("  message: {:?}", shown().ui.get_toast());
                 }));

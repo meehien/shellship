@@ -8,10 +8,10 @@ use shellship_model::toolbar::{self, Kind, Payload};
 
 use super::settings::begin;
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
+use crate::app::{FRAMES, app};
 use crate::draw::{Tool, ToolKind};
 use crate::menu::Item;
-use crate::sheet::{At, Row, RowKind, Sheet, View, btn, sign};
+use crate::frame::{At, Row, RowKind, Frame, View, btn, sign};
 
 const ZONES: [(Zone, &str); 3] = [(Zone::Start, "Items at the Left"), (Zone::Center, "Items in the Middle"), (Zone::End, "Items at the Right")];
 
@@ -190,7 +190,7 @@ pub fn moved(from: &[&str], to: &[&str], behind: bool) {
 struct Customize;
 
 pub fn open() {
-    if app().sheets.raise("toolbar") {
+    if app().frames.raise("toolbar") {
         return;
     }
     super::show(Rc::new(Customize), "");
@@ -198,7 +198,7 @@ pub fn open() {
 
 const STYLE: &str = "toolbar-style";
 
-impl Sheet for Customize {
+impl Frame for Customize {
     fn size(&self) -> &'static str {
         "toolbar"
     }
@@ -213,18 +213,18 @@ impl Sheet for Customize {
         if options::row_of(id).is_some_and(|r| r.value != value) && let Err(e) = options::set(id, value) {
             app().toast(&e);
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn press(self: Rc<Self>, id: &str, button: &str, at: At) {
         press(&id.splitn(3, ':').collect::<Vec<_>>(), button, at);
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn moved(self: Rc<Self>, row: &str, to: &str, behind: bool) {
         moved(&row.splitn(3, ':').collect::<Vec<_>>(), &to.splitn(3, ':').collect::<Vec<_>>(), behind);
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn button(self: Rc<Self>, _id: &str, _at: At) {
-        app().sheets.close_this(&self);
+        app().frames.close_this(&self);
     }
 }
 

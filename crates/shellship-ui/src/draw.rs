@@ -32,13 +32,24 @@ impl Colour {
     }
 }
 
+/// Only this crate has one of these, therefore only this crate can make a value that has it. A version writes `made: _` where it
+/// takes a value apart, names all other fields as well, and so cannot forget one: the compiler asks for a field that is not named,
+/// and for a use of each that is. What a version leaves out on purpose is in exceptions.rs.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Made(());
+
+impl Made {
+    pub(crate) const fn new() -> Made {
+        Made(())
+    }
+}
+
 /// Every struct here: all fields can be read, and only this crate can make one.
 macro_rules! drawn {
     ($($(#[$doc:meta])* $name:ident { $($(#[$field_doc:meta])* $field:ident: $kind:ty),* $(,)? })*) => {$(
         $(#[$doc])*
         #[derive(Clone, Debug, PartialEq)]
-        #[non_exhaustive]
-        pub struct $name { $($(#[$field_doc])* pub $field: $kind),* }
+        pub struct $name { $($(#[$field_doc])* pub $field: $kind,)* #[doc(hidden)] pub made: Made }
     )*};
 }
 
@@ -58,7 +69,7 @@ pub enum BtnKind {
     Plain,
     /// Return presses it.
     Primary,
-    /// The same, and something is lost.
+    /// Something is lost by it. Return never presses it.
     Danger,
 }
 
@@ -67,7 +78,7 @@ drawn! {
         id: String, label: String, icon: String, enabled: bool, kind: BtnKind, tip: String, on: bool,
         /// A menu opens under it.
         opens: bool,
-        /// Return presses it whatever its kind is.
+        /// Return presses it: at most one of a window, which the definition chooses.
         usual: bool,
     }
     /// A word about a row, on a ground of its own.
@@ -82,6 +93,25 @@ pub enum Sort {
     None,
     Up,
     Down,
+}
+
+/// Where a text is cut that has no room.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum Cut {
+    Middle,
+    End,
+}
+
+/// Of a server.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum Link {
+    /// It is not about a server.
+    None,
+    Off,
+    Connecting,
+    On,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -124,12 +154,17 @@ pub enum PaneState {
 
 drawn! {
     /// `off`: its server is not connected.
-    Tab { title: String, icon: String, tip: String, pinned: bool, colour: Option<Colour>, on: bool, off: bool }
-    Crumb { text: String, tip: String, last: bool }
+    Tab { title: String, icon: String, tip: String, pinned: bool, colour: Option<Colour>, on: bool, off: bool,
+        /// It has the button that closes it.
+        closes: bool,
+    }
+    /// `sign`: something stands between it and the one before.
+    Crumb { text: String, tip: String, last: bool, sign: bool }
     /// `width` 0: what the others leave.
     Column { id: String, title: String, width: f32, right: bool, mono: bool, tags: bool, sort: Sort,
-        /// The picture of a line stands here and not in the first column.
+        /// The picture of a line stands here.
         icon: bool,
+        cut: Cut,
     }
     /// A file or a folder. A cell for each column.
     Entry {
@@ -163,7 +198,7 @@ drawn! {
     }
 }
 
-// ---- windows ("sheets") inside the window -------------------------------------------------------------
+// ---- windows and sheets -------------------------------------------------------------
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(C)]
@@ -203,6 +238,18 @@ pub enum RowKind {
     Note,
 }
 
+/// What the user works in beside the main window is one of these two.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum FrameKind {
+    /// It behaves as every other window: it can be moved, made large, minimized and closed, and it holds nothing up.
+    Window,
+    /// A question or a small form that waits for an answer. It is a part of the window that asked, in its middle, and holds up
+    /// that one only, which is dimmed. It has no title bar: it can't be moved, and its own buttons close it, one of which
+    /// changes nothing and is pressed by Escape. macOS calls this a sheet, Windows and GNOME a dialog.
+    Sheet,
+}
+
 /// What a desktop has a window of its own for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(C)]
@@ -210,8 +257,6 @@ pub enum Native {
     None,
     /// A few words, and answers.
     Message,
-    /// It opens at the button that asks for it.
-    Popover,
     About,
 }
 
@@ -234,7 +279,6 @@ pub enum LineLook {
 #[non_exhaustive]
 pub struct Design {
     pub native: Native,
-    pub title_bar: bool,
     /// The rows are as wide as a page of settings, and not as the window.
     pub page: bool,
     /// What it shows is only read, and has the whole window.
@@ -254,6 +298,17 @@ pub struct Design {
     pub lines: LineLook,
     /// The lines have some space around them.
     pub roomy: bool,
+    /// Its picture is a warning.
+    pub warns: bool,
+}
+
+/// Where a row stands. GNOME has a choice about a table in the title bar, and one about a text at the bottom.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum RowAt {
+    Body,
+    Title,
+    Foot,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -304,6 +359,13 @@ drawn! {
         lines: Vec<Line>,
         /// Of the sign in a field for a file.
         tip: String,
+        at: RowAt,
+        /// Of `Cells`: these are the names of the columns, and nothing to tick.
+        head: bool,
+        /// Its text is only changed with its buttons.
+        fixed: bool,
+        /// Pressing the row is this button. Its picture is at the end of the row.
+        opens: Option<Btn>,
     }
     /// A line of a table or of the log.
     Line {
@@ -316,16 +378,15 @@ drawn! {
     Side {
         title: String, detail: String, icon: String, header: bool, colour: Option<Colour>, on: bool, sign: String, tip: String,
         depth: i32, fold: Fold, pinned: bool,
-        /// The server is being connected; `sign` says that it is.
-        connecting: bool,
+        /// Of its server; `sign` is the picture for it.
+        link: Link,
     }
     /// A field for a search: what it says when it is empty, and its text.
     Find { hint: String, text: String }
-    Sheet {
+    Frame {
         design: Design,
-        /// In a window of its own, and the main one stays in use beside it.
-        beside: bool,
-        /// The one of these that this sheet is inside; empty: the main window.
+        kind: FrameKind,
+        /// Of a sheet: the window that it is a part of; empty: the main one.
         over: String,
         id: String, title: String, width: f32, height: f32, info: String,
         side: Option<Vec<Side>>, side_width: f32, side_tree: bool,
@@ -369,6 +430,14 @@ pub enum ToolKind {
     Space,
     /// Room that grows.
     Flexible,
+}
+
+/// What a panel at the bottom shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum PanelKind {
+    Jobs,
+    Log,
 }
 
 /// How the rows of a form stand.
@@ -441,15 +510,15 @@ drawn! {
         tools_start: Vec<Tool>, tools_center: Vec<Tool>, tools_end: Vec<Tool>,
         /// Texts are below the pictures, and pictures are shown at all.
         tools_under: bool, tools_pictures: bool,
-        /// The button with every menu.
-        tools_more: bool,
+        /// The button with every menu, the last thing on the bar that has it.
+        menu: Option<Tool>,
         /// The text of the search field: what the list in front is narrowed to.
         narrowed: String,
     }
     /// A line of the sidebar. `tint`: of its picture, `colour`: of the spot in its place, `aside`: at its end.
     Place {
         title: String, detail: String, aside: String, icon: String, header: bool, colour: Option<Colour>, tint: Option<Colour>,
-        on: bool, server: bool, connected: bool, connecting: bool,
+        on: bool, link: Link,
     }
     /// A transfer. `bar`: `fraction` of it is done; `busy`: nobody knows how much.
     /// `route`: where it goes, for a line of its own below the title.
@@ -457,7 +526,7 @@ drawn! {
         title: String, route: String, icon: String, status: String, stage: Stage,
         fraction: f32, busy: bool, bar: bool, bad: bool, buttons: Vec<Btn>,
     }
-    Panel { title: String, closes: bool }
+    Panel { title: String, closes: bool, kind: PanelKind }
     /// What happens when all transfers are done, as a choice.
     Then { label: String, choices: Vec<String>, chosen: usize, tip: String }
     /// The panel at the bottom.
@@ -473,7 +542,10 @@ drawn! {
     }
     /// The line at the bottom of the window.
     Summary {
-        summary: String, summary_part: Option<f32>, keeping: String, keeping_bad: bool,
+        summary: String, summary_part: Option<f32>,
+        /// Opens the list of the transfers, and the one of what is kept in sync (`bad`: something is wrong there). Both are
+        /// pressed with [`user::run`](crate::user::run).
+        jobs: Btn, saved: Option<Btn>, bad: bool,
         /// Its picture while nothing runs, how far the first transfer is, and what waits or went wrong.
         icon: String, status: String, queue: String,
         /// Something runs now. `pause`: there is something to pause or to resume.
@@ -512,13 +584,13 @@ drawn! {
 
 impl Btn {
     pub(crate) fn blank() -> Btn {
-        Btn { id: String::new(), label: String::new(), icon: String::new(), enabled: true, kind: BtnKind::Plain, tip: String::new(), on: false, opens: false, usual: false }
+        Btn { id: String::new(), label: String::new(), icon: String::new(), enabled: true, kind: BtnKind::Plain, tip: String::new(), on: false, opens: false, usual: false, made: Made::new() }
     }
 }
 
 impl Column {
     pub(crate) fn blank() -> Column {
-        Column { id: String::new(), title: String::new(), width: 0.0, right: false, mono: false, tags: false, sort: Sort::None, icon: false }
+        Column { id: String::new(), title: String::new(), width: 0.0, right: false, mono: false, tags: false, sort: Sort::None, icon: false, cut: Cut::End, made: Made::new() }
     }
 }
 
@@ -537,31 +609,32 @@ impl Entry {
             selected: false,
             current: false,
             dim: false,
+            made: Made::new(),
         }
     }
 }
 
 impl Line {
     pub(crate) fn blank() -> Line {
-        Line { cells: Vec::new(), detail: String::new(), icon: String::new(), colour: None, mark: Mark::Usual, check: None, tip: String::new(), selected: false, current: false, header: false }
+        Line { cells: Vec::new(), detail: String::new(), icon: String::new(), colour: None, mark: Mark::Usual, check: None, tip: String::new(), selected: false, current: false, header: false, made: Made::new() }
     }
 }
 
 impl Side {
     pub(crate) fn blank() -> Side {
-        Side { title: String::new(), detail: String::new(), icon: String::new(), header: false, colour: None, on: false, sign: String::new(), tip: String::new(), depth: 0, fold: Fold::None, pinned: false, connecting: false }
+        Side { title: String::new(), detail: String::new(), icon: String::new(), header: false, colour: None, on: false, sign: String::new(), tip: String::new(), depth: 0, fold: Fold::None, pinned: false, link: Link::None, made: Made::new() }
     }
 }
 
 impl Tool {
     pub(crate) fn blank() -> Tool {
-        Tool { id: String::new(), label: String::new(), icon: String::new(), tip: String::new(), shown: false, on: false, enabled: false, switches: false, opens: false, kind: ToolKind::Button, place: String::new() }
+        Tool { id: String::new(), label: String::new(), icon: String::new(), tip: String::new(), shown: false, on: false, enabled: false, switches: false, opens: false, kind: ToolKind::Button, place: String::new(), made: Made::new() }
     }
 }
 
 impl Place {
     pub(crate) fn blank() -> Place {
-        Place { title: String::new(), detail: String::new(), aside: String::new(), icon: String::new(), header: false, colour: None, tint: None, on: false, server: false, connected: false, connecting: false }
+        Place { title: String::new(), detail: String::new(), aside: String::new(), icon: String::new(), header: false, colour: None, tint: None, on: false, link: Link::None, made: Made::new() }
     }
 }
 

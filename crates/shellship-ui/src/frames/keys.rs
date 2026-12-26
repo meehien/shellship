@@ -14,12 +14,12 @@ use shellship_model::{offer, places, rt};
 use shellship_model::vfs::Server;
 
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
+use crate::app::{FRAMES, app};
 use crate::menu::Item;
 use crate::draw::{Badge, Tone};
-use crate::sheet::{At, Col, Line, Row, RowKind, Sheet, Side, View, btn, col, sign};
-use crate::sheets::ask::sure;
-use crate::sheets::form::{Check, Fields, Values, fill, get};
+use crate::frame::{At, Col, Line, Row, RowKind, Frame, Side, View, btn, col, sign};
+use crate::frames::ask::sure;
+use crate::frames::form::{Check, Fields, Values, fill, get};
 use crate::system::{Owner, system, who};
 
 const IMPORT: &str = "Import a Private Key";
@@ -50,7 +50,7 @@ pub fn open(what: &'static str) {
         "known-hosts" => w.side(1),
         _ => {}
     };
-    if let Some(w) = LAST.with_borrow(Weak::upgrade).filter(|_| app().sheets.raise("keys")) {
+    if let Some(w) = LAST.with_borrow(Weak::upgrade).filter(|_| app().frames.raise("keys")) {
         return then(w);
     }
     let w = Rc::new(Window::default());
@@ -88,7 +88,7 @@ impl Window {
     fn read(self: &Rc<Self>, then: impl FnOnce() + 'static) {
         let me = self.clone();
         self.busy.set(true);
-        app().change(SHEETS);
+        app().change(FRAMES);
         spawn_local(async move {
             let (all, agent, hosts) = rt::blocking(|| {
                 let hosts = std::fs::read_to_string(keys::known_hosts_file()).unwrap_or_default();
@@ -108,11 +108,11 @@ impl Window {
             me.hosts.replace(hosts);
             me.busy.set(false);
             then();
-            app().change(SHEETS);
+            app().change(FRAMES);
             // The keyring can ask for its password first: the keys are there already.
             let saved = rt::blocking(move || locked.into_iter().filter(|k| system().secret(&owner(k)).is_some()).collect()).await;
             me.saved.replace(saved);
-            app().change(SHEETS);
+            app().change(FRAMES);
         });
     }
 
@@ -149,7 +149,7 @@ impl Window {
 
     /// The same in a row of GTK, where a saved passphrase says enough about the protection.
     fn badges(&self, k: &Key) -> Vec<Badge> {
-        let badge = |label: &str, tone, tip: &str| Badge { label: label.into(), tone, tip: tip.into() };
+        let badge = |label: &str, tone, tip: &str| Badge { label: label.into(), tone, tip: tip.into(), made: crate::draw::Made::new() };
         let protection = match () {
             () if self.saved.borrow().contains(&k.private) => badge("Passphrase saved", Tone::Good, "The passphrase is in the keyring"),
             () if k.encrypted == Some(false) => badge(k.protection(), Tone::Warning, ""),
@@ -164,7 +164,8 @@ impl Window {
         for (n, k) in keys.iter().enumerate() {
             let what = [keys::type_label(&k.kind), &k.comment].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ");
             let to = used.get(n).filter(|u| !u.is_empty()).map(|u| format!("\nOffered to: {u}")).unwrap_or_default();
-            let mut r = Row::new(RowKind::Item, &n.to_string(), &k.name()).on(self.chosen.get() == Some(n)).buttons(vec![btn("open", "")]);
+            let mut r = Row::new(RowKind::Item, &n.to_string(), &k.name()).on(self.chosen.get() == Some(n));
+            r.opens = Some(btn("open", ""));
             (r.icon, r.badges, r.detail) = (Exception::SymbolicPictures.or("shellship-key-symbolic", "key").into(), self.badges(k), format!("{what}\n{}{to}", k.fingerprint));
             rows.push(r);
         }
@@ -373,7 +374,7 @@ impl Window {
             let w = me.clone();
             me.read(move || {
                 let at = w.keys.borrow().iter().position(|k| k.private == new);
-                match (at, app().sheets.of(&w)) {
+                match (at, app().frames.of(&w)) {
                     (at, _) if in_rows() => w.chosen.set(at),
                     (Some(at), Some(o)) => o.select([at]),
                     _ => {}
@@ -406,7 +407,7 @@ impl Window {
             let kind = if names.is_empty() || in_rows() { RowKind::Text } else { RowKind::Combo };
             let title = format!("Install {} on a Server", k.name());
             // The name of Qt's window says what the field is.
-            let field = if Exception::QuestionsAreWindows.here() { "" } else { "Server" };
+            let field = if Exception::QuestionsHaveNames.here() { "" } else { "Server" };
             let mut f = Fields::new(&title, "Install", move |_| {
                 let known = Row::new(RowKind::Choice, "known", "Known servers").choices(names.clone());
                 let server = Row::new(kind, "server", field).hint("alias, host or user@host[:port]").choices(names.clone());
@@ -627,11 +628,11 @@ pub fn change_store(button: &str) {
             Ok(t) => toast(t),
             Err(t) => toast(&t),
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     });
 }
 
-impl Sheet for Window {
+impl Frame for Window {
     fn size(&self) -> &'static str {
         "keys"
     }
@@ -658,13 +659,12 @@ impl Sheet for Window {
             }
             // Qt has a column as wide as its texts.
             let parts = if Exception::KeyDetailsBelow.here() { [1.0, 0.0, 1.0] } else { [1.3, 0.7, 2.0] };
-            let none = if all == 0 { "No known hosts yet" } else if found == 0 { "No matches" } else { "" };
             return View {
                 find,
                 columns: vec![col("Host", parts[0]), col("Type", parts[1]), Col { mono: !Exception::KeyDetailsBelow.here(), ..col("Fingerprint", parts[2]) }],
                 count: found,
-                empty: if all == 0 { none } else { "" }.into(),
-                status: if Exception::KeyDetailsBelow.here() { "" } else { none }.into(),
+                empty: if all == 0 { "No known hosts yet" } else { "" }.into(),
+                status: if all > 0 && found == 0 && !Exception::KeyDetailsBelow.here() { "No matches" } else { "" }.into(),
                 left: vec![btn("forget", "Forget This Key…").when(one && found > 0).pictured("edit-delete")],
                 ..v
             };
@@ -726,14 +726,14 @@ impl Sheet for Window {
         // The first key is open in GTK, as its buttons are in its row.
         self.chosen.set((in_rows() && n == 0 && !self.keys.borrow().is_empty()).then_some(0));
         if in_rows() {
-            app().change(SHEETS);
-        } else if let Some(o) = app().sheets.of(&self) {
+            app().change(FRAMES);
+        } else if let Some(o) = app().frames.of(&self) {
             o.select(first());
         }
     }
     fn find(self: Rc<Self>, text: &str) {
         self.filter.replace(text.into());
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn selected(self: Rc<Self>, lines: &[usize]) {
         self.chosen.set(lines.first().copied());
@@ -741,7 +741,7 @@ impl Sheet for Window {
     fn press(self: Rc<Self>, id: &str, button: &str, at: At) {
         self.chosen.set(id.parse().ok());
         if button == "open" {
-            app().change(SHEETS);
+            app().change(FRAMES);
         } else {
             self.button(button, at);
         }
@@ -793,7 +793,7 @@ impl Sheet for Window {
                 crate::menu::open(self.menu(&lines), at, 0.0, 0.0);
             }
             "forget" => self.forget_host(),
-            _ => app().sheets.close_this(&self),
+            _ => app().frames.close_this(&self),
         }
     }
 }

@@ -13,6 +13,7 @@ class QLineEdit;
 class QListView;
 class QPushButton;
 class QRubberBand;
+class QSplitter;
 class QStackedWidget;
 class QTabBar;
 class QToolButton;
@@ -52,12 +53,18 @@ private:
     void makePath();
     void makeViews();
     void setUp(QAbstractItemView *view, RowsModel *model);
-    QListView *beside(bool after, QWidget *parent);
+    QListView *beside(QWidget *parent);
+    void tellBeside(const QModelIndex &row, bool twice);
+    void showBeside(const bridge::Pane &p);
     void showTabs(const bridge::List<bridge::Tab> &tabs);
     QWidget *closeButton(int tab) const;
     void placeAdd();
     void showCrumbs(const bridge::List<bridge::Crumb> &crumbs);
     void drawPath();
+    // The last folders that have room, and the others in a menu.
+    void fitCrumbs();
+    void showPath(const bridge::Pane &p);
+    void showWays(const bridge::List<bridge::Btn> &ways);
     void fitHead();
     void showColumns(const bridge::Pane &p);
     void tellSize();
@@ -75,18 +82,33 @@ private:
     const int m_side;
     QTabBar *m_tabs;
     QToolButton *m_add = nullptr;
-    QWidget *m_path;
-    QHBoxLayout *m_crumbs;
+    QWidget *m_path, *m_names;
+    QToolButton *m_above, *m_editPath;
+    QLineEdit *m_pathField;
+    // A folder of the path, and what stands before it.
+    struct Name {
+        QLabel *sign;
+        QToolButton *button;
+        QString text;
+    };
+    QList<Name> m_crumbs;
     QStringList m_shownCrumbs;
     QWidget *m_filterBar;
     QLineEdit *m_filter;
     QStackedWidget *m_pages, *m_views;
-    QTreeView *m_list;
+    QTreeView *m_list = nullptr;
     QListView *m_icons, *m_middle;
-    RowsModel *m_rows, *m_before, *m_after;
+    RowsModel *m_rows;
+    // The folders above this one, and the one that is selected.
+    QSplitter *m_columns;
+    QList<QListView *> m_before;
+    QListView *m_after;
     RowDelegate *m_delegate;
-    QLabel *m_empty, *m_message, *m_status;
+    QLabel *m_empty, *m_message, *m_messageIcon, *m_status;
+    QHBoxLayout *m_ways;
+    QStringList m_shownWays;
     QRubberBand *m_drop;
+    bool m_editing = false;
     // The place in each list that was shown.
     QHash<quint64, int> m_places;
     int m_scrollTick = 0, m_topTick = 0, m_current = 0;

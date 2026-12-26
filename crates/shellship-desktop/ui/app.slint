@@ -1,13 +1,13 @@
 import { Palette } from "std-widgets.slint";
 import { C, M, W, Dbg, Icons, Tip, Label, Picture, TipOn } from "theme.slint";
 import { Button, Divider, Press, Bar } from "widgets.slint";
-import { Btn, Pane, Spot, Tab, Crumb, Column, Entry, Sheet, Row, Cell, Line, Side, Menu, MenuEntry, Tool, Place, Job, Panel } from "types.slint";
+import { Btn, Pane, Spot, Tab, Crumb, Column, Entry, Frame, Row, Cell, Line, Side, Menu, MenuEntry, Tool, Place, Job, Panel } from "types.slint";
 import { Act } from "act.slint";
 import { MenuPanel, MenuBar } from "menu.slint";
 import { Toolbar, SideTools, Sidebar, Bottom } from "bars.slint";
 import { Grip, WindowButtons } from "top.slint";
 import { PaneView } from "pane.slint";
-import { SheetView } from "sheet.slint";
+import { FrameView } from "frame.slint";
 
 export { C, M, W, Dbg, Icons, Tip, Act }
 
@@ -32,6 +32,28 @@ component TipBox {
     }
 }
 
+// A part of the line at the bottom of the window: its picture, what it says, and what is behind it.
+component SummaryButton inherits Rectangle {
+    in property <Btn> b;
+    in property <string> text;
+    in property <color> tone: C.secondary;
+    // How far it is; less than 0: nobody knows.
+    in property <float> part: -1;
+    in property <bool> busy;
+    accessible-role: button;
+    accessible-label: root.text != "" ? root.text : b.tip;
+    accessible-action-default => { Act.run(b.id); }
+    Press { keys: false; tip: b.tip; clicked => { Act.run(b.id); } }
+    HorizontalLayout {
+        padding-left: M.unit;
+        padding-right: M.unit;
+        spacing: M.unit;
+        VerticalLayout { alignment: center; Picture { name: b.icon; size: 14px; } }
+        if root.text != "": Label { text: root.text; font-size: M.small; color: root.tone; }
+        if root.part >= 0 || root.busy: VerticalLayout { alignment: center; Bar { width: 100px; value: root.part; busy: root.part < 0; } }
+    }
+}
+
 component Toast {
     in property <string> text;
     if root.text != "": Rectangle {
@@ -52,10 +74,10 @@ component Toast {
     }
 }
 
-// A window beside the main one: the first sheet fills it, and the others are over that.
-export component SheetWindow inherits Window {
-    title: sheets.length > 0 ? sheets[0].title : "";
-    in property <[Sheet]> sheets;
+// A window beside the main one: the first frame fills it, and the others are over that.
+export component FrameWindow inherits Window {
+    title: frames.length > 0 ? frames[0].title : "";
+    in property <[Frame]> frames;
     in property <[Menu]> menus;
     in property <string> toast;
     // As the first one says; a height of 0 is that of what is in it.
@@ -83,13 +105,13 @@ export component SheetWindow inherits Window {
             if (Act.key(e.text, e.modifiers.control, e.modifiers.alt, e.modifiers.shift, e.modifiers.meta)) { return accept; }
             reject
         }
-        for s[i] in root.sheets: Rectangle {
+        for s[i] in root.frames: Rectangle {
             x: 0;
             y: 0;
             width: root.width;
             height: root.height;
             background: i == 0 ? transparent : C.shade;
-            SheetView {
+            FrameView {
                 s: s;
                 whole: i == 0;
                 room-width: parent.width;
@@ -150,6 +172,7 @@ export component AppWindow inherits Window {
     in property <bool> tools-under;
     in property <bool> tools-pictures: true;
     in property <bool> tools-more;
+    in property <Tool> tools-menu;
 
     in property <bool> sidebar;
     in property <length> sidebar-width: 210px;
@@ -173,14 +196,20 @@ export component AppWindow inherits Window {
     in property <[Job]> jobs;
     in property <[Line]> log;
     in property <string> panel-empty;
+    in property <string> panel-about;
+    in property <string> panel-foot;
     in property <int> log-tick;
 
     in property <string> summary;
     in property <float> summary-part: -1;
-    in property <string> keeping;
-    in property <bool> keeping-bad;
+    in property <bool> summary-busy;
+    in property <bool> summary-shown;
+    in property <Btn> summary-jobs;
+    in property <Btn> summary-saved;
+    in property <bool> has-saved;
+    in property <bool> saved-bad;
 
-    in property <[Sheet]> sheets;
+    in property <[Frame]> frames;
     in property <[Menu]> menus;
     in property <string> toast;
     in property <bool> dragging;
@@ -233,6 +262,7 @@ export component AppWindow inherits Window {
                 last: root.tools-end;
                 under: root.tools-under;
                 pictures: root.tools-pictures;
+                menu: root.tools-menu;
                 more: root.tools-more;
                 blend: root.blend;
                 signed: root.buttons && !root.menu-bar;
@@ -242,7 +272,7 @@ export component AppWindow inherits Window {
             }
             HorizontalLayout {
                 vertical-stretch: 1;
-                if root.tools-side && root.tools-at == "left": SideTools { first: root.tools-start; middle: root.tools-center; last: root.tools-end; more: root.tools-more; line-at-end: true; }
+                if root.tools-side && root.tools-at == "left": SideTools { first: root.tools-start; middle: root.tools-center; last: root.tools-end; menu: root.tools-menu; more: root.tools-more; line-at-end: true; }
                 if root.sidebar: Sidebar { width: root.sidebar-width; places: root.places; }
                 if root.sidebar: Divider {
                     width: 1px;
@@ -285,7 +315,7 @@ export component AppWindow inherits Window {
                         reset => { Act.split-reset(); }
                     }
                 }
-                if root.tools-side && root.tools-at == "right": SideTools { first: root.tools-start; middle: root.tools-center; last: root.tools-end; more: root.tools-more; }
+                if root.tools-side && root.tools-at == "right": SideTools { first: root.tools-start; middle: root.tools-center; last: root.tools-end; menu: root.tools-menu; more: root.tools-more; }
             }
             if root.bottom: Divider {
                 upright: false;
@@ -302,6 +332,8 @@ export component AppWindow inherits Window {
                 jobs: root.jobs;
                 lines: root.log;
                 empty: root.panel-empty;
+                about: root.panel-about;
+                foot: root.panel-foot;
                 tick: root.log-tick;
             }
             if root.tools && root.tools-at == "bottom": Toolbar {
@@ -310,11 +342,12 @@ export component AppWindow inherits Window {
                 last: root.tools-end;
                 under: root.tools-under;
                 pictures: root.tools-pictures;
+                menu: root.tools-menu;
                 more: root.tools-more;
                 line-above: true;
             }
-            // What runs now; without anything there is no line.
-            if root.summary != "" || root.keeping != "": Rectangle {
+            // What runs now
+            if root.summary-shown: Rectangle {
                 height: 24px;
                 background: C.window;
                 Rectangle { y: 0; height: 1px; background: C.border; }
@@ -323,38 +356,14 @@ export component AppWindow inherits Window {
                     padding-right: M.unit;
                     spacing: 2 * M.unit;
                     alignment: end;
-                    if root.keeping != "": Rectangle {
-                        accessible-role: button;
-                        accessible-label: root.keeping;
-                        accessible-action-default => { Act.run("saved"); }
-                        kt := Press { keys: false; tip: W.saved; clicked => { Act.run("saved"); } }
-                        HorizontalLayout {
-                            padding-left: M.unit;
-                            padding-right: M.unit;
-                            spacing: M.unit;
-                            VerticalLayout { alignment: center; Picture { name: "sync"; size: 14px; } }
-                            Label { text: root.keeping; font-size: M.small; color: root.keeping-bad ? C.bad : C.secondary; }
-                        }
-                    }
-                    if root.summary != "": Rectangle {
-                        accessible-role: button;
-                        accessible-label: root.summary;
-                        accessible-action-default => { Act.run("show-transfers"); }
-                        Press { keys: false; tip: W.transfers; clicked => { Act.run("show-transfers"); } }
-                        HorizontalLayout {
-                            padding-left: M.unit;
-                            padding-right: M.unit;
-                            spacing: M.unit;
-                            Label { text: root.summary; font-size: M.small; color: C.secondary; }
-                            if root.summary-part >= 0: VerticalLayout { alignment: center; Bar { width: 100px; value: root.summary-part; } }
-                        }
-                    }
+                    if root.has-saved: SummaryButton { b: root.summary-saved; text: root.summary-saved.label; tone: root.saved-bad ? C.bad : C.secondary; }
+                    SummaryButton { b: root.summary-jobs; text: root.summary; part: root.summary-part; busy: root.summary-busy; }
                 }
             }
         }
 
         // Windows inside the window; only the one on top takes anything.
-        for s[i] in root.sheets: Rectangle {
+        for s[i] in root.frames: Rectangle {
             x: 0;
             y: 0;
             width: root.width;
@@ -364,7 +373,7 @@ export component AppWindow inherits Window {
             Rectangle {
                 y: root.title-height;
                 height: root.height - self.y;
-                SheetView { s: s; room-width: parent.width; room-height: parent.height; }
+                FrameView { s: s; room-width: parent.width; room-height: parent.height; }
             }
         }
 

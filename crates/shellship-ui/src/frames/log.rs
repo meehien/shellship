@@ -8,10 +8,10 @@ use shellship_model::log::{self, Kind};
 use shellship_model::options;
 
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
+use crate::app::{FRAMES, app};
 use crate::draw::Mark;
-use crate::sheet::{At, Line, Row, Sheet, Side, View, btn, sign};
-use crate::sheets::ask::{Ask, ask};
+use crate::frame::{At, Line, Row, Frame, Side, View, btn, sign};
+use crate::frames::ask::{Ask, ask};
 use crate::files;
 
 struct Log {
@@ -22,14 +22,14 @@ struct Log {
 const FAILED: &str = "The Log Was Not Saved";
 
 pub fn open() {
-    if app().sheets.raise("log") {
+    if app().frames.raise("log") {
         return;
     }
     let me = Rc::new(Log { kind: Cell::new(Kind::Transfers), lines: RefCell::default() });
     for (kind, _) in Kind::ALL {
         let weak = Rc::downgrade(&me);
         log::follow(kind, move || {
-            app().change(SHEETS);
+            app().change(FRAMES);
             weak.strong_count() > 0
         });
     }
@@ -44,7 +44,7 @@ fn failed(e: &str) {
     });
 }
 
-impl Sheet for Log {
+impl Frame for Log {
     fn size(&self) -> &'static str {
         "log"
     }
@@ -74,13 +74,13 @@ impl Sheet for Log {
     fn side(self: Rc<Self>, n: usize) {
         self.kind.set(Kind::ALL[n.min(1)].0);
         self.lines.take();
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn set(self: Rc<Self>, id: &str, value: &str) {
         if let Err(e) = options::set(id, value) {
             failed(&e);
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn button(self: Rc<Self>, id: &str, _at: At) {
         let kind = self.kind.get();
@@ -94,8 +94,8 @@ impl Sheet for Log {
                 log::clear(kind);
                 self.lines.take();
             }
-            _ => app().sheets.close_this(&self),
+            _ => app().frames.close_this(&self),
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 }

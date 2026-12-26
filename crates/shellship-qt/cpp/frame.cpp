@@ -1,4 +1,4 @@
-#include "sheet.h"
+#include "frame.h"
 
 #include <QAbstractButton>
 #include <QDialogButtonBox>
@@ -12,7 +12,10 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QMoveEvent>
+#include <QPainter>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QProgressBar>
 #include <QScrollBar>
 #include <QSplitter>
@@ -21,6 +24,7 @@
 #include <QTabWidget>
 #include <QTreeView>
 #include <QTreeWidget>
+#include <QWindow>
 #include <QVBoxLayout>
 
 #include "formrow.h"
@@ -141,23 +145,49 @@ QLabel *plain(QWidget *parent) {
 
 bool isGroup(const QTreeWidgetItem *i) { return i->childIndicatorPolicy() == QTreeWidgetItem::ShowIndicator; }
 
-QString signs(const bridge::Side &s) {
-    QString t = s.title;
-    for (const bridge::Text &more : {s.sign, s.detail})
-        if (!more.empty())
-            t += QStringLiteral("  ") + more;
-    return t;
-}
+QString named(const bridge::Side &s) { return s.detail.empty() ? QString(s.title) : s.title + QStringLiteral("  ") + s.detail; }
 
 bool isHeld(const QMouseEvent *e, Qt::KeyboardModifier m) { return e->modifiers().testFlag(m); }
+
+// Over a window that a sheet holds up.
+class Veil : public QWidget {
+public:
+    explicit Veil(QWidget *over) : QWidget(over) {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setGeometry(over->rect());
+        over->installEventFilter(this);
+        show();
+        raise();
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (event->type() == QEvent::Resize)
+            setGeometry(parentWidget()->rect());
+        return QWidget::eventFilter(watched, event);
+    }
+    void paintEvent(QPaintEvent *) override { QPainter(this).fillRect(rect(), QColor(0, 0, 0, 90)); }
+};
 
 // What all windows tell shellship-ui, which closes them.
 template <class Window> class Heard : public Window {
 public:
-    Heard(const bridge::Sheet &s, QWidget *parent) : Window(parent), m_id(s.id.bytes()) {
+    Heard(const bridge::Frame &s, QWidget *parent) : Window(parent), m_id(s.id.bytes()) {
         this->setAttribute(Qt::WA_DeleteOnClose);
-        this->setWindowModality(s.beside ? Qt::NonModal : Qt::WindowModal);
+        if (s.kind == bridge::FrameKind::Sheet) {
+            // It is a part of the window that asks: nothing moves or closes it but its buttons, and it goes where that one goes.
+            this->setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
+            parent->window()->installEventFilter(this);
+            m_veil = new Veil(parent->window());
+        } else {
+            // It belongs to no other window: the desktop would keep it above that one and leave out its buttons.
+            this->setWindowFlags(Qt::Window);
+            this->create();
+            this->windowHandle()->setTransientParent(nullptr);
+        }
+        this->setWindowModality(s.kind == bridge::FrameKind::Window ? Qt::NonModal : Qt::WindowModal);
     }
+    ~Heard() override { delete m_veil; }
     void reject() override { bridge::user_close(); }
 
 protected:
@@ -167,6 +197,21 @@ protected:
         if (event->type() == QEvent::WindowDeactivate && this->parentWidget()->isActiveWindow())
             bridge::user_front({});
         return Window::event(event);
+    }
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (event->type() == QEvent::Move && watched == this->parentWidget()->window() && this->windowFlags().testFlag(Qt::FramelessWindowHint)) {
+            const auto *e = static_cast<QMoveEvent *>(event);
+            this->move(this->pos() + e->pos() - e->oldPos());
+        }
+        return Window::eventFilter(watched, event);
+    }
+    void paintEvent(QPaintEvent *event) override {
+        Window::paintEvent(event);
+        if (this->windowFlags().testFlag(Qt::FramelessWindowHint)) {
+            QPainter p(this);
+            p.setPen(this->palette().color(QPalette::Mid));
+            p.drawRect(this->rect().adjusted(0, 0, -1, -1));
+        }
     }
     // All that has no use here is known there: Enter, Escape, and the arrow keys for the lines.
     void keyPressEvent(QKeyEvent *event) override {
@@ -180,14 +225,17 @@ protected:
     }
 
     const QByteArray m_id;
+
+private:
+    QPointer<QWidget> m_veil;
 };
 
 // ---- a few words, and answers ----------------------------------------------------------------
 
 class QuestionBox : public Heard<QMessageBox> {
 public:
-    QuestionBox(const bridge::Sheet &s, QWidget *parent);
-    void show(const bridge::Sheet &s);
+    QuestionBox(const bridge::Frame &s, QWidget *parent);
+    void show(const bridge::Frame &s);
     // Shellship-ui closes it.
     void done(int) override {}
 
@@ -204,7 +252,7 @@ private:
     QHash<QByteArray, QPushButton *> m_buttons;
 };
 
-QuestionBox::QuestionBox(const bridge::Sheet &s, QWidget *parent) : Heard(s, parent) {
+QuestionBox::QuestionBox(const bridge::Frame &s, QWidget *parent) : Heard(s, parent) {
     setOption(Option::DontUseNativeDialog);
     if (s.icon.bytes() == "question")
         setIcon(Question);
@@ -215,22 +263,20 @@ QuestionBox::QuestionBox(const bridge::Sheet &s, QWidget *parent) : Heard(s, par
     else
         setIconPixmap(windowIcon().pixmap(style()->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, this)));
     int n = 0;
-    QPushButton *usual = nullptr;
     for (const bridge::Btn &b : s.right) {
-        // The first one changes nothing.
-        const bool out = n++ == 0 && s.right.size > 1;
+        // The last one changes nothing.
+        const bool out = ++n == int(s.right.size) && n > 1;
         const ButtonRole role = out ? RejectRole : b.kind == bridge::BtnKind::Danger ? DestructiveRole : b.kind == bridge::BtnKind::Primary ? AcceptRole : ActionRole;
         QPushButton *mine = addButton(b.label, role);
         m_buttons.insert(b.id.bytes(), mine);
-        if (b.usual || (!usual && b.kind != bridge::BtnKind::Plain))
-            usual = mine;
+        if (b.usual)
+            setDefaultButton(mine);
     }
-    setDefaultButton(usual);
     connect(this, &QMessageBox::buttonClicked, this, [](const QAbstractButton *b) { bridge::user_button(b->property("id").toByteArray(), {}); });
     show(s);
 }
 
-void QuestionBox::show(const bridge::Sheet &s) {
+void QuestionBox::show(const bridge::Frame &s) {
     setWindowTitle(s.title);
     QString text = s.text;
     if (s.design.native == bridge::Native::About) {
@@ -257,24 +303,24 @@ void QuestionBox::show(const bridge::Sheet &s) {
 
 // ---- a window -----------------------------------------------------------------------------
 
-class SheetWindow : public Heard<QDialog> {
+class FrameWindow : public Heard<QDialog> {
 public:
-    SheetWindow(const bridge::Sheet &s, QWidget *parent);
-    void show(const bridge::Sheet &s);
+    FrameWindow(const bridge::Frame &s, QWidget *parent);
+    void show(const bridge::Frame &s);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    void build(const bridge::Sheet &s);
-    void showSide(const bridge::Sheet &s);
-    void showTexts(const bridge::Sheet &s);
-    void showNone(const bridge::Sheet &s);
+    void build(const bridge::Frame &s);
+    void showSide(const bridge::Frame &s);
+    void showTexts(const bridge::Frame &s);
+    void showNone(const bridge::Frame &s);
     // Whether there are others now, or in another order.
-    bool showRows(const bridge::List<bridge::Row> &rows, QList<FormRow *> *mine, QWidget *in, const bridge::Sheet &s, bridge::Form form);
-    void placeRows(const bridge::Sheet &s);
-    void showTable(const bridge::Sheet &s);
-    void giveFocus(const bridge::Sheet &s);
+    bool showRows(const bridge::List<bridge::Row> &rows, QList<FormRow *> *mine, QWidget *in, const bridge::Frame &s, bridge::Form form);
+    void placeRows(const bridge::Frame &s);
+    void showTable(const bridge::Frame &s);
+    void giveFocus(const bridge::Frame &s);
     void arrangeColumns();
     void showTree(const bridge::List<bridge::Side> &all);
     // Those of the row at the bottom, or beside the list at the left, with what they are now.
@@ -308,13 +354,13 @@ private:
     int m_focusTick = 0, m_scrollTick = 0;
 };
 
-SheetWindow::SheetWindow(const bridge::Sheet &s, QWidget *parent) : Heard(s, parent), m_design(s.design) {
+FrameWindow::FrameWindow(const bridge::Frame &s, QWidget *parent) : Heard(s, parent), m_design(s.design) {
     build(s);
     show(s);
     ui::size(this, qRound(s.width), qRound(s.height));
 }
 
-QLineEdit *SheetWindow::searchField(void (*told)(bridge::Text), bool sign) {
+QLineEdit *FrameWindow::searchField(void (*told)(bridge::Text), bool sign) {
     auto *e = new QLineEdit(this);
     e->setClearButtonEnabled(true);
     if (sign)
@@ -329,7 +375,7 @@ QLineEdit *SheetWindow::searchField(void (*told)(bridge::Text), bool sign) {
 }
 
 // What it has from its start; which rows, lines and buttons there are changes later.
-void SheetWindow::build(const bridge::Sheet &s) {
+void FrameWindow::build(const bridge::Frame &s) {
     auto *all = new QVBoxLayout(this);
     // Where the content and the buttons are.
     QVBoxLayout *main = all;
@@ -483,7 +529,7 @@ void SheetWindow::build(const bridge::Sheet &s) {
     main->addLayout(m_foot);
 }
 
-void SheetWindow::show(const bridge::Sheet &s) {
+void FrameWindow::show(const bridge::Frame &s) {
     setWindowTitle(s.title);
     showSide(s);
     showTexts(s);
@@ -505,7 +551,7 @@ void SheetWindow::show(const bridge::Sheet &s) {
 
 // ---- its parts ----------------------------------------------------------------------------
 
-void SheetWindow::showSide(const bridge::Sheet &s) {
+void FrameWindow::showSide(const bridge::Frame &s) {
     if (m_sideFind && s.side_find) {
         m_sideFind->setPlaceholderText(s.side_find->hint);
         if (m_sideFind->text() != QString(s.side_find->text))
@@ -533,7 +579,7 @@ void SheetWindow::showSide(const bridge::Sheet &s) {
             QListWidgetItem *i = m_pages->item(n);
             if (!i)
                 i = new QListWidgetItem(m_pages);
-            i->setText(signs(x));
+            i->setText(named(x));
             i->setIcon(x.icon.empty() ? QIcon() : look::named(x.icon, look::colour(x.colour)));
             i->setToolTip(x.tip);
             i->setSizeHint(QSize(0, ui::icon() + 2 * ui::unit()));
@@ -550,7 +596,7 @@ void SheetWindow::showSide(const bridge::Sheet &s) {
         showTree(s.side);
 }
 
-void SheetWindow::showTree(const bridge::List<bridge::Side> &all) {
+void FrameWindow::showTree(const bridge::List<bridge::Side> &all) {
     const QSignalBlocker quiet(m_tree);
     QStringList lines;
     for (const bridge::Side &x : all)
@@ -574,7 +620,7 @@ void SheetWindow::showTree(const bridge::List<bridge::Side> &all) {
                 now = i;
             i->setData(0, Qt::UserRole, int(m_treeItems.size()));
             m_treeItems << i;
-            i->setText(0, x.title);
+            i->setText(0, named(x));
             i->setFlags(x.header ? Qt::NoItemFlags : x.fold == bridge::Fold::None ? Qt::ItemIsEnabled | Qt::ItemIsSelectable : Qt::ItemIsEnabled);
             i->setChildIndicatorPolicy(x.fold == bridge::Fold::None ? QTreeWidgetItem::DontShowIndicator : QTreeWidgetItem::ShowIndicator);
         }
@@ -596,7 +642,7 @@ void SheetWindow::showTree(const bridge::List<bridge::Side> &all) {
         i->setIcon(0, look::named(x.icon, look::colour(x.colour)));
         i->setToolTip(0, x.tip);
         i->setIcon(1, x.sign.empty() ? QIcon() : look::button(x.sign));
-        i->setToolTip(1, x.sign.empty() ? QString() : word::CONNECTED);
+        i->setToolTip(1, x.link == bridge::Link::On ? word::CONNECTED : QString());
         i->setIcon(2, x.pinned ? QIcon::fromTheme(QStringLiteral("window-pin")) : QIcon());
         i->setToolTip(2, x.pinned ? word::PINNED_TO_MENU : QString());
         connected = connected || !x.sign.empty();
@@ -619,11 +665,13 @@ void SheetWindow::showTree(const bridge::List<bridge::Side> &all) {
         on->setSelected(true);
 }
 
-void SheetWindow::showTexts(const bridge::Sheet &s) {
+void FrameWindow::showTexts(const bridge::Frame &s) {
     const bool named = s.design.named && !s.heading.empty();
+    // Without a title bar it says its name itself.
+    const bridge::Text &heading = s.kind == bridge::FrameKind::Sheet && s.heading.empty() ? s.title : s.heading;
     m_heading->setTextFormat(named ? Qt::RichText : Qt::PlainText);
-    m_heading->setText(named ? QStringLiteral("<b>%1</b> — %2").arg(QString(s.heading).toHtmlEscaped(), QString(s.status).toHtmlEscaped()) : QString(s.heading));
-    m_heading->setVisible(!s.heading.empty());
+    m_heading->setText(named ? QStringLiteral("<b>%1</b> — %2").arg(QString(s.heading).toHtmlEscaped(), QString(s.status).toHtmlEscaped()) : QString(heading));
+    m_heading->setVisible(!heading.empty());
     m_heading->setToolTip(s.info);
     if (s.find && !m_find) {
         m_find = searchField(bridge::user_find, s.design.lines == bridge::LineLook::Found);
@@ -689,7 +737,7 @@ void SheetWindow::showTexts(const bridge::Sheet &s) {
 }
 
 // In the middle of the window: there is nothing yet, or nothing that can be shown.
-void SheetWindow::showNone(const bridge::Sheet &s) {
+void FrameWindow::showNone(const bridge::Frame &s) {
     if (!m_none) {
         m_noneSign = new QLabel(this);
         m_body->insertWidget(m_body->indexOf(m_scroll), m_noneSign, 1, Qt::AlignHCenter | Qt::AlignBottom);
@@ -709,7 +757,7 @@ void SheetWindow::showNone(const bridge::Sheet &s) {
     m_noneSign->setVisible(sign);
 }
 
-bool SheetWindow::showRows(const bridge::List<bridge::Row> &rows, QList<FormRow *> *mine, QWidget *in, const bridge::Sheet &s, bridge::Form form) {
+bool FrameWindow::showRows(const bridge::List<bridge::Row> &rows, QList<FormRow *> *mine, QWidget *in, const bridge::Frame &s, bridge::Form form) {
     QList<FormRow *> left = *mine, now;
     bool other = left.size() != qsizetype(rows.size), headed = false;
     for (const bridge::Row &r : rows) {
@@ -737,7 +785,7 @@ bool SheetWindow::showRows(const bridge::List<bridge::Row> &rows, QList<FormRow 
     return other;
 }
 
-void SheetWindow::placeRows(const bridge::Sheet &s) {
+void FrameWindow::placeRows(const bridge::Frame &s) {
     // The rows stay, in other places.
     delete m_form->layout();
     if (s.form == bridge::Form::Rows) {
@@ -796,7 +844,7 @@ void SheetWindow::placeRows(const bridge::Sheet &s) {
             const int row = cells->rowCount();
             int column = 0;
             for (QWidget *w : r->cells()) {
-                cells->addWidget(w, row, column, column == 0 ? Qt::Alignment() : column == 4 ? Qt::AlignLeft | Qt::AlignVCenter : Qt::AlignCenter);
+                cells->addWidget(w, row, column, column == 0 ? Qt::Alignment() : column + 1 == r->cells().size() ? Qt::AlignLeft | Qt::AlignVCenter : Qt::AlignCenter);
                 ++column;
             }
         }
@@ -804,7 +852,7 @@ void SheetWindow::placeRows(const bridge::Sheet &s) {
     all->addStretch(1);
 }
 
-void SheetWindow::showTable(const bridge::Sheet &s) {
+void FrameWindow::showTable(const bridge::Frame &s) {
     if (m_log)
         m_log->setList(s.lines);
     if (!s.table) {
@@ -819,7 +867,6 @@ void SheetWindow::showTable(const bridge::Sheet &s) {
         m_table->setRootIsDecorated(false);
         m_table->setItemsExpandable(false);
         m_table->setAllColumnsShowFocus(true);
-        m_table->setTextElideMode(s.design.lines == bridge::LineLook::Found ? Qt::ElideRight : Qt::ElideMiddle);
         RowDelegate::selects(m_table);
         m_table->setAccessibleName(s.title);
         m_delegate = new RowDelegate(m_table);
@@ -851,7 +898,7 @@ void SheetWindow::showTable(const bridge::Sheet &s) {
 }
 
 // Those without a part of the width get what their texts need, the others share the rest.
-void SheetWindow::arrangeColumns() {
+void FrameWindow::arrangeColumns() {
     QList<int> now;
     float all = 0;
     int room = m_table->viewport()->width();
@@ -873,7 +920,7 @@ void SheetWindow::arrangeColumns() {
     }
 }
 
-void SheetWindow::show(const bridge::List<bridge::Btn> &left, const bridge::List<bridge::Btn> &right, QBoxLayout *in, QStringList *now) {
+void FrameWindow::show(const bridge::List<bridge::Btn> &left, const bridge::List<bridge::Btn> &right, QBoxLayout *in, QStringList *now) {
     const QStringList ids = idsOf(left, right);
     if (ids != *now) {
         *now = ids;
@@ -883,8 +930,7 @@ void SheetWindow::show(const bridge::List<bridge::Btn> &left, const bridge::List
             delete i;
         }
         for (qsizetype i = 0; i < ids.size(); ++i) {
-            // What closes the window is the last one at the right.
-            const QString id = i <= qsizetype(left.size) ? ids[i] : ids[ids.size() - (i - left.size)];
+            const QString &id = ids[i];
             if (i == qsizetype(left.size)) {
                 // Those of the side share its width.
                 if (in != m_sideButtons)
@@ -902,10 +948,8 @@ void SheetWindow::show(const bridge::List<bridge::Btn> &left, const bridge::List
         for (int i = 0; i < in->count(); ++i)
             if (auto *b = qobject_cast<QPushButton *>(in->itemAt(i)->widget()); b && b->property("id").toByteArray() == x.id.bytes()) {
                 Button::set(b, x);
-                // The one of a task window says only what it does there.
-                if (QString(x.id) != QLatin1String("go"))
-                    likeOthers(b);
-                b->setDefault(x.kind != bridge::BtnKind::Plain);
+                likeOthers(b);
+                b->setDefault(x.usual);
             }
     };
     for (const bridge::Btn &x : left)
@@ -914,7 +958,7 @@ void SheetWindow::show(const bridge::List<bridge::Btn> &left, const bridge::List
         set(x);
 }
 
-void SheetWindow::giveFocus(const bridge::Sheet &s) {
+void FrameWindow::giveFocus(const bridge::Frame &s) {
     if (std::exchange(m_focusTick, s.focus_tick) == s.focus_tick)
         return;
     const QByteArray id = s.focus.bytes();
@@ -937,9 +981,9 @@ void SheetWindow::giveFocus(const bridge::Sheet &s) {
 
 // ---- what the user does -------------------------------------------------------------------
 
-bool SheetWindow::eventFilter(QObject *watched, QEvent *event) {
+bool FrameWindow::eventFilter(QObject *watched, QEvent *event) {
     if (!m_table || watched != m_table->viewport())
-        return QDialog::eventFilter(watched, event);
+        return Heard::eventFilter(watched, event);
     switch (event->type()) {
     case QEvent::Resize:
         arrangeColumns();
@@ -973,20 +1017,20 @@ bool SheetWindow::eventFilter(QObject *watched, QEvent *event) {
     default:
         break;
     }
-    return QDialog::eventFilter(watched, event);
+    return Heard::eventFilter(watched, event);
 }
 
 } // namespace
 
 // ---- all of them --------------------------------------------------------------------------
 
-void Sheets::show(const bridge::List<bridge::Sheet> &all) {
+void Frames::show(const bridge::List<bridge::Frame> &all) {
     QList<Open> gone = m_open, now;
     const auto open = [this, &now](auto *w) {
-        now.append({{}, w, [w](const bridge::Sheet &s) { w->show(s); }});
+        now.append({{}, w, [w](const bridge::Frame &s) { w->show(s); }});
         w->QDialog::show();
     };
-    for (const bridge::Sheet &s : all) {
+    for (const bridge::Frame &s : all) {
         const auto known = std::find_if(gone.begin(), gone.end(), [&s](const Open &o) { return o.id == s.id.bytes(); });
         if (known != gone.end()) {
             known->show(s);
@@ -994,11 +1038,12 @@ void Sheets::show(const bridge::List<bridge::Sheet> &all) {
             gone.erase(known);
             continue;
         }
-        QWidget *under = now.isEmpty() || s.beside ? m_main : now.last().window;
+        const auto over = std::find_if(now.begin(), now.end(), [&s](const Open &o) { return o.id == s.over.bytes(); });
+        QWidget *under = over == now.end() ? m_main : over->window;
         if (s.design.native == bridge::Native::Message || s.design.native == bridge::Native::About)
             open(new QuestionBox(s, under));
         else
-            open(new SheetWindow(s, under));
+            open(new FrameWindow(s, under));
         now.last().id = s.id.bytes();
     }
     m_open = now;

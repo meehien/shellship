@@ -110,7 +110,7 @@ pub fn file(name: &str, colour: Colour) -> Option<gio::Icon> {
 
 /// An icon of the toolbar: ShellShip's, or the desktop's one for it when the user prefers these.
 pub fn icon(name: &str) -> gtk::Widget {
-    match in_theme(name).or_else(|| of_desktop(name).filter(|_| look::desktop_icons())) {
+    match in_theme(name).or_else(|| of_desktop(name).filter(|_| crate::theme::desktop_icons())) {
         Some(d) => gtk::Image::from_icon_name(d).upcast(),
         None => small(name, SIZE),
     }

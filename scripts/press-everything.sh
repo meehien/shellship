@@ -4,7 +4,7 @@
 #   scripts/press-everything.sh gtk|qt PROGRAM       says PASS or FAIL, and what is wrong
 # It really deletes and moves files, and it can go to any folder. Therefore the program runs as the user nobody, who cannot
 # change anything outside of the temporary home folder that is made here and removed at the end.
-# KEEP=folder keeps the report and the log of the program. With DEBUG=1 gdb says where it crashed.
+# Sheet=folder keeps the report and the log of the program. With DEBUG=1 gdb says where it crashed.
 set -u -o pipefail
 [ "$(id -u)" = 0 ] || { echo "FAIL  as root, so that the program can run as nobody"; exit 1; }
 nobody=(setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs)
@@ -15,7 +15,7 @@ cd /
 if [ -n "${REFERENCE:-}" ]; then exec 8> /tmp/shellship-reference.lock; flock 8; T=/tmp/shellship-reference; mkdir -m 755 "$T" || exit 1; else T=$(mktemp -d /tmp/shellship-press.XXXXXX) || exit 1; fi
 X=
 clean_up() {
-    if [ -n "${KEEP:-}" ]; then mkdir -p "$KEEP"; cp "$T/report" "$T/log" "$KEEP/" 2>/dev/null; fi
+    if [ -n "${Sheet:-}" ]; then mkdir -p "$Sheet"; cp "$T/report" "$T/log" "$Sheet/" 2>/dev/null; fi
     [ -z "$X" ] || kill "$X" 2>/dev/null
     # What the desktop's libraries have started for the program, and only for this one.
     for p in $(pgrep -u 65534); do tr '\0' '\n' < "/proc/$p/environ" 2> /dev/null | grep -q "^HOME=$T/" && kill "$p"; done 2> /dev/null

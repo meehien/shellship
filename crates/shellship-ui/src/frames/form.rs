@@ -7,9 +7,9 @@ use std::rc::Rc;
 use tokio::sync::oneshot;
 
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
+use crate::app::{FRAMES, app};
 use crate::draw::Form;
-use crate::sheet::{At, Btn, Row, Sheet, View, btn};
+use crate::frame::{At, Btn, Row, Frame, View, btn};
 
 /// By the ids of the rows.
 pub type Values = BTreeMap<&'static str, String>;
@@ -57,7 +57,7 @@ pub async fn fill(fields: Fields, first: Values, focus: &str) -> Option<Values> 
     hear.await.ok()
 }
 
-impl Sheet for Window {
+impl Frame for Window {
     fn size(&self) -> &'static str {
         if self.fields.wide && Exception::NamesBesideFields.here() { "form" } else { "answer" }
     }
@@ -94,7 +94,7 @@ impl Sheet for Window {
             let key = *key;
             (self.fields.changed)(key, &mut v);
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn typed(self: Rc<Self>, id: &str, value: &str) {
         self.set(id, value);
@@ -103,7 +103,7 @@ impl Sheet for Window {
     fn button(self: Rc<Self>, id: &str, _at: At) {
         let tell = self.tell.take();
         let values = self.values.borrow().clone();
-        app().sheets.close_this(&self);
+        app().frames.close_this(&self);
         if let Some(t) = tell.filter(|_| id == "ok") {
             let _ = t.send(values);
         }

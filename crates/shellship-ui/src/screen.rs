@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::rc::Rc;
 
-use crate::draw::{Bars, Bottom, Drag, Layout, Pane, Place, Sheet, Spot, Summary, Theme};
+use crate::draw::{Bars, Bottom, Drag, Layout, Pane, Place, Frame, Spot, Summary, Theme};
 use crate::menu::MenuRequest;
 
 /// The sizes of the elements of a toolkit, in pixels.
@@ -28,7 +28,7 @@ pub struct Metrics {
     pub dot: f32,
     /// A picture with its name in the view of icons.
     pub tile: f32,
-    /// The part of the window at its top that a window inside it leaves free.
+    /// The part of the window at its top that a sheet leaves free.
     pub title: f32,
 }
 
@@ -52,8 +52,8 @@ pub trait Screen {
     /// The panel at the bottom, while it is shown.
     fn bottom(&self, b: &Bottom);
     fn summary(&self, s: &Summary);
-    /// The windows inside the window, the last one on top. Only that one is in use.
-    fn sheets(&self, all: &[Rc<Sheet>]);
+    /// The windows and sheets, the last one on top. A sheet holds up the one that it is a part of.
+    fn frames(&self, all: &[Rc<Frame>]);
     fn theme(&self, t: &Theme);
     /// The title of the window.
     fn caption(&self, text: &str);
@@ -82,8 +82,8 @@ pub trait Screen {
     fn room(&self) -> (f32, f32);
     /// How wide a text of a list is.
     fn text_width(&self, text: &str, of: ListText) -> f32;
-    /// The width and height that a sheet can have.
-    fn sheet_room(&self) -> (f32, f32) {
+    /// The width and height that a frame can have.
+    fn frame_room(&self) -> (f32, f32) {
         let (w, h) = self.room();
         (w, h - self.metrics().title)
     }

@@ -37,8 +37,6 @@ words! {
     FOLDERS_ABOVE = "Folders Above";
     EDIT_PATH = "Edit Path";
     PATH = "Path";
-    TRY_AGAIN = "Try Again";
-    FILTER_NAMES = "Filter names";
     FILTER_HINT = "Text in the name, or a pattern like *.log";
     SHOW_EVERYTHING = "Show everything again (Escape)";
     PINNED = "Pinned";
@@ -46,9 +44,8 @@ words! {
     /// The kind of a file that the desktop does not know
     DOCUMENT = "Document";
 
-    // ---- a window inside the window
+    // ---- a window or a sheet
     CLOSE = "Close";
-    CLOSE_WITH_KEY = "Close (Esc)";
     ABOUT_THIS = "About this";
     CLEAR = "Clear";
     BACK_TO_DEFAULT = "Back to the Default";
@@ -62,20 +59,16 @@ words! {
     CHOOSE_COLOR = "Choose a Color";
     CUSTOM_COLOR = "Custom…";
     PRESS_KEYS = "Press the new keys";
-    /// The same on a button of GTK.
-    PRESS_THE_KEYS = "Press the keys…";
-    /// The same in a field of Qt.
-    PRESS_SHORTCUT = "Press shortcut";
-    NO_KEYS = "No Keys";
     NONE = "None";
-    RESET = "Reset to the default";
-    RESET_COLOR = "Back to the theme’s color";
-    NO_SHORTCUT = "No shortcut";
-    PICK = "Choose";
+    NO_SHORTCUT = "No Shortcut";
     REMOVE_TOOL = "Remove from the toolbar";
     /// Of a connection in the list of all.
     CONNECTED = "Connected";
     PINNED_TO_MENU = "Pinned to the menu";
+    /// Why a password was not kept.
+    NO_KEYRING = "no keyring";
+    CANCELLED = "cancelled";
+    KEYRING_LOCKED = "the keyring stayed locked";
 
     // ---- the menu bar that macOS has for every program
     ABOUT = "About ShellShip";

@@ -16,6 +16,7 @@
 #include <memory>
 
 #include "bridge.h"
+#include "layout.h"
 #include "style.h"
 
 namespace {
@@ -249,16 +250,56 @@ QIcon named(const QString &name, const QColor &colour) {
     return *known ? QIcon(new Lines(name.toLatin1(), colour)) : found(name);
 }
 
-QIcon dot(const QColor &colour) {
+static QIcon spot(const QBrush &inside, const QPen &line) {
     const int size = 10;
     QPixmap pm(size + 3, size);
     pm.fill(Qt::transparent);
     QPainter p(&pm);
     p.setRenderHint(QPainter::Antialiasing);
-    p.setBrush(colour);
-    p.setPen(Qt::NoPen);
-    p.drawEllipse(0, 0, size, size);
+    p.setBrush(inside);
+    p.setPen(line);
+    p.drawEllipse(line.style() == Qt::NoPen ? QRectF(0, 0, size, size) : QRectF(0.5, 0.5, size - 1, size - 1));
     return QIcon(pm);
+}
+
+QIcon dot(const QColor &colour) { return spot(colour, Qt::NoPen); }
+
+QIcon window(const bridge::List<bridge::Look> &looks) {
+    const int height = ui::icon(), width = 2 * height, bar = height / 4, line = 2;
+    QPixmap pm(QSize(width, height) * qApp->devicePixelRatio());
+    pm.setDevicePixelRatio(qApp->devicePixelRatio());
+    QPainter p(&pm);
+    const int part = width / qMax(1, int(looks.size));
+    int left = 0;
+    for (const bridge::Look &l : looks) {
+        const auto fill = [&](int x, int y, int w, int h, const bridge::Colour &c) { p.fillRect(left + x, y, w, h, colour(&c)); };
+        const int side = part / 4;
+        fill(0, 0, part, height, l.list);
+        fill(0, 0, side, height, l.window);
+        fill(0, 0, part, bar, l.toolbar);
+        fill(0, bar, part, 1, l.lines);
+        // The selected line, one with a folder and one below it.
+        fill(side, bar + 2, part - side, line + 2, l.accent);
+        fill(side + 2, bar + 8, 3, line + 1, l.folder);
+        fill(side + 6, bar + 8, part - side - 9, line, l.text);
+        fill(side + 2, height - 4, part - side - 6, line, l.secondary);
+        left += part;
+    }
+    return QIcon(pm);
+}
+
+QIcon link(bridge::Link link) {
+    switch (link) {
+    case bridge::Link::None:
+        return {};
+    case bridge::Link::Off:
+        return spot(Qt::NoBrush, QApplication::palette().color(QPalette::PlaceholderText));
+    case bridge::Link::Connecting:
+        return dot(QColor(230, 160, 40));
+    case bridge::Link::On:
+        return dot(QColor(60, 199, 107));
+    }
+    return {};
 }
 
 QIcon action(const QString &id) {
@@ -316,7 +357,7 @@ QIcon button(const QString &name) {
         {"save", "document-save-as"},       {"clear-history", "edit-clear-history"}, {"stop", "process-stop"}, {"edit", "document-edit"},
         {"close", "edit-clear"},            {"up", "go-up"},               {"down", "go-down"},              {"more", "overflow-menu"},
         {"pause", "media-playback-pause"},  {"play", "media-playback-start"}, {"next", "media-skip-forward"}, {"list", "view-list-text"},
-        {"reset", "edit-undo"},             {"pin", "window-pin"}, {"warning", "dialog-warning"},         {"right", "go-next"},
+        {"reset", "edit-undo"},             {"pin", "window-pin"}, {"pinned", "window-unpin"}, {"remove", "window-close"}, {"warning", "dialog-warning"},         {"right", "go-next"},
         {"shellship-upload-symbolic", "edit-copy"}, {"shellship-download-symbolic", "edit-copy"},
     };
     const char *known = names.value(name);

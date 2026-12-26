@@ -1,31 +1,32 @@
-//! A window inside the window, or beside it: libadwaita's dialog or window with the parts that a sheet of shellship-ui has. How it is
+//! A window or a sheet: libadwaita's window or dialog with the parts that a frame of shellship-ui has. How it is
 //! drawn is said by `draw::Design`.
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ops::Range;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{glib, pango};
-use shellship_ui::draw::{self, Btn, BtnKind, Fold, Line, LineLook, Mark, Native, RowKind};
+use shellship_ui::draw::{self, Btn, BtnKind, Design, Fold, FrameKind, Line, LineLook, Mark, Native, RowAt, Rows};
 use shellship_ui::{look, user};
 
 use crate::form::Form;
 use crate::list::{Hits, Keeper, List};
 use crate::menu::{self, Menus};
-use crate::rows::{Ctx, some};
+use crate::rows::{Ctx, Row, some};
 use crate::{icons, layout, theme};
 
 /// All that are open, the last one on top.
-pub struct Sheets {
+pub struct Frames {
     win: adw::ApplicationWindow,
     menus: Rc<Menus>,
     open: RefCell<Vec<Rc<Shown>>>,
 }
 
-impl Sheets {
-    pub fn new(win: &adw::ApplicationWindow, menus: &Rc<Menus>) -> Rc<Sheets> {
-        Rc::new(Sheets { win: win.clone(), menus: menus.clone(), open: RefCell::default() })
+impl Frames {
+    pub fn new(win: &adw::ApplicationWindow, menus: &Rc<Menus>) -> Rc<Frames> {
+        Rc::new(Frames { win: win.clone(), menus: menus.clone(), open: RefCell::default() })
     }
 
     /// The window of its own that has the keyboard, or what is in front in the active window.
@@ -33,21 +34,22 @@ impl Sheets {
         let open = self.open.borrow();
         let on = open.iter().find(|o| o.dialog.is_active());
         let over = on.map_or("", |o| &o.id);
-        open.iter().rev().find(|o| o.over == over && !matches!(o.dialog, Frame::Window(_))).or(on).cloned()
+        open.iter().rev().find(|o| o.over == over && !matches!(o.dialog, Shell::Window(_))).or(on).cloned()
     }
 
-    pub fn show(&self, all: &[Rc<draw::Sheet>]) {
+    pub fn show(&self, all: &[Rc<draw::Frame>]) {
         let gone: Vec<_> = self.open.borrow_mut().extract_if(.., |o| !all.iter().any(|s| s.id == o.id)).collect();
         for o in gone {
             o.gone.set(true);
             o.dialog.close();
         }
         for s in all {
+            let s = &Content::of(s);
             let there = self.open.borrow().iter().find(|o| o.id == s.id).cloned();
             match there {
                 Some(o) => {
                     o.show(s);
-                    if s.beside {
+                    if s.kind == FrameKind::Window {
                         o.fit(s);
                     }
                 }
@@ -81,85 +83,172 @@ impl Sheets {
     }
 }
 
-/// What it is drawn in: inside the main window, or beside it.
-enum Frame {
-    Dialog(adw::Dialog),
-    Window(adw::Window),
-    Popover(gtk::Popover),
+/// All of a frame. A field that nothing here reads is one that the compiler tells of.
+struct Content<'a> {
+    design: &'a Design,
+    kind: FrameKind,
+    over: &'a str,
+    id: &'a str,
+    title: &'a str,
+    width: f32,
+    height: f32,
+    info: &'a str,
+    side: Option<&'a [draw::Side]>,
+    side_width: f32,
+    side_tree: bool,
+    tabs: bool,
+    side_find: Option<&'a draw::Find>,
+    side_buttons: &'a [Btn],
+    heading: &'a str,
+    rows: &'a [draw::Row],
+    below: &'a [draw::Row],
+    halves: bool,
+    find: Option<&'a draw::Find>,
+    columns: &'a [draw::Column],
+    lines: &'a Rc<Rows<Line>>,
+    line_height: f32,
+    zebra: bool,
+    table: bool,
+    log: bool,
+    heads: bool,
+    empty: &'a str,
+    resets: bool,
+    text: Option<&'a str>,
+    mono: bool,
+    icon: &'a str,
+    picture: Option<&'a PathBuf>,
+    status: &'a str,
+    bad: bool,
+    busy: bool,
+    bar: &'a [Btn],
+    left: &'a [Btn],
+    right: &'a [Btn],
+    scroll_tick: i32,
+    scroll_line: i32,
+    focus_tick: i32,
+    focus: &'a str,
 }
 
-impl Frame {
-    fn new(s: &draw::Sheet, child: &adw::ToastOverlay, menus: &Menus) -> Frame {
-        if s.design.native == Native::Popover
-            && let Some(b) = menus.asked()
-        {
-            let p = gtk::Popover::builder().child(child).css_classes(["shellship-signs"]).build();
-            b.set_popover(Some(&p));
-            return Frame::Popover(p);
+impl<'a> Content<'a> {
+    fn of(s: &'a draw::Frame) -> Content<'a> {
+        let draw::Frame { design, kind, over, id, title, width, height, info, side, side_width, side_tree, tabs, side_find, side_buttons, heading, rows, below, halves, find, columns, lines, line_height, zebra, table, log, heads, empty, resets, text, mono, icon, picture, status, bad, busy, bar, left, right, scroll_tick, scroll_line, focus_tick, focus, form: _, made: _ } = s;
+        Content {
+            design,
+            kind: *kind,
+            over,
+            id,
+            title,
+            width: *width,
+            height: *height,
+            info,
+            side: side.as_deref(),
+            side_width: *side_width,
+            side_tree: *side_tree,
+            tabs: *tabs,
+            side_find: side_find.as_ref(),
+            side_buttons,
+            heading,
+            rows,
+            below,
+            halves: *halves,
+            find: find.as_ref(),
+            columns,
+            lines,
+            line_height: *line_height,
+            zebra: *zebra,
+            table: *table,
+            log: *log,
+            heads: *heads,
+            empty,
+            resets: *resets,
+            text: text.as_deref(),
+            mono: *mono,
+            icon,
+            picture: picture.as_ref(),
+            status,
+            bad: *bad,
+            busy: *busy,
+            bar,
+            left,
+            right,
+            scroll_tick: *scroll_tick,
+            scroll_line: *scroll_line,
+            focus_tick: *focus_tick,
+            focus,
         }
-        if s.beside {
-            let w = adw::Window::builder().title(&s.title).content(child).default_width(s.width as i32).default_height(s.height as i32).build();
-            let id = s.id.clone();
-            w.connect_is_active_notify(move |w| if w.is_active() { user::front(&id) });
-            crate::window::hear_keys(&w);
-            return Frame::Window(w);
+    }
+}
+
+/// What it is drawn in: inside the main window, or beside it.
+enum Shell {
+    Sheet(adw::Dialog),
+    Window(adw::Window),
+}
+
+impl Shell {
+    fn new(s: &Content, child: &adw::ToastOverlay) -> Shell {
+        if s.kind == FrameKind::Window {
+            let w = adw::Window::builder().title(s.title).content(child).default_width(s.width as i32).default_height(s.height as i32).build();
+            return Shell::beside(w, s.id);
         }
         let asks = s.design.native == Native::Message;
-        Frame::Dialog(adw::Dialog::builder().title(&s.title).child(child).content_width(if asks { -1 } else { s.width as i32 }).content_height(if s.height > 0.0 { s.height as i32 } else { -1 }).follows_content_size(asks).can_close(false).build())
+        Shell::Sheet(adw::Dialog::builder().title(s.title).child(child).content_width(if asks { -1 } else { s.width as i32 }).content_height(if s.height > 0.0 { s.height as i32 } else { -1 }).follows_content_size(asks).can_close(false).presentation_mode(adw::DialogPresentationMode::Floating).build())
+    }
+
+    /// A window of its own tells when it is in front, and its keys.
+    fn beside(w: adw::Window, id: &str) -> Shell {
+        let id = id.to_string();
+        w.connect_is_active_notify(move |w| if w.is_active() { user::front(&id) });
+        crate::window::hear_keys(&w);
+        Shell::Window(w)
     }
 
     /// `over`: something of the window of its own that it belongs to.
     fn present(&self, main: &adw::ApplicationWindow, over: Option<&gtk::Widget>) {
         match self {
-            Frame::Dialog(d) => d.present(Some(over.unwrap_or(main.upcast_ref()))),
-            Frame::Window(w) => {
-                w.set_transient_for(Some(main));
-                w.present();
-            }
-            Frame::Popover(p) => p.popup(),
+            Shell::Sheet(d) => d.present(Some(over.unwrap_or(main.upcast_ref()))),
+            // It belongs to no other window: GTK would leave out the buttons that make it large or small.
+            Shell::Window(w) => w.present(),
         }
     }
 
     fn is_active(&self) -> bool {
-        matches!(self, Frame::Window(w) if w.is_active())
+        matches!(self, Shell::Window(w) if w.is_active())
     }
 
     fn close(&self) {
         match self {
-            Frame::Dialog(d) => d.force_close(),
-            Frame::Window(w) => w.destroy(),
-            Frame::Popover(p) => p.popdown(),
+            Shell::Sheet(d) => d.force_close(),
+            Shell::Window(w) => w.destroy(),
         }
     }
 
     fn title(&self) -> glib::GString {
         match self {
-            Frame::Dialog(d) => d.title(),
-            Frame::Window(w) => w.title().unwrap_or_default(),
-            Frame::Popover(_) => glib::GString::default(),
+            Shell::Sheet(d) => d.title(),
+            Shell::Window(w) => w.title().unwrap_or_default(),
         }
     }
 
     fn set_title(&self, title: &str) {
         match self {
-            Frame::Dialog(d) => d.set_title(title),
-            Frame::Window(w) => w.set_title(Some(title)),
-            Frame::Popover(_) => {}
+            Shell::Sheet(d) => d.set_title(title),
+            Shell::Window(w) => w.set_title(Some(title)),
         }
     }
 
     /// The field where the keyboard is, or will be when it is on the screen.
     fn focus(&self, field: Option<&gtk::Widget>) {
         match (self, field) {
-            (Frame::Dialog(d), Some(f)) if !d.is_mapped() => d.set_focus(Some(f)),
-            (Frame::Window(w), None) => w.present(),
+            (Shell::Sheet(d), Some(f)) if !d.is_mapped() => d.set_focus(Some(f)),
+            (Shell::Window(w), None) => w.present(),
             _ => {}
         }
     }
 }
 
 /// It has one long text.
-fn is_text(s: &draw::Sheet) -> bool {
+fn is_text(s: &Content) -> bool {
     s.log || s.text.is_some()
 }
 
@@ -167,7 +256,7 @@ struct Shown {
     id: String,
     /// The window of its own that it is inside.
     over: String,
-    dialog: Frame,
+    dialog: Shell,
     /// Closed by shellship-ui, not by the user.
     gone: Cell<bool>,
     /// The height that its content has asked for.
@@ -177,12 +266,14 @@ struct Shown {
     parts: Option<Parts>,
 }
 
-/// Those of a sheet, from the top down. What a sheet does not have is not made.
+/// Those of a frame, from the top down. What a frame does not have is not made.
 struct Parts {
     title: adw::WindowTitle,
     text: OnceCell<Text>,
     find: gtk::SearchEntry,
     form: Form,
+    /// Under the lines of a table.
+    last: Form,
     /// The choice in the title bar.
     head: Form,
     /// The choice at the bottom, with its name beside it.
@@ -217,49 +308,36 @@ fn show_if(l: &gtk::Label, text: &str) {
 }
 
 impl Shown {
-    fn new(s: &draw::Sheet, menus: &Rc<Menus>) -> Rc<Shown> {
-        let ctx = Ctx::new(&s.id, &s.title, matches!(s.design.native, Native::Message | Native::Popover), s.resets, s.design.short_fields, menus);
+    fn new(s: &Content, menus: &Rc<Menus>) -> Rc<Shown> {
+        let ctx = Ctx::new(s.id, s.title, s.design.native == Native::Message, s.resets, s.design.short_fields, menus);
         let toasts = adw::ToastOverlay::new();
         let (dialog, parts) = if s.design.native == Native::About {
-            (Frame::Dialog(about().upcast()), None)
+            (Shell::beside(about().upcast(), s.id), None)
         } else {
-            let dialog = Frame::new(s, &toasts, menus);
+            let dialog = Shell::new(s, &toasts);
             let parts = Parts::new(s, &ctx, &dialog);
             toasts.set_child(Some(&parts.arranged(s, &dialog)));
             (dialog, Some(parts))
         };
-        let me = Rc::new(Shown { id: s.id.clone(), over: s.over.clone(), dialog, gone: Cell::default(), fitted: Cell::default(), toasts, ctx, parts });
+        let me = Rc::new(Shown { id: s.id.into(), over: s.over.into(), dialog, gone: Cell::default(), fitted: Cell::default(), toasts, ctx, parts });
         let c = me.ctx.clone();
         let close = move || {
             c.flush();
             user::close();
         };
         match &me.dialog {
-            Frame::Dialog(d) => {
+            Shell::Sheet(d) => {
                 d.connect_close_attempt(move |_| close());
                 let ended = me.ended();
                 d.connect_closed(move |_| ended());
             }
-            Frame::Window(w) => {
+            Shell::Window(w) => {
                 w.connect_close_request(move |_| {
                     close();
                     glib::Propagation::Stop
                 });
                 let ended = me.ended();
                 w.connect_unrealize(move |_| ended());
-            }
-            Frame::Popover(p) => {
-                let ended = me.ended();
-                p.connect_closed(move |p| {
-                    ended();
-                    // The next one is another.
-                    let b = p.parent().and_downcast::<gtk::MenuButton>();
-                    glib::idle_add_local_once(move || {
-                        let Some(b) = b else { return };
-                        b.set_popover(gtk::Popover::NONE);
-                        b.grab_focus();
-                    });
-                });
             }
         }
         me
@@ -270,7 +348,7 @@ impl Shown {
         let me = Rc::downgrade(self);
         move || {
             let Some(me) = me.upgrade().filter(|me| !me.gone.replace(true)) else { return };
-            if matches!(me.dialog, Frame::Window(_)) {
+            if matches!(me.dialog, Shell::Window(_)) {
                 user::front(&me.id);
             }
             user::close();
@@ -278,10 +356,11 @@ impl Shown {
     }
 
     /// What scrolls begins as high as what is in it: a scrolled window asks for less where a text can wrap.
-    fn fit(&self, s: &draw::Sheet) {
+    fn fit(&self, s: &Content) {
         // A window goes on to grow with it, e.g. when the facts about a file have come.
-        if let Frame::Window(w) = &self.dialog
+        if let Shell::Window(w) = &self.dialog
             && s.height == 0.0
+            && self.parts.is_some()
         {
             let screen = w.surface().and_then(|s| s.display().monitor_at_surface(&s)).map_or(800, |m| m.geometry().height());
             let need = self.toasts.measure(gtk::Orientation::Vertical, s.width as i32).1.min(look::highest(screen));
@@ -291,14 +370,14 @@ impl Shown {
         }
     }
 
-    fn show(&self, s: &Rc<draw::Sheet>) {
+    fn show(&self, s: &Content) {
         if let Some(p) = &self.parts {
             if self.dialog.title() != s.title {
-                self.dialog.set_title(&s.title);
+                self.dialog.set_title(s.title);
             }
             p.show(s);
             if s.focus_tick != p.focus.replace(s.focus_tick) {
-                let field = match (s.focus.as_str(), &p.side) {
+                let field = match (s.focus, &p.side) {
                     ("find", _) => Some(p.find.clone().upcast()).filter(gtk::Widget::grab_focus),
                     ("side", Some(side)) => Some(side.find.clone().upcast()).filter(gtk::Widget::grab_focus),
                     (row, _) => p.form.focus(row),
@@ -310,9 +389,10 @@ impl Shown {
     }
 }
 
-/// libadwaita's own.
-fn about() -> adw::AboutDialog {
-    adw::AboutDialog::builder()
+/// libadwaita's own. Its newer one is only for the inside of a window.
+#[allow(deprecated)]
+fn about() -> adw::AboutWindow {
+    adw::AboutWindow::builder()
         .application_name(look::about::NAME)
         .application_icon(gtk::gio::Application::default().and_then(|a| a.application_id()).unwrap_or_default())
         .version(look::about::VERSION)
@@ -334,33 +414,34 @@ fn search(tell: impl Fn(&str) + 'static) -> gtk::SearchEntry {
 
 fn show_search(w: &gtk::SearchEntry, f: Option<&draw::Find>) {
     w.set_visible(f.is_some());
-    if let Some(f) = f {
-        w.set_placeholder_text(Some(&f.hint));
+    if let Some(draw::Find { hint, text, made: _ }) = f {
+        w.set_placeholder_text(Some(hint));
         // The text comes back after a moment: what was typed in it stays.
-        if f.text.is_empty() && !w.has_focus() && !w.text().is_empty() {
+        if text.is_empty() && !w.has_focus() && !w.text().is_empty() {
             w.set_text("");
         }
     }
 }
 
 impl Parts {
-    fn new(s: &draw::Sheet, ctx: &Rc<Ctx>, dialog: &Frame) -> Parts {
+    fn new(s: &Content, ctx: &Rc<Ctx>, dialog: &Shell) -> Parts {
         let form = Form::new(ctx, s.halves);
         let rows = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).build();
         let middle = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(layout::units(2)).vexpand(true).build();
         let wait = adw::Spinner::builder().height_request(layout::lines(2)).vexpand(true).visible(false).build();
         middle.append(&wait);
-        let plain = || Form::new(&Ctx::new(&s.id, &s.title, true, false, false, &ctx.menus), false);
+        let plain = || Form::new(&Ctx::new(s.id, s.title, true, false, false, &ctx.menus), false);
         let foot = (layout::line(2), gtk::Label::new(None), plain());
         foot.0.append(&foot.1);
         foot.0.append(&foot.2.widget);
         foot.0.set_visible(false);
         let narrow = s.design.narrow_buttons;
         Parts {
-            title: adw::WindowTitle::new(&s.title, ""),
+            title: adw::WindowTitle::new(s.title, ""),
             text: OnceCell::new(),
             find: search(user::find),
             form,
+            last: Form::new(ctx, false),
             head: plain(),
             foot,
             above: gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(pango::WrapMode::WordChar).css_classes(["dim-label"]).visible(false).build(),
@@ -368,7 +449,7 @@ impl Parts {
             middle,
             wait,
             table: OnceCell::new(),
-            status: gtk::Label::builder().xalign(0.0).wrap(true).hexpand(true).selectable(s.beside).visible(false).build(),
+            status: gtk::Label::builder().xalign(0.0).wrap(true).hexpand(true).selectable(s.kind == FrameKind::Window).visible(false).build(),
             spinner: adw::Spinner::builder().width_request(layout::lines(1)).height_request(layout::lines(1)).visible(false).build(),
             start: Buttons::new(ctx, narrow),
             first: Buttons::new(ctx, narrow),
@@ -379,43 +460,18 @@ impl Parts {
     }
 
     /// Each in its place.
-    fn arranged(&self, s: &draw::Sheet, dialog: &Frame) -> gtk::Widget {
+    fn arranged(&self, s: &Content, dialog: &Shell) -> gtk::Widget {
         match s.design.native {
             Native::Message => self.question(s),
-            Native::None | Native::About if !s.design.title_bar => {
-                let all = layout::column(1);
-                for side in [gtk::Widget::set_margin_top, gtk::Widget::set_margin_bottom, gtk::Widget::set_margin_start, gtk::Widget::set_margin_end] {
-                    side(all.upcast_ref(), layout::units(2));
-                }
-                all.append(&self.find);
-                all.append(&self.middle);
-                all.upcast()
-            }
-            Native::Popover => {
-                let all = layout::column(1);
-                all.append(&self.find);
-                self.status.set_xalign(0.5);
-                self.status.set_valign(gtk::Align::Start);
-                self.status.add_css_class("dim-label");
-                let found = layout::column(0);
-                found.append(&self.form.widget);
-                found.append(&self.status);
-                self.rows.set_child(Some(&found));
-                self.rows.set_max_content_height(layout::lines(20));
-                all.append(&self.rows);
-                self.below.widget.set_homogeneous(true);
-                all.append(&self.below.widget);
-                all.upcast()
-            }
             Native::None | Native::About => self.window(s, dialog),
         }
     }
 
     /// A few words in the middle, and the answers below them.
-    fn question(&self, s: &draw::Sheet) -> gtk::Widget {
+    fn question(&self, s: &Content) -> gtk::Widget {
         let all = layout::column(0);
         all.add_css_class("shellship-question");
-        all.append(&gtk::Label::builder().label(&s.title).wrap(true).max_width_chars(40).natural_wrap_mode(gtk::NaturalWrapMode::None).justify(gtk::Justification::Center).css_classes(["title-2"]).build());
+        all.append(&gtk::Label::builder().label(s.title).wrap(true).max_width_chars(40).natural_wrap_mode(gtk::NaturalWrapMode::None).justify(gtk::Justification::Center).css_classes(["title-2"]).build());
         self.middle.set_margin_top(layout::units(4));
         self.middle.set_visible(false);
         all.append(&self.middle);
@@ -433,12 +489,14 @@ impl Parts {
         all.upcast()
     }
 
-    fn window(&self, s: &draw::Sheet, dialog: &Frame) -> gtk::Widget {
-        let bar = adw::HeaderBar::builder().title_widget(&self.title).build();
+    fn window(&self, s: &Content, dialog: &Shell) -> gtk::Widget {
+        // The buttons of a sheet close it.
+        let window = s.kind == FrameKind::Window;
+        let bar = adw::HeaderBar::builder().title_widget(&self.title).show_start_title_buttons(window).show_end_title_buttons(window).build();
         bar.pack_start(&self.start.widget);
         bar.pack_start(&self.head.widget);
         if !s.info.is_empty() {
-            bar.pack_end(&layout::hint(&s.info));
+            bar.pack_end(&layout::hint(s.info));
         }
         // As high as what is in it: a scrolled window would cut it off beside a text that can wrap.
         let whole = s.height == 0.0 && !s.table && !s.design.read;
@@ -486,6 +544,7 @@ impl Parts {
         };
         body.append(if below { self.middle.upcast_ref() } else { form });
         body.append(if below { form } else { self.middle.upcast_ref() });
+        body.append(&self.last.widget);
         self.middle.set_visible(false);
         view.set_content(Some(&body));
         // The space beside the last buttons is there without a text as well.
@@ -521,25 +580,28 @@ impl Parts {
         }
     }
 
-    fn show(&self, s: &Rc<draw::Sheet>) {
-        self.title.set_title(if self.side.is_some() && !s.heading.is_empty() { &s.heading } else { &s.title });
-        let (head, rows): (Vec<_>, Vec<_>) = s.rows.iter().cloned().partition(|r| s.table && r.kind == RowKind::Choice && r.title.is_empty());
+    fn show(&self, s: &Content) {
+        self.title.set_title(if self.side.is_some() && !s.heading.is_empty() { s.heading } else { s.title });
+        let at = |to: RowAt| s.rows.iter().map(Row::of).filter(|r| r.at == to).collect::<Vec<_>>();
+        let (head, mut foot, rows) = (at(RowAt::Title), at(RowAt::Foot), at(RowAt::Body));
         self.head.show(&head);
-        let (mut foot, rows): (Vec<_>, Vec<_>) = rows.into_iter().partition(|r| is_text(s) && r.kind == RowKind::Choice);
         if let Some(r) = foot.first_mut() {
-            self.foot.1.set_label(&std::mem::take(&mut r.title));
+            // Its name is beside it already.
+            static NO_NAME: String = String::new();
+            self.foot.1.set_label(std::mem::replace(&mut r.title, &NO_NAME).as_str());
         }
         self.foot.2.show(&foot);
         self.foot.0.set_visible(!foot.is_empty());
         self.form.show(&rows);
-        self.rows.set_visible(!rows.is_empty() || s.design.native == Native::Popover);
-        show_if(&self.above, if self.side.is_none() && s.icon.is_empty() { &s.heading } else { "" });
-        show_search(&self.find, s.find.as_ref());
+        self.rows.set_visible(!rows.is_empty());
+        show_if(&self.above, if self.side.is_none() && s.icon.is_empty() { s.heading } else { "" });
+        show_search(&self.find, s.find);
         if let Some(side) = &self.side {
             side.show(s);
         }
         self.text(s);
         if s.table {
+            self.last.show(&s.below.iter().map(Row::of).collect::<Vec<_>>());
             self.table.get_or_init(|| {
                 let t = Table::new(s);
                 // The field above sums is for one of them.
@@ -551,8 +613,11 @@ impl Parts {
         }
         // What is shown says itself what it is, below its name.
         let sub = s.design.named && s.rows.is_empty() && !s.table && !s.bad;
-        self.title.set_subtitle(if sub { &s.status } else { "" });
-        show_if(&self.status, if sub { "" } else { &s.status });
+        self.title.set_subtitle(if sub { s.status } else { "" });
+        show_if(&self.status, if sub { "" } else { s.status });
+        if s.design.status_room {
+            self.status.set_visible(true);
+        }
         layout::class(&self.status, "error", s.bad);
         // While there is nothing else, it is in the middle.
         let alone = s.busy && s.design.read && s.rows.is_empty() && !s.table && self.text.get().is_none();
@@ -564,9 +629,9 @@ impl Parts {
         self.buttons(s);
     }
 
-    fn text(&self, s: &draw::Sheet) {
+    fn text(&self, s: &Content) {
         // The empty text of a table is in its status.
-        if s.text.as_ref().is_none_or(String::is_empty) && !s.log && (s.table || s.empty.is_empty()) && s.picture.is_none() && self.text.get().is_none() {
+        if s.text.is_none_or(str::is_empty) && !s.log && (s.table || s.empty.is_empty()) && s.picture.is_none() && self.text.get().is_none() {
             return;
         }
         let made = self.text.get_or_init(|| {
@@ -575,7 +640,7 @@ impl Parts {
             } else if s.design.native == Native::Message {
                 Text::Words(gtk::Label::builder().wrap(true).wrap_mode(pango::WrapMode::WordChar).justify(gtk::Justification::Center).build())
             } else if !s.icon.is_empty() {
-                Text::Status(adw::StatusPage::builder().icon_name(icons::sign(&s.icon).icon_name().unwrap_or_default()).vexpand(true).build())
+                Text::Status(adw::StatusPage::builder().icon_name(icons::sign(s.icon).icon_name().unwrap_or_default()).vexpand(true).build())
             } else {
                 Text::Page(Page::new(s))
             };
@@ -588,7 +653,7 @@ impl Parts {
             self.middle.set_visible(true);
             made
         });
-        let text = s.text.as_deref().unwrap_or_default();
+        let text = s.text.unwrap_or_default();
         match made {
             Text::Words(w) => w.set_label(text),
             Text::Page(p) if s.log => {
@@ -602,27 +667,27 @@ impl Parts {
                     }
                     all.push_str(&l.detail);
                 }
-                p.show(&all, &s.empty, &wrong);
+                p.show(&all, s.empty, &wrong);
             }
-            Text::Page(p) => p.show(text, &s.empty, &[]),
+            Text::Page(p) => p.show(text, s.empty, &[]),
             Text::Status(w) => {
-                w.set_title(&glib::markup_escape_text(&s.heading));
+                w.set_title(&glib::markup_escape_text(s.heading));
                 w.set_description(Some(&glib::markup_escape_text(text)));
             }
             Text::Picture(w) => {
-                if w.file().and_then(|f| f.path()) != s.picture {
-                    w.set_filename(s.picture.as_ref());
+                if w.file().and_then(|f| f.path()).as_ref() != s.picture {
+                    w.set_filename(s.picture);
                 }
             }
         }
     }
 
-    fn buttons(&self, s: &draw::Sheet) {
-        self.start.show(&s.bar);
+    fn buttons(&self, s: &Content) {
+        self.start.show(s.bar);
         self.first.show(&s.left.iter().map(worded).collect::<Vec<_>>());
         self.below.show(&s.right.iter().map(worded).collect::<Vec<_>>());
         if s.design.native == Native::Message {
-            self.answers(&s.title);
+            self.answers(s.title);
         }
     }
 
@@ -661,7 +726,7 @@ struct Page {
 }
 
 impl Page {
-    fn new(s: &draw::Sheet) -> Page {
+    fn new(s: &Content) -> Page {
         let read = s.design.read;
         let edge = layout::units(1 + i32::from(read));
         let view = gtk::TextView::builder().editable(false).cursor_visible(read && !s.log).monospace(s.mono || s.log).left_margin(edge).right_margin(edge).top_margin(edge).build();
@@ -769,18 +834,14 @@ impl Buttons {
                     ctx.flush();
                     user::button(id, at);
                 };
-                if b.opens {
+                if b.opens && !b.label.is_empty() {
                     let w = self.ctx.menus.worded(b, press);
                     self.widget.append(&w);
                     return w.upcast();
                 }
                 let w = crate::bottom::button(b, press);
                 w.set_css_classes(if b.label.is_empty() { &["image-button"] } else if self.narrow && b.kind == BtnKind::Primary { &[] } else { &["text-button"] });
-                match b.kind {
-                    BtnKind::Plain => {}
-                    BtnKind::Primary => w.add_css_class("suggested-action"),
-                    BtnKind::Danger => w.add_css_class("destructive-action"),
-                }
+                layout::kind(b.kind).iter().for_each(|k| w.add_css_class(k));
                 self.widget.append(&w);
                 w.upcast()
             });
@@ -814,10 +875,10 @@ struct Side {
 }
 
 impl Side {
-    fn new(s: &draw::Sheet, dialog: &Frame) -> Side {
+    fn new(s: &Content, dialog: &Shell) -> Side {
         let busy: Rc<Cell<bool>> = Rc::default();
-        let all = s.side.as_deref().unwrap_or_default();
-        let pages = (all.len() < 4 && s.side_find.is_none()).then(|| {
+        let all = s.side.unwrap_or_default();
+        let pages = s.tabs.then(|| {
             let stack = adw::ViewStack::new();
             for (n, p) in all.iter().enumerate() {
                 let icon = icons::sign(&p.icon).icon_name().unwrap_or_default();
@@ -833,8 +894,8 @@ impl Side {
         });
         let list = gtk::ListBox::builder().css_classes(["navigation-sidebar"]).activate_on_single_click(false).build();
         layout::class(&list, "shellship-tree", s.side_tree);
-        let split = adw::NavigationSplitView::builder().sidebar_width_unit(adw::LengthUnit::Px).min_sidebar_width(f64::from(layout::chars(26))).max_sidebar_width(f64::from(s.side_width.max(layout::chars(32) as f32))).build();
-        if let (None, Frame::Dialog(dialog)) = (&pages, dialog) {
+        let split = adw::NavigationSplitView::builder().sidebar_width_unit(adw::LengthUnit::Px).min_sidebar_width(f64::from(s.side_width.min(layout::chars(26) as f32))).max_sidebar_width(f64::from(s.side_width)).build();
+        if let (None, Shell::Sheet(dialog)) = (&pages, dialog) {
             dialog.set_size_request(layout::chars(40), layout::lines(15));
             // The rows of a connection need a little more than those of the settings.
             let width = if s.side_tree { "max-width: 640sp" } else { "max-width: 620sp" };
@@ -871,12 +932,11 @@ impl Side {
         Side { pages, find: search(user::side_find), list, split, shown: RefCell::default(), busy }
     }
 
-    fn beside(&self, view: &adw::ToolbarView, s: &draw::Sheet, dialog: &Frame) -> gtk::Widget {
+    fn beside(&self, view: &adw::ToolbarView, s: &Content, dialog: &Shell) -> gtk::Widget {
         let bar = adw::HeaderBar::builder().show_end_title_buttons(false).build();
         for (n, b) in s.side_buttons.iter().enumerate() {
-            let w = gtk::Button::builder().icon_name(icons::sign(&b.icon).icon_name().unwrap_or_default()).tooltip_text(&b.tip).build();
-            let id = b.id.clone();
-            w.connect_clicked(move |w| user::button(&id, layout::below(w)));
+            let w = crate::bottom::button(b, user::button);
+            w.set_css_classes(&["image-button"]);
             if n == 0 { bar.pack_start(&w) } else { bar.pack_end(&w) }
         }
         self.find.set_margin_start(layout::units(2));
@@ -888,13 +948,13 @@ impl Side {
         list.add_top_bar(&bar);
         list.add_top_bar(&self.find);
         self.split.set_sidebar(Some(&adw::NavigationPage::new(&list, &dialog.title())));
-        self.split.set_content(Some(&adw::NavigationPage::new(view, &s.heading)));
+        self.split.set_content(Some(&adw::NavigationPage::new(view, s.heading)));
         self.split.clone().upcast()
     }
 
-    fn show(&self, s: &draw::Sheet) {
-        let Some(all) = &s.side else { return };
-        show_search(&self.find, s.side_find.as_ref());
+    fn show(&self, s: &Content) {
+        let Some(all) = s.side else { return };
+        show_search(&self.find, s.side_find);
         self.busy.set(true);
         if let Some(pages) = &self.pages {
             if let Some(n) = all.iter().position(|p| p.on) {
@@ -902,7 +962,7 @@ impl Side {
             }
         } else {
             if let Some(p) = self.split.content() {
-                p.set_title(&s.heading);
+                p.set_title(s.heading);
             }
             // Nothing is there: this says so.
             let none = matches!(&all[..], [one] if one.header && one.fold == Fold::None);
@@ -934,45 +994,46 @@ impl Side {
 }
 
 fn side_row(p: &draw::Side, tree: bool) -> gtk::ListBoxRow {
+    // What is chosen is the selected row of the list.
+    let draw::Side { title: name, detail, icon, header, colour, on: _, sign: _, tip, depth, fold, pinned, link, made: _ } = p;
     let b = layout::line(if tree { 1 } else { 2 });
-    let title = gtk::Label::builder().label(&p.title).xalign(0.0).hexpand(tree).ellipsize(pango::EllipsizeMode::End).build();
+    let title = gtk::Label::builder().label(name).xalign(0.0).hexpand(tree).ellipsize(pango::EllipsizeMode::End).build();
     if tree {
-        b.set_margin_start(layout::chars(2) * p.depth);
-        layout::class(&b, "group", p.header || p.fold != Fold::None);
-        match p.fold {
-            Fold::None => b.append(&icons::image(&p.icon, p.colour, 16)),
+        b.set_margin_start(layout::chars(2) * *depth);
+        layout::class(&b, "group", *header || *fold != Fold::None);
+        match fold {
+            Fold::None => b.append(&icons::image(icon, *colour, 16)),
             Fold::Closed => b.append(&gtk::Image::from_icon_name("pan-end-symbolic")),
             Fold::Open => b.append(&gtk::Image::from_icon_name("pan-down-symbolic")),
         }
     } else {
         b.set_margin_top(layout::units(1));
         b.set_margin_bottom(layout::units(1));
-        if let Some(c) = p.colour {
+        if let Some(c) = *colour {
             b.append(&menu::dot(c));
         }
-        if !p.icon.is_empty() {
-            b.append(&icons::sign(&p.icon));
+        if !icon.is_empty() {
+            b.append(&icons::sign(icon));
         }
     }
-    if p.detail.is_empty() {
+    if detail.is_empty() {
         b.append(&title);
     } else {
         let text = gtk::Box::builder().orientation(gtk::Orientation::Vertical).hexpand(true).valign(gtk::Align::Center).build();
         text.append(&title);
-        text.append(&gtk::Label::builder().label(&p.detail).xalign(0.0).ellipsize(pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
+        text.append(&gtk::Label::builder().label(detail).xalign(0.0).ellipsize(pango::EllipsizeMode::End).css_classes(["caption", "dim-label"]).build());
         b.append(&text);
     }
-    if tree && p.fold == Fold::None && !p.header {
-        let state = if !p.sign.is_empty() { "online" } else if p.connecting { "connecting" } else { "offline" };
+    if let Some(state) = layout::state(*link).filter(|_| tree) {
         b.append(&gtk::Box::builder().css_classes(["status-dot", state]).valign(gtk::Align::Center).build());
         // Always there, so that the signs before it stay in line.
         let pin = icons::small("pin", 13);
         pin.add_css_class("pin");
-        pin.set_opacity(if p.pinned { 1.0 } else { 0.0 });
+        pin.set_opacity(if *pinned { 1.0 } else { 0.0 });
         b.append(&pin);
     }
-    let row = gtk::ListBoxRow::builder().child(&b).selectable(!p.header && p.fold == Fold::None).activatable(!p.header).build();
-    row.set_tooltip_text(some(&p.tip));
+    let row = gtk::ListBoxRow::builder().child(&b).selectable(!header && *fold == Fold::None).activatable(!header).build();
+    row.set_tooltip_text(some(tip));
     row
 }
 
@@ -987,15 +1048,16 @@ struct Table {
 
 impl Table {
     /// The table looks like the list of a pane.
-    fn new(s: &draw::Sheet) -> Table {
+    fn new(s: &Content) -> Table {
         let list = List::new(|l: &Line| l.selected);
         let view = gtk::ColumnView::builder().reorderable(false).build();
+        layout::class(&view, "striped", s.zebra);
         let look = s.design.lines;
         layout::class(&view, "large", look != LineLook::Files);
         for (n, c) in s.columns.iter().enumerate() {
-            let (right, mono, v) = (c.right, c.mono, view.downgrade());
+            let (first, right, mono, cut, height, v) = (c.icon, c.right, c.mono, layout::cut(c.cut), s.line_height as i32, view.downgrade());
             let l = Rc::downgrade(&list);
-            let factory = list.factory(move || cell(n, look, right, &v, &l), move |w: &gtk::Box, line, _| show_cell(w, line, n, mono));
+            let factory = list.factory(move || cell(first, look, right, cut, height, &v, &l), move |w: &gtk::Box, line, _| show_cell(w, line, n, first, mono));
             view.append_column(&gtk::ColumnViewColumn::builder().title(&c.title).factory(&factory).fixed_width(c.width as i32).expand(true).resizable(true).build());
         }
         if !s.heads
@@ -1031,20 +1093,23 @@ impl Table {
         Table { widget, list, keyboard, scroll: Cell::default() }
     }
 
-    fn show(&self, s: &draw::Sheet) {
-        self.list.show(&s.lines);
+    fn show(&self, s: &Content) {
+        self.list.show(s.lines);
         self.keyboard.follow(s.scroll_line as u32, s.scroll_tick != self.scroll.replace(s.scroll_tick));
     }
 }
 
 /// A box to tick and a picture in the first column, and the text, in all of them with a line for details below it.
-fn cell(n: usize, look: LineLook, right: bool, view: &glib::WeakRef<gtk::ColumnView>, list: &std::rc::Weak<List<Line>>) -> gtk::Box {
+fn cell(first: bool, look: LineLook, right: bool, cut: pango::EllipsizeMode, height: i32, view: &glib::WeakRef<gtk::ColumnView>, list: &std::rc::Weak<List<Line>>) -> gtk::Box {
     let (all, sums) = (layout::line(if look == LineLook::Files { 1 } else { 2 }), look == LineLook::Sums);
     if sums {
         all.set_margin_top(layout::chars(1));
         all.set_margin_bottom(layout::chars(1));
     }
-    if n == 0 {
+    if look == LineLook::Files {
+        all.set_height_request(height);
+    }
+    if first {
         let check = gtk::CheckButton::builder().focusable(false).valign(gtk::Align::Center).build();
         let (v, l) = (view.clone(), list.clone());
         check.connect_toggled(move |c| {
@@ -1060,48 +1125,50 @@ fn cell(n: usize, look: LineLook, right: bool, view: &glib::WeakRef<gtk::ColumnV
         all.append(&gtk::Box::builder().valign(if sums { gtk::Align::Start } else { gtk::Align::Fill }).margin_top(if sums { layout::half() } else { 0 }).build());
     }
     let text = gtk::Box::builder().orientation(gtk::Orientation::Vertical).hexpand(look != LineLook::Found).spacing(if sums { layout::half() } else { 0 }).build();
-    let label = gtk::Label::builder().xalign(if right { 1.0 } else { 0.0 }).vexpand(true).ellipsize(pango::EllipsizeMode::Middle).build();
+    let label = gtk::Label::builder().xalign(if right { 1.0 } else { 0.0 }).vexpand(true).ellipsize(cut).build();
     text.append(&label);
-    if n == 0 {
+    if first {
         text.append(&gtk::Label::builder().xalign(0.0).ellipsize(pango::EllipsizeMode::Middle).css_classes(["caption", "dim-label"]).build());
     }
     all.append(&text);
     all
 }
 
-fn show_cell(all: &gtk::Box, l: &Line, n: usize, mono: bool) {
+fn show_cell(all: &gtk::Box, l: &Line, n: usize, first: bool, mono: bool) {
+    // The selection is that of the model, and the keyboard's line that of the view.
+    let Line { cells, detail, icon: picture, colour, mark, check, tip, selected: _, current: _, header, made: _ } = l;
     let text = all.last_child();
     let label = text.as_ref().and_then(|t| t.first_child()).and_downcast::<gtk::Label>();
-    if n == 0 {
+    if first {
         if let Some(c) = all.first_child().and_downcast::<gtk::CheckButton>() {
-            c.set_active(l.check == Some(true));
-            c.set_visible(l.check.is_some());
+            c.set_active(*check == Some(true));
+            c.set_visible(check.is_some());
         }
         if let Some(icon) = all.first_child().and_then(|c| c.next_sibling()).and_downcast::<gtk::Box>() {
             icon.first_child().iter().for_each(|w| icon.remove(w));
-            icon.set_visible(!l.icon.is_empty());
-            if !l.icon.is_empty() {
+            icon.set_visible(!picture.is_empty());
+            if !picture.is_empty() {
                 let sums = icon.valign() == gtk::Align::Start;
-                let picture = icons::image(&l.icon, l.colour, if sums { 16 } else { icons::SIZE });
-                layout::class(&picture, "dim-label", sums && l.colour.is_none());
-                icon.append(&picture);
+                let image = icons::image(picture, *colour, if sums { 16 } else { icons::SIZE });
+                layout::class(&image, "dim-label", sums && colour.is_none());
+                icon.append(&image);
             }
         }
         if let Some(d) = text.and_then(|t| t.last_child()).and_downcast::<gtk::Label>() {
-            show_if(&d, &l.detail);
+            show_if(&d, detail);
             layout::class(&d, "monospace", mono);
         }
     }
     if let Some(w) = label {
-        w.set_label(l.cells.get(n).map_or("", String::as_str));
-        w.set_tooltip_text(some(&l.tip));
-        layout::class(&w, "meta", l.mark == Mark::Dim || n > 0 && l.mark == Mark::Usual);
-        layout::class(&w, "error", l.mark == Mark::Problem);
-        layout::class(&w, "heading", l.header);
+        w.set_label(cells.get(n).map_or("", String::as_str));
+        w.set_tooltip_text(some(tip));
+        layout::class(&w, "meta", *mark == Mark::Dim || !first && *mark == Mark::Usual);
+        layout::class(&w, "error", *mark == Mark::Problem);
+        layout::class(&w, "heading", *header);
         // Below its name is what matters.
-        layout::class(&w, "monospace", mono && l.detail.is_empty());
+        layout::class(&w, "monospace", mono && detail.is_empty());
         theme::plain(&w);
-        if let Some(c) = l.colour.filter(|_| l.icon.is_empty()) {
+        if let Some(c) = colour.filter(|_| picture.is_empty()) {
             w.add_css_class(&theme::tint(c));
         }
     }

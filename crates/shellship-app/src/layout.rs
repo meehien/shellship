@@ -4,6 +4,7 @@ use std::cell::Cell;
 
 use adw::prelude::*;
 use gtk::pango;
+use shellship_ui::draw::{BtnKind, Cut, Link};
 
 thread_local! {
     /// Width of a character and height of a line of the present font.
@@ -111,4 +112,31 @@ pub fn bottom(left: &[&gtk::Widget], end: &[&gtk::Widget]) -> gtk::Box {
     }
     end.iter().for_each(|w| b.append(*w));
     b
+}
+
+/// The class of the dot that says how the connection to a server is.
+pub fn state(l: Link) -> Option<&'static str> {
+    match l {
+        Link::None => None,
+        Link::Off => Some("offline"),
+        Link::Connecting => Some("connecting"),
+        Link::On => Some("online"),
+    }
+}
+
+/// The class of a button that does the thing, or that loses something.
+pub fn kind(k: BtnKind) -> Option<&'static str> {
+    match k {
+        BtnKind::Plain => None,
+        BtnKind::Primary => Some("suggested-action"),
+        BtnKind::Danger => Some("destructive-action"),
+    }
+}
+
+/// Where a text without room is cut.
+pub fn cut(c: Cut) -> pango::EllipsizeMode {
+    match c {
+        Cut::Middle => pango::EllipsizeMode::Middle,
+        Cut::End => pango::EllipsizeMode::End,
+    }
 }

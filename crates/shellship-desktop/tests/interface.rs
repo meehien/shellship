@@ -10,6 +10,7 @@ use i_slint_compiler::parser::{SyntaxKind, SyntaxNode, parse_file};
 /// What the pointer can do on a place that has no role, and the other way to do it.
 const OTHER_WAY: &[(&str, &str)] = &[
     ("tab-add", "the button beside the tabs"),
+    ("tabs-twice", "the button beside the tabs"),
     ("path-edit", "the button at the end of the path"),
     ("toast", "the message goes by itself, and is read aloud"),
     ("touch", "the Tab key goes to the other pane"),
@@ -20,7 +21,7 @@ const OTHER_WAY: &[(&str, &str)] = &[
 const PARTS: [&str; 4] = ["Press", "RowTouch", "Grip", "Divider"];
 
 /// Where time itself is what counts. Everything else waits for an event.
-const TIMERS: &[(&str, &str)] = &[("TipOn", "the pointer has rested for a while"), ("TipBox", "a hover text has been there long enough"), ("SheetView", "the list goes on while a row is held at its edge")];
+const TIMERS: &[(&str, &str)] = &[("TipOn", "the pointer has rested for a while"), ("TipBox", "a hover text has been there long enough"), ("FrameView", "the list goes on while a row is held at its edge")];
 
 fn crates() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().into()

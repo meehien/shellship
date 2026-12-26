@@ -447,6 +447,8 @@ pub struct Settings {
     pub keys: BTreeMap<String, String>,
     /// Reopen the last tabs at start (else the home folder in both panes).
     pub restore_session: bool,
+    /// Where a new local tab begins; empty: the home folder.
+    pub local_folder: String,
     /// Ask before quitting while transfers run or wait.
     pub confirm_quit: bool,
     /// Which front end `shellship` starts: "auto" (Qt on KDE Plasma and LXQt, GTK
@@ -536,6 +538,7 @@ impl Default for Settings {
             taken_names: "ask".into(),
             keys: BTreeMap::new(),
             restore_session: true,
+            local_folder: String::new(),
             confirm_quit: true,
             front_end: "auto".into(),
             ssh_engine: "auto".into(),

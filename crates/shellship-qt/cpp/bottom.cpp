@@ -11,19 +11,12 @@
 
 #include "layout.h"
 #include "look.h"
-#include "sheet.h"
+#include "frame.h"
 #include "window.h"
 
 namespace {
 
 enum Column { What, Progress, Status, Actions };
-
-// Shows what is chosen; what there is to choose is a menu of shellship-ui.
-class Chooser : public QComboBox {
-public:
-    using QComboBox::QComboBox;
-    void showPopup() override { bridge::user_panel_button(objectName().toUtf8(), MainWindow::at(this, QPoint(0, height()))); }
-};
 
 QStringList idsOf(const bridge::List<bridge::Btn> &all) {
     QStringList l;
@@ -54,10 +47,15 @@ BottomPanel::BottomPanel(QWidget *parent) : QWidget(parent) {
     f.setBold(true);
     m_title->setFont(f);
     bar->addWidget(m_title);
+    bar->addSpacing(ui::unit());
+    m_about = ui::note({}, this);
+    m_about->setWordWrap(false);
+    bar->addWidget(m_about);
     bar->addStretch(1);
-    m_then = new Chooser(this);
+    m_then = new QComboBox(this);
     m_then->setObjectName(QStringLiteral("then"));
     m_then->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    connect(m_then, &QComboBox::activated, this, [](int n) { bridge::user_then(size_t(n)); });
     m_thenLabel = new QLabel(this);
     m_thenLabel->setBuddy(m_then);
     bar->addWidget(m_thenLabel);
@@ -86,19 +84,32 @@ BottomPanel::BottomPanel(QWidget *parent) : QWidget(parent) {
     m_empty->setAlignment(Qt::AlignCenter);
     m_empty->setEnabled(false);
     layout->addWidget(m_empty, 1);
+
+    m_foot = ui::note({}, this);
+    m_foot->setContentsMargins(ui::unit(), ui::unit() / 2, ui::unit(), ui::unit() / 2);
+    layout->addWidget(m_foot);
 }
 
 void BottomPanel::show(const bridge::Bottom &b) {
     if (b.panel < b.panels.size)
         m_title->setText(b.panels[b.panel].title);
+    m_about->setText(b.about);
+    m_foot->setText(b.foot);
+    m_foot->setVisible(!b.foot.empty());
     m_then->setVisible(b.then);
     m_thenLabel->setVisible(b.then);
     if (b.then) {
         m_thenLabel->setText(QString(b.then->label) + QLatin1Char(':'));
-        if (const QString chosen = b.then->choices[b.then->chosen]; m_then->currentText() != chosen) {
+        QStringList choices;
+        for (const bridge::Text &c : b.then->choices)
+            choices << c;
+        if (choices != m_choices) {
+            m_choices = choices;
             m_then->clear();
-            m_then->addItem(chosen);
+            m_then->addItems(choices);
         }
+        m_then->setCurrentIndex(int(b.then->chosen));
+        m_then->setToolTip(b.then->tip);
     }
     showButtons(b.panel_buttons);
 
@@ -139,6 +150,7 @@ void BottomPanel::showJob(QTreeWidgetItem *row, const bridge::Job &j) {
     row->setText(What, what);
     row->setToolTip(What, what);
     row->setText(Status, j.status);
+    row->setIcon(Status, j.bad ? look::button(QStringLiteral("warning")) : QIcon());
     row->setToolTip(Status, j.status);
 
     QWidget *holder = m_list->itemWidget(row, Progress);

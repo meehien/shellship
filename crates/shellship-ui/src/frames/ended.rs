@@ -9,8 +9,8 @@ use shellship_model::conn;
 use shellship_model::exec::{every, spawn_local};
 
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
-use crate::sheet::{At, Sheet, View, btn};
+use crate::app::{FRAMES, app};
+use crate::frame::{At, Frame, View, btn};
 
 pub fn done(ended: &Ended) {
     if !ended.text.is_empty() {
@@ -25,7 +25,7 @@ pub fn done(ended: &Ended) {
     }
     if ended.then.waits() {
         let c = Rc::new(Countdown { then: ended.then, left: Cell::new(SECONDS) });
-        app().sheets.open(c.clone());
+        app().frames.open(c.clone());
         every(Duration::from_secs(1), move || c.tick());
     }
 }
@@ -44,13 +44,13 @@ impl Countdown {
             1 => self.go(),
             n => self.left.set(n - 1),
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
         self.left.get() > 0
     }
 
     fn go(self: &Rc<Self>) {
         let then = self.then;
-        app().sheets.close_this(self);
+        app().frames.close_this(self);
         spawn_local(async move {
             if let Err(e) = afterwards::power(then).await {
                 app().toast(&e);
@@ -59,21 +59,21 @@ impl Countdown {
     }
 }
 
-impl Sheet for Countdown {
+impl Frame for Countdown {
     fn size(&self) -> &'static str {
         "answer"
     }
     fn view(&self) -> View {
         let (title, text, now) = self.then.question(self.left.get());
         let (cancel, now) = (btn("cancel", "Cancel"), btn("now", now));
-        if Exception::QuestionsAreWindows.here() {
+        if Exception::QuestionsHaveNames.here() {
             // As its other questions: in a window with a name, and Return changes nothing.
             return View { title: shellship_model::about::NAME.into(), heading: title, text: Some(text), icon: "question".into(), right: vec![cancel.primary(), now], ..View::default() };
         }
         View { title, text: Some(text), right: vec![cancel, now.danger()], ..View::default() }
     }
     fn button(self: Rc<Self>, id: &str, _at: At) {
-        if id == "now" { self.go() } else { app().sheets.close_this(&self) }
+        if id == "now" { self.go() } else { app().frames.close_this(&self) }
     }
     fn closed(&self) {
         self.left.set(0);

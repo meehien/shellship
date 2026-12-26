@@ -154,8 +154,9 @@ paned.shellship-main > separator { min-width: 1px; background-color: var(--shell
 .shellship-pane tabbar tab .tab-indicator { min-width: 20px; min-height: 20px; padding: 0; margin: 0; opacity: 0.5; }
 /* 5px to the edges of the tab, so its highlight stays clear of the line. */
 .shellship-pane tabbar tab .tab-close-button { min-width: 18px; min-height: 18px; padding: 0; margin: 0; border-radius: 3px; }
-.shellship-pane tabbar.one-tab tab .tab-close-button { min-width: 2px; opacity: 0; -gtk-icon-size: 0; }
+.shellship-pane tabbar tab.stays .tab-close-button { min-width: 2px; opacity: 0; -gtk-icon-size: 0; }
 .shellship-pane tabbar tab image { -gtk-icon-size: 14px; }
+.shellship-pane tabbar tab.offline image, .shellship-pane tabbar tab.offline label { opacity: 0.6; }
 .shellship-pane tabbar .start-action, .shellship-pane tabbar .end-action { padding: 0; }
 .shellship-pane tabbar tab:selected { background-color: var(--shellship-tab-selected); }
 .shellship-pane .shellship-tab-add > button { min-width: 28px; min-height: 28px; padding: 0; margin: 0; border-radius: 5px; background-color: var(--shellship-hover); }
@@ -171,9 +172,10 @@ paned.shellship-main > separator { min-width: 1px; background-color: var(--shell
     background-color: var(--shellship-bar);
     border-bottom: 1px solid var(--shellship-line);
 }
+.folders-above { min-width: 22px; padding: 0; border-radius: 0; background-color: var(--shellship-bar); border-bottom: 1px solid var(--shellship-line); }
 .pathbar button { min-height: 22px; padding: 0 6px; border-radius: 5px; font-size: 0.92em; }
 .pathbar button { color: var(--shellship-secondary); }
-.pathbar button:last-child { font-weight: 600; color: inherit; }
+.pathbar button.last { font-weight: 600; color: inherit; }
 .pathbar .crumb-sep { color: var(--shellship-faint); font-size: 0.8em; }
 
 columnview { background-color: var(--view-bg-color); }
@@ -189,8 +191,8 @@ columnview > header > row > button {
     box-shadow: none;
 }
 columnview > listview > row { padding: 0; border-radius: 0; }
-columnview > listview > row:nth-child(even),
-listview.shellship-column > row:nth-child(even) { background-color: var(--shellship-zebra); }
+columnview.striped > listview > row:nth-child(even),
+listview.shellship-column.striped > row:nth-child(even) { background-color: var(--shellship-zebra); }
 columnview > listview > row:hover { background-color: var(--shellship-hover); }
 columnview > listview > row:selected { background-color: var(--accent-bg-color); color: var(--accent-fg-color); }
 columnview > listview > row > cell { padding: 0 8px; }
@@ -249,6 +251,7 @@ row:selected label.marked, child:selected label.marked { color: inherit; }
 /* ---- transfers panel ----------------------------------------------------- */
 .shellship-transfers { padding: 4px 6px 2px 6px; background-color: var(--shellship-panel); border-top: 1px solid var(--shellship-line); }
 .shellship-transfers .meta { color: var(--shellship-secondary); font-size: 0.86em; font-feature-settings: "tnum"; }
+.transfers-edge { min-height: 5px; background: none; }
 .transfers-head { padding: 6px 8px 10px 10px; border-bottom: 1px solid var(--border-color); }
 .transfers-head .title { font-weight: 700; font-size: 1.05em; }
 .transfers { background: transparent; }
@@ -284,8 +287,6 @@ row:selected label.marked, child:selected label.marked { color: inherit; }
 .shellship-found columnview > listview { padding: 5px 5px 0; }
 .shellship-found columnview > listview > row { border-radius: 6px; }
 .shellship-found columnview > listview > row > cell { padding: 4px 9px; }
-.shellship-found columnview > listview > row:nth-child(even),
-.shellship-sums columnview > listview > row:nth-child(even) { background-color: transparent; }
 .shellship-found columnview > listview > row:selected { background-color: var(--shellship-tint-strong); color: inherit; }
 .shellship-sums { border-radius: 12px; background-color: var(--card-bg-color); box-shadow: 0 0 0 1px rgb(0 0 6 / 3%), 0 1px 3px 1px rgb(0 0 6 / 7%), 0 2px 6px 2px rgb(0 0 6 / 3%); }
 .shellship-sums scrolledwindow columnview { background: none; }
@@ -403,7 +404,6 @@ popover.menu separator { margin: 4px 0; }
 /* Icons to choose from */
 .shellship-signs button.toggle { min-width: 36px; min-height: 36px; padding: 0; }
 .shellship-signs button.toggle:checked { background-color: var(--accent-bg-color); color: var(--accent-fg-color); }
-.shellship-signs .heading { font-size: 0.85em; color: var(--shellship-secondary); }
 
 /* The sign with something to know (layout::hint). */
 .shellship-hint { opacity: 0.45; }

@@ -69,6 +69,7 @@ exceptions! {
         PicturesOnButtons [Qt] "KDE's buttons have a picture beside their words.";
         WordsOnButtons [Qt] "KDE's buttons have words where the others have only a picture with a tip.";
         LargeIcons [Qt] "KDE's lists have larger icons where the rows are higher.";
+        SizesOfPictures [Gtk] "GTK's lists have the sizes of pictures that GNOME's file manager has, in each of its three views.";
         PictureOfPair [Qt] "KDE has a picture for two folders beside each other.";
     }
     "Colors and sizes" {
@@ -83,7 +84,7 @@ exceptions! {
         StripesInTables [Qt] "KDE's tables have the stripes that the lists of files have.";
     }
     "Questions" {
-        QuestionsAreWindows [Qt] "A question is a window with a name, a picture and a heading.";
+        QuestionsHaveNames [Qt] "A question has a name and a picture beside its heading.";
         QuestionsWithFields [Gtk] "GNOME asks for a name or a password in the same window as yes or no; the message box of Qt has no fields.";
         QuestionWithoutHeading [Desktop] "Windows and macOS have the question as the text, and what is done as the title.";
         YesInQuestions [Qt] "KDE answers a short question with Yes.";
@@ -98,9 +99,9 @@ exceptions! {
         SavesInSilence [Qt] "KDE's windows show that something was saved and say only what went wrong.";
     }
     "Windows" {
+        ActionFirst [Qt Desktop] "KDE and Windows have the button that does something first and Cancel last; GNOME and macOS have them the other way round.";
         NoCloseButton [Gtk] "The title bar has the button that closes a window, so there is none at the bottom.";
-        IconsAtButton [Gtk] "The icons to choose from open at the button that asks for them.";
-        WideCommandForm [Gtk] "The form for a command is as wide as the settings.";
+        ChoicesInBars [Gtk] "A choice about a table is in the title bar, and one about a text at the bottom.";
         SignsInTitleBar [Gtk] "The title bar of a list has pictures as buttons.";
         NamesBesideFields [Qt] "KDE's forms have the names in a column beside the fields.";
         NamesInFields [Gtk] "The name of a field is in it while it is empty.";
@@ -109,7 +110,7 @@ exceptions! {
         StatusKeepsLine [Gtk] "The line below the fields has its place while it is empty.";
         DotsInHints [Qt] "KDE ends a hint in a field with dots.";
         ShortNames [Qt] "A name of a button has no dots where its picture says enough.";
-        TabsForPages [Qt] "KDE has tabs for two pages; the others have a list at the side.";
+        TabsForPages [Gtk Qt] "Two pages have tabs; Windows and macOS have a list at the side.";
         HeadingAtSide [Qt] "The name of a page is only in the list at the side.";
         PagesBelowEachOther [Qt] "The pages that a search finds are below each other.";
         PagesForMessages [Gtk] "GNOME has a page with a picture, a title and buttons for what went wrong.";
@@ -184,9 +185,150 @@ exceptions! {
     }
 }
 
+/// What a version leaves out of a value that it draws: version, value and field, and why. It has the field as `field: _` where it
+/// takes the value apart.
+#[cfg(test)]
+const NOT_DRAWN: &[(&str, &str, &str)] = &[
+    // (version's crate, "Row.badges", reason)
+    ("shellship-qt", "Drag", "Qt draws what is dragged itself, also outside the window."),
+    ("shellship-qt", "Badge", "Only GNOME's rows of keys have badges; here the keys are a table."),
+    ("shellship-qt", "Pane.name_width", "Qt's list gives the column with the names all that the others leave."),
+    ("shellship-qt", "Row.at", "Only GNOME has a row in the title bar or at the bottom."),
+    ("shellship-qt", "Row.badges", "Only GNOME's rows of keys have badges; here the keys are a table."),
+    ("shellship-qt", "Row.warns", "The problem stands in the line of the status, where the fields do not move."),
+    ("shellship-qt", "Row.opens", "The lists of keys, commands and workspaces are tables here, and a line opens with a double click."),
+    ("shellship-qt", "Frame.bar", "Only GNOME has buttons in the title bar."),
+    ("shellship-qt", "Job.stage", "The text says how a transfer stands."),
+    ("shellship-qt", "Panel.closes", "The only panel is that of the transfers, and the status bar shows and hides it."),
+    ("shellship-qt", "Panel.kind", "The only panel is that of the transfers."),
+    ("shellship-qt", "Bottom.log", "The log and what a command prints have windows of their own."),
+    ("shellship-qt", "Bottom.log_tick", "The log and what a command prints have windows of their own."),
+    ("shellship-qt", "Summary.summary_part", "The status bar only counts the transfers, and each has its row in the panel."),
+    ("shellship-qt", "Summary.icon", "The status bar only counts the transfers, and each has its row in the panel."),
+    ("shellship-qt", "Summary.status", "The status bar only counts the transfers, and each has its row in the panel."),
+    ("shellship-qt", "Summary.queue", "The status bar only counts the transfers, and each has its row in the panel."),
+    ("shellship-qt", "Summary.busy", "The status bar only counts the transfers, and each has its row in the panel."),
+    ("shellship-qt", "Summary.pause", "The status bar only counts the transfers, and each has its row in the panel."),
+    ("shellship-qt", "Summary.bad", "The button for what is kept in sync has the picture of a warning then."),
+    ("shellship-qt", "Theme.dark", "KDE's style draws this from the color scheme that the theme gives it."),
+    ("shellship-qt", "Theme.card", "KDE's style draws this from the color scheme that the theme gives it."),
+    ("shellship-qt", "Theme.border", "KDE's style draws this from the color scheme that the theme gives it."),
+    ("shellship-qt", "Theme.faint", "KDE's style draws this from the color scheme that the theme gives it."),
+    ("shellship-qt", "Theme.hover", "KDE's style draws this from the color scheme that the theme gives it."),
+    ("shellship-qt", "Theme.tint_strong", "KDE's style draws this from the color scheme that the theme gives it."),
+    ("shellship-qt", "Theme.trough", "KDE's style draws this from the color scheme that the theme gives it."),
+    ("shellship-qt", "Theme.small", "KDE's style draws this from the color scheme that the theme gives it."),
+    ("shellship-app", "Bottom.log", "The log is a window of its own."),
+    ("shellship-app", "Bottom.log_tick", "The log is a window of its own, which follows its end by itself."),
+    ("shellship-app", "Panel.closes", "Only the panel of the transfers exists, and the status bar opens and closes it."),
+    ("shellship-app", "Panel.kind", "Only the panel of the transfers exists: the log is a window."),
+    ("shellship-app", "Bars.menu_titles", "GTK makes the menu bar with its titles from the menus themselves."),
+    ("shellship-app", "Frame.form", "Libadwaita has one kind of form: rows in groups."),
+    ("shellship-app", "Side.on", "GTK has the selected line itself."),
+    ("shellship-app", "Side.sign", "The state of a server is a dot in its color."),
+    ("shellship-app", "Line.selected", "GTK has the selected lines in the model of the list."),
+    ("shellship-app", "Line.current", "GTK draws the line with the keyboard itself."),
+    ("shellship-app", "Entry.current", "GTK draws the row with the keyboard itself."),
+    ("shellship-app", "Row.colours", "The colors to choose from are buttons beside the one that is chosen."),
+    ("shellship-app", "Row.lines", "No row has a table in it: the lists are groups of rows."),
+    ("shellship-app", "Theme.font", "The size of the text is the desktop's, which GTK follows itself."),
+    ("shellship-app", "Theme.small", "The style of small texts is GTK's own."),
+    ("shellship-app", "Theme.mono", "The style sheet names the desktop's font for code."),
+    ("shellship-app", "Theme.window", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.list", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.toolbar", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.sidebar", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.popover", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.card", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.accent", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.accent_text", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.on_accent", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.border", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.zebra", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.secondary", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.faint", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.bar", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.line", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.other_selection", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.icon", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.hover", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.tint", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.tint_strong", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.tab", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.panel", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.trough", "The style sheet has it as a variable."),
+    ("shellship-app", "Theme.folder", "The picture of a folder is a file in this color."),
+    ("shellship-desktop", "Column.cut", "Slint cuts a text only at its end."),
+    ("shellship-desktop", "Bottom.then", "A button of the panel opens a menu for what comes after the last job."),
+    ("shellship-desktop", "Then", "A button of the panel opens a menu for what comes after the last job."),
+    ("shellship-desktop", "Row.tools", "The items of the toolbar are rows with their buttons."),
+    ("shellship-desktop", "Row.lines", "Lists in the settings are rows with their buttons, and no tables."),
+    ("shellship-desktop", "Row.colours", "The menu with the choices of a color shows them itself."),
+    ("shellship-desktop", "Row.at", "A choice is always among the rows, and never in the title bar."),
+    ("shellship-desktop", "Row.opens", "A row has a button for each thing it can do, so pressing the row itself opens nothing."),
+    ("shellship-desktop", "Frame.kind", "It is known before the content is drawn: it says which window the content is in."),
+    ("shellship-desktop", "Frame.over", "It is known before the content is drawn: it says which window the content is in."),
+    ("shellship-desktop", "Frame.bar", "The title bar has no buttons but those of the system."),
+    ("shellship-desktop", "Frame.tabs", "The list at the side is always at the side."),
+    ("shellship-desktop", "Frame.log", "The log and what a command prints are in the panel at the bottom."),
+    ("shellship-desktop", "Frame.form", "All forms are rows with the title at one side."),
+    ("shellship-desktop", "Frame.below", "Nothing is below the lines of a table but the buttons."),
+    ("shellship-desktop", "Summary.icon", "The status bar has the number of transfers, and the panel their pictures."),
+    ("shellship-desktop", "Summary.status", "The panel says how far each transfer is."),
+    ("shellship-desktop", "Summary.queue", "The panel says what waits or went wrong."),
+    ("shellship-desktop", "Summary.pause", "The panel has the buttons to pause and to resume."),
+    ("shellship-desktop", "Job.stage", "The picture, the text and the color of a transfer say it already."),
+    ("shellship-desktop", "Theme.desktop_icons", "Windows and macOS have no icon theme to take pictures from."),
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
+    use std::path::{Path, PathBuf};
+
+    /// The names of the values in draw.rs, and what each version takes apart: "Row" and "Row.badges" for one that is left out.
+    fn taken(version: &str) -> (BTreeSet<String>, BTreeSet<String>) {
+        let (mut whole, mut out) = (BTreeSet::new(), BTreeSet::new());
+        let mut left: Vec<PathBuf> = vec![Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join(version).join("src")];
+        while let Some(at) = left.pop() {
+            if at.is_dir() {
+                left.extend(std::fs::read_dir(at).unwrap().map(|e| e.unwrap().path()));
+                continue;
+            }
+            let text = std::fs::read_to_string(&at).unwrap_or_default();
+            for (end, _) in text.match_indices("made: _") {
+                let begin = text[..end].rfind('{').unwrap();
+                let name = text[..begin].trim_end().rsplit([' ', ':', '(', '&', '|', '\n']).next().unwrap().to_string();
+                let fields = &text[begin + 1..end];
+                assert!(!fields.contains(".."), "{}: {name} is not taken whole", at.display());
+                out.extend(fields.split(',').filter_map(|f| f.trim().strip_suffix(": _")).map(|f| format!("{name}.{}", f.trim())));
+                whole.insert(name);
+            }
+        }
+        (whole, out)
+    }
+
+    /// Each value is taken apart whole at least once in each version, so that the compiler knows of a field that is forgotten.
+    #[test]
+    fn a_version_draws_everything() {
+        let source = include_str!("draw.rs");
+        let mut faults = Vec::new();
+        let mut values = Vec::new();
+        for part in source.split("drawn! {").skip(1) {
+            let part = &part[..part.find("\n}").unwrap()];
+            values.extend(part.lines().filter(|l| l.starts_with("    ") && !l.starts_with("     ") && l.contains(" {")).map(|l| l.trim().split(' ').next().unwrap()));
+        }
+        assert!(values.len() > 25, "{values:?}");
+        for version in ["shellship-app", "shellship-qt", "shellship-desktop"] {
+            let (whole, out) = taken(version);
+            let known: BTreeSet<String> = NOT_DRAWN.iter().filter(|(v, _, _)| *v == version).map(|(_, f, _)| f.to_string()).collect();
+            faults.extend(values.iter().filter(|v| !whole.contains(**v) && !known.contains(**v)).map(|v| format!("{version} never takes {v} whole")));
+            faults.extend(out.difference(&known).map(|f| format!("{version} leaves out {f} without a reason")));
+            faults.extend(known.iter().filter(|k| k.contains('.')).filter(|k| !out.contains(*k)).map(|f| format!("{version} draws {f}: remove its reason")));
+        }
+        assert!(faults.is_empty(), "\n{}", faults.join("\n"));
+    }
 
     /// The list for people. `ACCEPT=1` writes it.
     #[test]
@@ -204,6 +346,15 @@ mod tests {
                 Front::Desktop => "Windows, macOS",
             }).collect();
             text += &format!("| `{name}` | {} | {why} |\n", if of.len() == 3 { "each its own".into() } else { of.join(", ") });
+        }
+        text += "\n## What a version leaves out\n\n| Part | For | Reason |\n|---|---|---|\n";
+        for (version, field, why) in NOT_DRAWN {
+            let version = match *version {
+                "shellship-app" => "GTK",
+                "shellship-qt" => "Qt",
+                _ => "Windows, macOS",
+            };
+            text += &format!("| `{field}` | {version} | {why} |\n");
         }
         let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/exceptions.md");
         if std::env::var_os("ACCEPT").is_some() {

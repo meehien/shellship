@@ -27,13 +27,13 @@
   44   35   36   28 Button disabled Back
   82   35   36   28 Button disabled Forward
  120   35   36   28 Button Refresh
- 158   35   36   28 Button List
+ 158   35   36   28 Button on List
  196   35   36   28 Button Icons
  234   35   36   28 Button Columns
- 474   35   99   28 Button Favorites
- 507   35   57   28 text Favorites
- 575   35  120   28 Button Connections
- 608   35   78   28 text Connections
+ 442   35  115   28 Button Favorites
+ 475   35   57   28 text Favorites
+ 559   35  136   28 Button Connections
+ 592   35   78   28 text Connections
  697   35   96   28 Button Terminal
  730   35   54   28 text Terminal
  795   35   66   28 Button Edit
@@ -51,8 +51,8 @@
  167   40   18   18 Image 
  205   40   18   18 Image 
  243   40   18   18 Image 
- 483   40   18   18 Image 
- 584   40   18   18 Image 
+ 451   40   18   18 Image 
+ 568   40   18   18 Image 
  706   40   18   18 Image 
  804   40   18   18 Image 
  872   40   18   18 Image 
@@ -60,6 +60,9 @@
 1247   40   18   18 Image 
 1042   41   16   16 Image 
 1064   41  163   16 text Search
+ 538   44   10   10 Image 
+ 676   44   10   10 Image 
+1254  781   14   14 Image 
    3   71   68   28 Tab Local
   30   71   34   28 text Local
   74   71   28   28 Button New Tab
@@ -87,7 +90,7 @@
  495  130  122   24 text Kind
  248  136   12   12 Image 
    0  154  640   23 ListItem ..
-   0  154  640  624 List 
+   0  154  640  600 List 
   31  154    8   23 text ..
  278  154   59   23 text 
  355  154  122   23 text 
@@ -159,7 +162,7 @@
  355  407  122   23 text Today 0:0
  495  407  122   23 text SH script
    9  410   16   16 Image 
-   9  782  622   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+   9  758  622   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  644   71   68   28 Tab Local
  671   71   34   28 text Local
  715   71   28   28 Button New Tab
@@ -190,7 +193,7 @@
 1135  130  122   24 text Kind
  888  136   12   12 Image 
  641  154  639   23 ListItem ..
- 641  154  639  624 List 
+ 641  154  639  600 List 
  672  154    8   23 text ..
  918  154   59   23 text 
  995  154  122   23 text 
@@ -226,10 +229,11 @@
  995  269  122   23 text Today 0:0
 1135  269  122   23 text Configuration
  650  272   16   16 Image 
- 650  782  621   15 text 0 items — 0 GB available
+ 650  758  621   15 text 0 items — 0 GB available
 
 == 02-main-with-everything
-   6   74  204  519 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  495 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -275,7 +279,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -290,23 +295,23 @@
    6  550  198   26 Button Green
    6  550  198   26 ListItem Green
   34  550  164   26 text Green
-   6  576  198   26 Button Blue
-   6  576  198   26 ListItem Blue
-  34  576  164   26 text Blue
-   6  600   73   34 Tab Transfers
-  12  600   61   34 text Transfers
-  85  600   36   34 Tab Log
-  91  600   24   34 text Log
- 810  603  213   28 Button When all are done: Do Nothing
- 822  603  189   28 text When all are done: Do Nothing
-1029  603  104   28 Button disabled Pause All
-1063  603   58   28 text Pause All
-1139  603  135   28 Button disabled Clear Finished
-1173  603   89   28 text Clear Finished
-1041  609   16   16 Image 
-1151  609   16   16 Image 
-   0  634 1280  166 List 
- 602  709   77   16 text No transfers
+   6  576   73   34 Tab Transfers
+  12  576   61   34 text Transfers
+  85  576   36   34 Tab Log
+  91  576   24   34 text Log
+ 127  576  659   34 text Nothing running
+ 792  579  231   28 Button When all are done: Do Nothing
+ 804  579  189   28 text When all are done: Do Nothing
+1029  579  104   28 Button disabled Pause All
+1063  579   58   28 text Pause All
+1139  579  135   28 Button disabled Clear Finished
+1173  579   89   28 text Clear Finished
+1041  585   16   16 Image 
+1151  585   16   16 Image 
+ 999  587   12   12 Image 
+   0  610 1280  146 List 
+ 602  675   77   16 text No transfers
+  12  756 1256   20 text 0 transfers at a time · retry dropped connections 0 times · folders by SFTP
  214   71   89   28 Tab Local
  241   71   34   28 text Local
  306   71   89   28 Tab Local
@@ -339,7 +344,7 @@
  601  130  122   24 text Kind
  354  136   12   12 Image 
  211  154  535   23 ListItem ..
- 211  154  535  423 List 
+ 211  154  535  399 List 
  242  154    8   23 text ..
  384  154   59   23 text 
  461  154  122   23 text 
@@ -411,7 +416,7 @@
  461  407  122   23 text Today 0:0
  601  407  122   23 text SH script
  220  410   16   16 Image 
- 220  580  517   15 text 0 items — 0 GB available
+ 220  556  517   15 text 0 items — 0 GB available
  750   71   68   28 Tab Local
  777   71   34   28 text Local
  821   71   28   28 Button New Tab
@@ -432,13 +437,13 @@
 1069  102   50   28 text website
  747  130  162   24 Button Name
  756  130  130   24 text Name
- 747  154  533  387 List 
- 771  320  485   32 text Nothing found\nEscape shows everything again.
- 751  545  525   28 TextInput Filter names = *.css
-1248  545   28   28 Button Clear
- 757  551   16   16 Image 
-1254  551   16   16 Image 
- 756  580  515   15 text 0 items — 0 GB available
+ 747  154  533  363 List 
+ 771  308  485   32 text Nothing found\nEscape shows everything again.
+ 751  521  525   28 TextInput Text in the name, or a pattern like *.log = *.css
+1248  521   28   28 Button Clear
+ 757  527   16   16 Image 
+1254  527   16   16 Image 
+ 756  556  515   15 text 0 items — 0 GB available
 
 == 03-menu-0
   10   34  240   24 Button New Tab
@@ -1075,7 +1080,8 @@
  532  333  170   24 text Customize Toolbar…
 
 == 20-log
-   6   74  204  519 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  495 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -1121,7 +1127,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -1136,25 +1143,23 @@
    6  550  198   26 Button Green
    6  550  198   26 ListItem Green
   34  550  164   26 text Green
-   6  576  198   26 Button Blue
-   6  576  198   26 ListItem Blue
-  34  576  164   26 text Blue
-   6  600   71   34 Tab Transfers
-  12  600   59   34 text Transfers
-  83  600   36   34 Tab Log
-  89  600   24   34 text Log
- 981  603   83   28 Button Transfers
- 993  603   59   28 text Transfers
-1070  603  102   28 Button Connections
-1082  603   78   28 text Connections
-1178  603   28   28 Button disabled Copy All
-1212  603   28   28 Button disabled Save As…
-1246  603   28   28 Button disabled Clear
-1184  609   16   16 Image 
-1218  609   16   16 Image 
-1252  609   16   16 Image 
-   0  634 1280  166 List 
- 590  709   99   16 text No transfers yet
+   6  576   71   34 Tab Transfers
+  12  576   59   34 text Transfers
+  83  576   36   34 Tab Log
+  89  576   24   34 text Log
+ 125  576  850   34 text 
+ 981  579   83   28 Button Transfers
+ 993  579   59   28 text Transfers
+1070  579  102   28 Button Connections
+1082  579   78   28 text Connections
+1178  579   28   28 Button disabled Copy All
+1212  579   28   28 Button disabled Save As…
+1246  579   28   28 Button disabled Clear
+1184  585   16   16 Image 
+1218  585   16   16 Image 
+1252  585   16   16 Image 
+   0  610 1280  166 List 
+ 590  685   99   16 text No transfers yet
  214   71   89   28 Tab Local
  241   71   34   28 text Local
  306   71   89   28 Tab Local
@@ -1187,7 +1192,7 @@
  601  130  122   24 text Kind
  354  136   12   12 Image 
  211  154  535   23 ListItem ..
- 211  154  535  423 List 
+ 211  154  535  399 List 
  242  154    8   23 text ..
  384  154   59   23 text 
  461  154  122   23 text 
@@ -1259,7 +1264,7 @@
  461  407  122   23 text Today 0:0
  601  407  122   23 text SH script
  220  410   16   16 Image 
- 220  580  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  556  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   71   68   28 Tab Local
  777   71   34   28 text Local
  821   71   28   28 Button New Tab
@@ -1281,7 +1286,7 @@
  747  130  162   24 Button Name
  756  130  130   24 text Name
  747  154  533   23 ListItem ..
- 747  154  533  423 List 
+ 747  154  533  399 List 
  778  154    8   23 text ..
  756  158   16   16 Image 
  747  177  533   23 ListItem css
@@ -1299,10 +1304,11 @@
  747  269  533   23 ListItem server.conf
  778  269   70   23 text server.conf
  756  272   16   16 Image 
- 756  580  515   15 text 0 items — 0 GB available
+ 756  556  515   15 text 0 items — 0 GB available
 
 == 21-path
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -1348,7 +1354,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -1393,7 +1400,7 @@
  601  130  122   24 text Kind
  354  136   12   12 Image 
  211  154  535   23 ListItem ..
- 211  154  535  624 List 
+ 211  154  535  600 List 
  242  154    8   23 text ..
  384  154   59   23 text 
  461  154  122   23 text 
@@ -1465,7 +1472,7 @@
  461  407  122   23 text Today 0:0
  601  407  122   23 text SH script
  220  410   16   16 Image 
- 220  782  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  758  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   71   68   28 Tab Local
  777   71   34   28 text Local
  821   71   28   28 Button New Tab
@@ -1487,7 +1494,7 @@
  747  130  162   24 Button Name
  756  130  130   24 text Name
  747  154  533   23 ListItem ..
- 747  154  533  624 List 
+ 747  154  533  600 List 
  778  154    8   23 text ..
  756  158   16   16 Image 
  747  177  533   23 ListItem css
@@ -1505,10 +1512,13 @@
  747  269  533   23 ListItem server.conf
  778  269   70   23 text server.conf
  756  272   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 22-icons
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+ 158   35   36   28 Button List
+ 196   35   36   28 Button on Icons
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -1554,7 +1564,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -1600,7 +1611,7 @@
  466  102   72   28 text Documents
  718  102   28   28 Button Edit Path
  724  108   16   16 Image 
- 211  130  535  648 List 
+ 211  130  535  624 List 
  220  133  110   90 ListItem ..
  336  133  110   90 ListItem Letters
  452  133  110   90 ListItem Reports
@@ -1637,7 +1648,7 @@
  340  383  102   28 text photo.jpg
  456  383  102   28 text readme.txt
  572  383  102   28 text script.sh
- 220  782  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  758  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   71   68   28 Tab Local
  777   71   34   28 text Local
  821   71   28   28 Button New Tab
@@ -1656,7 +1667,7 @@
 1058  102    5   28 text ›
 1063  102   62   28 Button website
 1069  102   50   28 text website
- 747  130  533  648 List 
+ 747  130  533  624 List 
  756  133  110   90 ListItem ..
  872  133  110   90 ListItem css
  988  133  110   90 ListItem images
@@ -1675,10 +1686,13 @@
  903  235   48   48 Image 
  760  287  102   28 text readme.txt
  876  287  102   28 text server.conf
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 23-columns
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+ 158   35   36   28 Button List
+ 234   35   36   28 Button on Columns
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -1724,7 +1738,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -1770,64 +1785,64 @@
  466  102   72   28 text Documents
  718  102   28   28 Button Edit Path
  724  108   16   16 Image 
- 211  130  134   23 ListItem .ssh
- 211  130  134  648 List 
- 242  130   97   23 text .ssh
- 346  130  266   23 ListItem Letters
- 346  130  266  648 List 
- 377  130   43   23 text Letters
- 612  130  134  648 List 
+ 211  130  133   23 ListItem .ssh
+ 211  130  133  624 List 
+ 242  130   26   23 text .ssh
+ 345  130  266   23 ListItem Letters
+ 345  130  266  624 List 
+ 376  130   43   23 text Letters
+ 612  130  134  624 List 
  220  134   16   16 Image 
- 355  134   16   16 Image 
- 211  153  134   23 ListItem Documents
- 242  153   97   23 text Documents
- 346  153  266   23 ListItem Reports
- 377  153   48   23 text Reports
+ 354  134   16   16 Image 
+ 211  153  133   23 ListItem Documents
+ 242  153   70   23 text Documents
+ 345  153  266   23 ListItem Reports
+ 376  153   48   23 text Reports
  220  156   16   16 Image 
- 355  156   16   16 Image 
- 211  176  134   23 ListItem Downloads
- 242  176   97   23 text Downloads
- 346  176  266   23 ListItem .hidden
- 377  176   46   23 text .hidden
+ 354  156   16   16 Image 
+ 211  176  133   23 ListItem Downloads
+ 242  176   69   23 text Downloads
+ 345  176  266   23 ListItem .hidden
+ 376  176   46   23 text .hidden
  220  180   16   16 Image 
- 355  180   16   16 Image 
- 211  199  134   23 ListItem Music
- 242  199   97   23 text Music
- 346  199  266   23 ListItem a very long file name that does not fit into a narrow column of the list.txt
- 377  199  222   23 text a very long file name that does not fit into a narrow column of the list.txt
+ 354  180   16   16 Image 
+ 211  199  133   23 ListItem Music
+ 242  199   37   23 text Music
+ 345  199  266   23 ListItem a very long file name that does not fit into a narrow column of the list.txt
+ 376  199  222   23 text a very long file name that does not fit into a narrow column of the list.txt
  220  202   16   16 Image 
- 355  202   16   16 Image 
- 211  222  134   23 ListItem Pictures
- 242  222   97   23 text Pictures
- 346  222  266   23 ListItem backup.tar.gz
- 377  222   84   23 text backup.tar.gz
+ 354  202   16   16 Image 
+ 211  222  133   23 ListItem Pictures
+ 242  222   50   23 text Pictures
+ 345  222  266   23 ListItem backup.tar.gz
+ 376  222   84   23 text backup.tar.gz
  220  226   16   16 Image 
- 355  226   16   16 Image 
- 211  245  134   23 ListItem Projects
- 242  245   97   23 text Projects
- 346  245  266   23 ListItem budget-0.ods
- 377  245  107   23 text budget-0.ods
+ 354  226   16   16 Image 
+ 211  245  133   23 ListItem Projects
+ 242  245   50   23 text Projects
+ 345  245  266   23 ListItem budget-0.ods
+ 376  245  107   23 text budget-0.ods
  220  248   16   16 Image 
- 355  248   16   16 Image 
- 211  268  134   23 ListItem settings.ini
- 242  268   97   23 text settings.ini
- 346  268  266   23 ListItem minutes of the meeting.odt
- 377  268  166   23 text minutes of the meeting.odt
+ 354  248   16   16 Image 
+ 211  268  133   23 ListItem settings.ini
+ 242  268   67   23 text settings.ini
+ 345  268  266   23 ListItem minutes of the meeting.odt
+ 376  268  166   23 text minutes of the meeting.odt
  220  272   16   16 Image 
- 355  272   16   16 Image 
- 346  291  266   23 ListItem notes.md
- 377  291   58   23 text notes.md
- 355  294   16   16 Image 
- 346  314  266   23 ListItem photo.jpg
- 377  314   59   23 text photo.jpg
- 355  318   16   16 Image 
- 346  337  266   23 ListItem readme.txt
- 377  337   67   23 text readme.txt
- 355  340   16   16 Image 
- 346  360  266   23 ListItem script.sh
- 377  360   53   23 text script.sh
- 355  364   16   16 Image 
- 220  782  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 354  272   16   16 Image 
+ 345  291  266   23 ListItem notes.md
+ 376  291   58   23 text notes.md
+ 354  294   16   16 Image 
+ 345  314  266   23 ListItem photo.jpg
+ 376  314   59   23 text photo.jpg
+ 354  318   16   16 Image 
+ 345  337  266   23 ListItem readme.txt
+ 376  337   67   23 text readme.txt
+ 354  340   16   16 Image 
+ 345  360  266   23 ListItem script.sh
+ 376  360   53   23 text script.sh
+ 354  364   16   16 Image 
+ 220  758  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   71   68   28 Tab Local
  777   71   34   28 text Local
  821   71   28   28 Button New Tab
@@ -1846,31 +1861,32 @@
 1058  102    5   28 text ›
 1063  102   62   28 Button website
 1069  102   50   28 text website
- 747  130  133   23 ListItem website
- 747  130  133  648 List 
- 778  130   96   23 text website
- 881  130  264   23 ListItem css
- 881  130  264  648 List 
- 912  130   22   23 text css
-1147  130  133  648 List 
+ 747  130  132   23 ListItem website
+ 747  130  132  624 List 
+ 778  130   48   23 text website
+ 880  130  266   23 ListItem css
+ 880  130  266  624 List 
+ 911  130   22   23 text css
+1147  130  133  624 List 
  756  134   16   16 Image 
- 890  134   16   16 Image 
- 881  153  264   23 ListItem images
- 912  153   45   23 text images
- 890  156   16   16 Image 
- 881  176  264   23 ListItem index.html
- 912  176   64   23 text index.html
- 890  180   16   16 Image 
- 881  199  264   23 ListItem readme.txt
- 912  199   67   23 text readme.txt
- 890  202   16   16 Image 
- 881  222  264   23 ListItem server.conf
- 912  222   70   23 text server.conf
- 890  226   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 889  134   16   16 Image 
+ 880  153  266   23 ListItem images
+ 911  153   45   23 text images
+ 889  156   16   16 Image 
+ 880  176  266   23 ListItem index.html
+ 911  176   64   23 text index.html
+ 889  180   16   16 Image 
+ 880  199  266   23 ListItem readme.txt
+ 911  199   67   23 text readme.txt
+ 889  202   16   16 Image 
+ 880  222  266   23 ListItem server.conf
+ 911  222   70   23 text server.conf
+ 889  226   16   16 Image 
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 24-groups
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -1916,7 +1932,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -1972,7 +1989,7 @@
  601  130  122   24 text Kind
  354  136   12   12 Image 
  211  154  535   23 ListItem ..
- 211  154  535  624 List 
+ 211  154  535  600 List 
  242  154    8   23 text ..
  384  154   59   23 text 
  461  154  122   23 text 
@@ -2062,7 +2079,7 @@
  461  545  122   23 text Today 0:0
  601  545  122   23 text Document
  220  548   16   16 Image 
- 220  782  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  758  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   71   68   28 Tab Local
  777   71   34   28 text Local
  821   71   28   28 Button New Tab
@@ -2084,7 +2101,7 @@
  747  130  162   24 Button Name
  756  130  130   24 text Name
  747  154  533   23 ListItem ..
- 747  154  533  624 List 
+ 747  154  533  600 List 
  778  154    8   23 text ..
  756  158   16   16 Image 
  747  177  533   23 ListItem Folders (0)
@@ -2123,10 +2140,11 @@
  995  361  122   23 text Today 0:0
 1135  361  122   23 text Text document
  756  364   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 25-stacked
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -2172,7 +2190,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -2219,7 +2238,7 @@
  211  130  698   24 Button Name
  220  130  666   24 text Name
  211  154 1069   23 ListItem ..
- 211  154 1069  258 List 
+ 211  154 1069  246 List 
  242  154    8   23 text ..
  220  158   16   16 Image 
  211  177 1069   23 ListItem Letters
@@ -2270,83 +2289,78 @@
  995  384  122   23 text Today 0:0
 1135  384  122   23 text Text document
  220  388   16   16 Image 
- 211  407 1069   23 ListItem script.sh
- 242  407   53   23 text script.sh
- 918  407   59   23 text 0 B
- 995  407  122   23 text Today 0:0
-1135  407  122   23 text SH script
- 220  410   16   16 Image 
- 220  416 1051   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
- 214  438   68   28 Tab Local
- 241  438   34   28 text Local
- 285  438   28   28 Button New Tab
- 291  444   16   16 Image 
- 221  445   14   14 Image 
- 217  469   24   28 Button /
- 223  469   12   28 text /
- 241  469   36   28 Button tmp
- 247  469   24   28 text tmp
- 277  469    5   28 text ›
- 282  469  173   28 Button shellship-stage-reference
- 288  469  161   28 text shellship-stage-reference
- 455  469    5   28 text ›
- 460  469   62   28 Button Projects
- 466  469   50   28 text Projects
- 522  469    5   28 text ›
- 527  469   62   28 Button website
- 533  469   50   28 text website
-1252  469   28   28 Button Edit Path
-1258  475   16   16 Image 
- 211  497  698   24 Button Name
- 220  497  666   24 text Name
- 909  497   77   24 Button Size
- 918  497   59   24 text Size
- 986  497  140   24 Button Modified
- 995  497  122   24 text Modified
-1126  497  140   24 Button Kind
-1135  497  122   24 text Kind
- 888  503   12   12 Image 
- 211  521 1069   23 ListItem ..
- 211  521 1069  257 List 
- 242  521    8   23 text ..
- 918  521   59   23 text 
- 995  521  122   23 text 
-1135  521  122   23 text 
- 220  524   16   16 Image 
- 211  544 1069   23 ListItem css
- 242  544   22   23 text css
- 918  544   59   23 text —
- 995  544  122   23 text Today 0:0
-1135  544  122   23 text Folder
- 220  548   16   16 Image 
- 211  567 1069   23 ListItem images
- 242  567   45   23 text images
- 918  567   59   23 text —
- 995  567  122   23 text Today 0:0
-1135  567  122   23 text Folder
- 220  570   16   16 Image 
- 211  590 1069   23 ListItem index.html
- 242  590   64   23 text index.html
- 918  590   59   23 text 0 B
- 995  590  122   23 text Today 0:0
-1135  590  122   23 text HTML source code
- 220  594   16   16 Image 
- 211  613 1069   23 ListItem readme.txt
- 242  613   67   23 text readme.txt
- 918  613   59   23 text 0 B
- 995  613  122   23 text Today 0:0
-1135  613  122   23 text Text document
- 220  616   16   16 Image 
- 211  636 1069   23 ListItem server.conf
- 242  636   70   23 text server.conf
- 918  636   59   23 text 0 B
- 995  636  122   23 text Today 0:0
-1135  636  122   23 text Configuration
- 220  640   16   16 Image 
- 220  782 1051   15 text 0 items — 0 GB available
+ 220  404 1051   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 214  426   68   28 Tab Local
+ 241  426   34   28 text Local
+ 285  426   28   28 Button New Tab
+ 291  432   16   16 Image 
+ 221  433   14   14 Image 
+ 217  457   24   28 Button /
+ 223  457   12   28 text /
+ 241  457   36   28 Button tmp
+ 247  457   24   28 text tmp
+ 277  457    5   28 text ›
+ 282  457  173   28 Button shellship-stage-reference
+ 288  457  161   28 text shellship-stage-reference
+ 455  457    5   28 text ›
+ 460  457   62   28 Button Projects
+ 466  457   50   28 text Projects
+ 522  457    5   28 text ›
+ 527  457   62   28 Button website
+ 533  457   50   28 text website
+1252  457   28   28 Button Edit Path
+1258  463   16   16 Image 
+ 211  485  698   24 Button Name
+ 220  485  666   24 text Name
+ 909  485   77   24 Button Size
+ 918  485   59   24 text Size
+ 986  485  140   24 Button Modified
+ 995  485  122   24 text Modified
+1126  485  140   24 Button Kind
+1135  485  122   24 text Kind
+ 888  491   12   12 Image 
+ 211  509 1069   23 ListItem ..
+ 211  509 1069  245 List 
+ 242  509    8   23 text ..
+ 918  509   59   23 text 
+ 995  509  122   23 text 
+1135  509  122   23 text 
+ 220  512   16   16 Image 
+ 211  532 1069   23 ListItem css
+ 242  532   22   23 text css
+ 918  532   59   23 text —
+ 995  532  122   23 text Today 0:0
+1135  532  122   23 text Folder
+ 220  536   16   16 Image 
+ 211  555 1069   23 ListItem images
+ 242  555   45   23 text images
+ 918  555   59   23 text —
+ 995  555  122   23 text Today 0:0
+1135  555  122   23 text Folder
+ 220  558   16   16 Image 
+ 211  578 1069   23 ListItem index.html
+ 242  578   64   23 text index.html
+ 918  578   59   23 text 0 B
+ 995  578  122   23 text Today 0:0
+1135  578  122   23 text HTML source code
+ 220  582   16   16 Image 
+ 211  601 1069   23 ListItem readme.txt
+ 242  601   67   23 text readme.txt
+ 918  601   59   23 text 0 B
+ 995  601  122   23 text Today 0:0
+1135  601  122   23 text Text document
+ 220  604   16   16 Image 
+ 211  624 1069   23 ListItem server.conf
+ 242  624   70   23 text server.conf
+ 918  624   59   23 text 0 B
+ 995  624  122   23 text Today 0:0
+1135  624  122   23 text Configuration
+ 220  628   16   16 Image 
+ 220  758 1051   15 text 0 items — 0 GB available
 
 == 26-one-pane
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -2392,7 +2406,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -2439,7 +2454,7 @@
  211  130  698   24 Button Name
  220  130  666   24 text Name
  211  154 1069   23 ListItem ..
- 211  154 1069  624 List 
+ 211  154 1069  600 List 
  242  154    8   23 text ..
  220  158   16   16 Image 
  211  177 1069   23 ListItem Letters
@@ -2496,10 +2511,11 @@
  995  407  122   23 text Today 0:0
 1135  407  122   23 text SH script
  220  410   16   16 Image 
- 220  782 1051   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  758 1051   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
 
 == 27-differences
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -2545,7 +2561,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -2601,7 +2618,7 @@
  601  130  122   24 text Kind
  354  136   12   12 Image 
  211  154  535   23 ListItem ..
- 211  154  535  624 List 
+ 211  154  535  600 List 
  242  154    8   23 text ..
  384  154   59   23 text 
  461  154  122   23 text 
@@ -2684,7 +2701,7 @@
  461  407  122   23 text Today 0:0
  601  407  122   23 text SH script
  220  410   16   16 Image 
- 220  782  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  758  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   71   68   28 Tab Local
  777   71   34   28 text Local
  821   71   28   28 Button New Tab
@@ -2706,7 +2723,7 @@
  747  130  162   24 Button Name
  756  130  130   24 text Name
  747  154  533   23 ListItem ..
- 747  154  533  624 List 
+ 747  154  533  600 List 
  778  154    8   23 text ..
  756  158   16   16 Image 
  747  177  533   23 ListItem css
@@ -2729,10 +2746,11 @@
  778  269   70   23 text server.conf
  854  269    9   23 text +
  756  272   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 28-transfers
-   6   74  204  519 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  495 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -2778,7 +2796,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -2793,28 +2812,28 @@
    6  550  198   26 Button Green
    6  550  198   26 ListItem Green
   34  550  164   26 text Green
-   6  576  198   26 Button Blue
-   6  576  198   26 ListItem Blue
-  34  576  164   26 text Blue
-   6  600   73   34 Tab Transfers
-  12  600   61   34 text Transfers
-  85  600   36   34 Tab Log
-  91  600   24   34 text Log
- 810  603  213   28 Button When all are done: Do Nothing
- 822  603  189   28 text When all are done: Do Nothing
-1029  603  104   28 Button disabled Pause All
-1063  603   58   28 text Pause All
-1139  603  135   28 Button Clear Finished
-1173  603   89   28 text Clear Finished
-1041  609   16   16 Image 
-1151  609   16   16 Image 
-   0  634 1280  166 List 
-  40  640  472   16 text 0 items
-1246  642   28   28 Button Remove from List
-  12  648   16   16 Image 
- 678  648  472   16 text Done · 0.0 MB in 0:0
-1252  648   16   16 Image 
-  40  656  472   15 text to ~Projects/website
+   6  576   73   34 Tab Transfers
+  12  576   61   34 text Transfers
+  85  576   36   34 Tab Log
+  91  576   24   34 text Log
+ 127  576  659   34 text 0 running · 0 paused · 0 waiting · 0 failed
+ 792  579  231   28 Button When all are done: Do Nothing
+ 804  579  189   28 text When all are done: Do Nothing
+1029  579  104   28 Button disabled Pause All
+1063  579   58   28 text Pause All
+1139  579  135   28 Button Clear Finished
+1173  579   89   28 text Clear Finished
+1041  585   16   16 Image 
+1151  585   16   16 Image 
+ 999  587   12   12 Image 
+   0  610 1280  146 List 
+  40  616  472   16 text 0 items
+1246  618   28   28 Button Remove from List
+  12  624   16   16 Image 
+ 678  624  472   16 text Done · 0.0 MB in 0:0
+1252  624   16   16 Image 
+  40  632  472   15 text to ~Projects/website
+  12  756 1256   20 text 0 transfers at a time · retry dropped connections 0 times · folders by SFTP
  214   71   89   28 Tab Local
  241   71   34   28 text Local
  306   71   89   28 Tab Local
@@ -2847,7 +2866,7 @@
  601  130  122   24 text Kind
  354  136   12   12 Image 
  211  154  535   23 ListItem ..
- 211  154  535  423 List 
+ 211  154  535  399 List 
  242  154    8   23 text ..
  384  154   59   23 text 
  461  154  122   23 text 
@@ -2919,7 +2938,7 @@
  461  407  122   23 text Today 0:0
  601  407  122   23 text SH script
  220  410   16   16 Image 
- 220  580  517   15 text 0 items, 0 selected (0.0 MB) — 0 GB available
+ 220  556  517   15 text 0 items, 0 selected (0.0 MB) — 0 GB available
  750   71   68   28 Tab Local
  777   71   34   28 text Local
  821   71   28   28 Button New Tab
@@ -2941,7 +2960,7 @@
  747  130  162   24 Button Name
  756  130  130   24 text Name
  747  154  533   23 ListItem ..
- 747  154  533  423 List 
+ 747  154  533  399 List 
  778  154    8   23 text ..
  756  158   16   16 Image 
  747  177  533   23 ListItem css
@@ -2976,18 +2995,18 @@
  995  315  122   23 text Today 0:0
 1135  315  122   23 text Configuration
  756  318   16   16 Image 
- 756  580  515   15 text 0 items — 0 GB available
+ 756  556  515   15 text 0 items — 0 GB available
 
 == 29-text-under-icons
-   6   33   59   46 Button Sidebar
+   6   33   59   46 Button on Sidebar
   67   33   44   46 Button disabled Back
  113   33   61   46 Button disabled Forward
  176   33   59   46 Button Refresh
- 237   33   37   46 Button List
+ 237   33   37   46 Button on List
  276   33   47   46 Button Icons
  325   33   65   46 Button Columns
- 664   33   66   46 Button Favorites
- 732   33   84   46 Button Connections
+ 632   33   82   46 Button Favorites
+ 716   33  100   46 Button Connections
  818   33   63   46 Button Terminal
  883   33   38   46 Button Edit
  923   33   64   46 Button VS Code
@@ -2999,8 +3018,8 @@
  246   39   18   18 Image 
  290   39   18   18 Image 
  348   39   18   18 Image 
- 688   39   18   18 Image 
- 765   39   18   18 Image 
+ 664   39   18   18 Image 
+ 757   39   18   18 Image 
  840   39   18   18 Image 
  893   39   18   18 Image 
  946   39   18   18 Image 
@@ -3010,20 +3029,22 @@
 1247   47   18   18 Image 
 1042   48   16   16 Image 
 1064   48  163   16 text Search
-  10   59   51   14 text Sidebar
-  71   59   36   14 text Back
- 117   59   53   14 text Forward
- 180   59   51   14 text Refresh
- 241   59   29   14 text List
- 280   59   39   14 text Icons
- 329   59   57   14 text Columns
- 668   59   58   14 text Favorites
- 736   59   76   14 text Connections
- 822   59   55   14 text Terminal
- 887   59   30   14 text Edit
- 927   59   56   14 text VS Code
- 993   59   37   14 text Sync
-   6   88  204  706 List 
+  15   59   41   14 text Sidebar
+  76   59   26   14 text Back
+ 122   59   43   14 text Forward
+ 185   59   41   14 text Refresh
+ 246   59   19   14 text List
+ 285   59   29   14 text Icons
+ 334   59   47   14 text Columns
+ 643   59   48   14 text Favorites
+ 727   59   66   14 text Connections
+ 827   59   45   14 text Terminal
+ 892   59   20   14 text Edit
+ 932   59   46   14 text VS Code
+ 998   59   27   14 text Sync
+ 693   61   10   10 Image 
+ 795   61   10   10 Image 
+   6   88  204  682 List 
   12   88  186   28 text Favorites
    6  116  198   26 Button user
    6  116  198   26 ListItem user
@@ -3069,7 +3090,8 @@
   12  404  186   28 text Devices
    6  432  198   26 Button File System
    6  432  198   26 ListItem File System
-  34  432  164   26 text File System
+  34  432  153   26 text File System
+ 193  432    5   26 text /
   12  437   16   16 Image 
   12  458  186   28 text Tags
    6  486  198   26 Button Red
@@ -3125,7 +3147,7 @@
  601  144  122   24 text Kind
  354  150   12   12 Image 
  211  168  535   23 ListItem ..
- 211  168  535  610 List 
+ 211  168  535  586 List 
  242  168    8   23 text ..
  384  168   59   23 text 
  461  168  122   23 text 
@@ -3197,7 +3219,7 @@
  461  421  122   23 text Today 0:0
  601  421  122   23 text SH script
  220  424   16   16 Image 
- 220  782  517   15 text 0 items, 0 selected (0.0 MB) — 0 GB available
+ 220  758  517   15 text 0 items, 0 selected (0.0 MB) — 0 GB available
  750   85   68   28 Tab Local
  777   85   34   28 text Local
  821   85   28   28 Button New Tab
@@ -3228,7 +3250,7 @@
 1135  144  122   24 text Kind
  888  150   12   12 Image 
  747  168  533   23 ListItem ..
- 747  168  533  610 List 
+ 747  168  533  586 List 
  778  168    8   23 text ..
  918  168   59   23 text 
  995  168  122   23 text 
@@ -3276,10 +3298,11 @@
  995  329  122   23 text Today 0:0
 1135  329  122   23 text Configuration
  756  332   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 30-toast
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -3325,7 +3348,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -3381,7 +3405,7 @@
  601  130  122   24 text Kind
  354  136   12   12 Image 
  211  154  535   23 ListItem ..
- 211  154  535  624 List 
+ 211  154  535  600 List 
  242  154    8   23 text ..
  384  154   59   23 text 
  461  154  122   23 text 
@@ -3453,7 +3477,7 @@
  461  407  122   23 text Today 0:0
  601  407  122   23 text SH script
  220  410   16   16 Image 
- 220  782  517   15 text 0 items, 0 selected (0.0 MB) — 0 GB available
+ 220  758  517   15 text 0 items, 0 selected (0.0 MB) — 0 GB available
  750   71   68   28 Tab Local
  777   71   34   28 text Local
  821   71   28   28 Button New Tab
@@ -3475,7 +3499,7 @@
  747  130  162   24 Button Name
  756  130  130   24 text Name
  747  154  533   23 ListItem ..
- 747  154  533  624 List 
+ 747  154  533  600 List 
  778  154    8   23 text ..
  756  158   16   16 Image 
  747  177  533   23 ListItem css
@@ -3510,34 +3534,28 @@
  995  315  122   23 text Today 0:0
 1135  315  122   23 text Configuration
  756  318   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 31-new-folder
  448  345   82   42 text New Folder
- 808  345   42   42 Button Close (Esc)
- 821  358   16   16 Image 
  448  393  384   34 Groupbox New Folder
  448  396  384   28 TextInput New Folder = New Folder
- 693  445   68   28 Button Cancel
- 705  445   44   28 text Cancel
- 767  445   65   28 Button Create
- 779  445   41   28 text Create
+ 693  445   65   28 Button Create
+ 705  445   41   28 text Create
+ 764  445   68   28 Button Cancel
+ 776  445   44   28 text Cancel
 
 == 32-rename
  448  345  146   42 text Rename “notes.md”
- 808  345   42   42 Button Close (Esc)
- 821  358   16   16 Image 
  448  393  384   34 Groupbox Rename “notes.md”
  448  396  384   28 TextInput Rename “notes.md” = notes.md
- 684  445   68   28 Button Cancel
- 696  445   44   28 text Cancel
- 758  445   74   28 Button disabled Rename
- 770  445   50   28 text Rename
+ 684  445   74   28 Button disabled Rename
+ 696  445   50   28 text Rename
+ 764  445   68   28 Button Cancel
+ 776  445   44   28 text Cancel
 
 == 33-rename-many
  308   69  116   42 text Rename 0 Items
- 948   69   42   42 Button Close (Esc)
- 961   82   16   16 Image 
  308  117  664   34 Groupbox Find
  308  120  307   28 text Find
  627  120  345   28 TextInput Find = 
@@ -3588,15 +3606,13 @@
  318  517  309   16 text readme.txt
  642  517  309   16 text readme.txt
  308  688  664   16 text No name changes yet
- 832  722   60   28 Button Close
- 844  722   36   28 text Close
- 898  722   74   28 Button disabled Rename
- 910  722   50   28 text Rename
+ 832  722   74   28 Button disabled Rename
+ 844  722   50   28 text Rename
+ 912  722   60   28 Button Close
+ 924  722   36   28 text Close
 
 == 34-new-link
  392  328  138   42 text New Symbolic Link
- 864  328   42   42 Button Close (Esc)
- 877  341   16   16 Image 
  392  376  496   34 Groupbox Leads to
  392  379  226   28 text Leads to
  630  379  258   28 TextInput Leads to = 
@@ -3604,85 +3620,75 @@
  392  410  496   34 Groupbox Name
  392  413  226   28 text Name
  630  413  258   28 TextInput Name = New Link
- 757  462   60   28 Button Close
- 769  462   36   28 text Close
- 823  462   65   28 Button disabled Create
- 835  462   41   28 text Create
+ 757  462   65   28 Button disabled Create
+ 769  462   41   28 text Create
+ 828  462   60   28 Button Close
+ 840  462   36   28 text Close
 
 == 35-delete
  448  348  103   42 text Move to Trash
- 808  348   42   42 Button Close (Esc)
- 821  361   16   16 Image 
  448  402  384   16 text Move 0 items to the Trash?
- 646  442   68   28 Button Cancel
- 658  442   44   28 text Cancel
- 720  442  112   28 Button Move to Trash
- 732  442   88   28 text Move to Trash
+ 646  442  112   28 Button Move to Trash
+ 658  442   88   28 text Move to Trash
+ 764  442   68   28 Button Cancel
+ 776  442   44   28 text Cancel
 
 == 36-delete-permanently
  448  348   47   42 text Delete
- 808  348   42   42 Button Close (Esc)
- 821  361   16   16 Image 
  448  402  384   16 text Delete “notes.md” permanently?
- 694  442   68   28 Button Cancel
- 706  442   44   28 text Cancel
- 768  442   64   28 Button Delete
- 780  442   40   28 text Delete
+ 694  442   64   28 Button Delete
+ 706  442   40   28 text Delete
+ 764  442   68   28 Button Cancel
+ 776  442   44   28 text Cancel
 
 == 37-copy-over
  429  325  202   42 text “readme.txt” Already Exists
- 828  325   42   42 Button Close (Esc)
- 841  338   16   16 Image 
  429  379  423   63 text In “website”: readme.txt.\n\nReplace overwrites files and merges folders. Replace Older does this only for files that are older than the new ones.
- 435  466   68   28 Button Cancel
- 447  466   44   28 text Cancel
- 509  466   51   28 Button Skip
- 521  466   27   28 text Skip
- 566  466   74   28 Button Replace
- 578  466   50   28 text Replace
- 646  466  112   28 Button Replace Older
- 658  466   88   28 text Replace Older
- 764  466   88   28 Button Keep Both
- 776  466   64   28 text Keep Both
+ 435  466   88   28 Button Keep Both
+ 447  466   64   28 text Keep Both
+ 529  466  112   28 Button Replace Older
+ 541  466   88   28 text Replace Older
+ 647  466   74   28 Button Replace
+ 659  466   50   28 text Replace
+ 727  466   51   28 Button Skip
+ 739  466   27   28 text Skip
+ 784  466   68   28 Button Cancel
+ 796  466   44   28 text Cancel
 
 == 38-copy-with-options
- 378  260  218   42 text Copy “notes.md” to “website”
- 878  260   42   42 Button Close (Esc)
- 891  273   16   16 Image 
- 378  308  524   34 Groupbox Existing files
- 378  311  240   28 text Existing files
- 630  311  272   28 Combobox Existing files = Ask
- 639  311  232   28 text Ask
- 880  317   16   16 Image 
- 378  342  524   34 Groupbox Leave out
- 378  345   61   28 text Leave out
- 630  345  272   28 TextInput Leave out = 
- 441  347   24   24 Image About this
- 639  351  254   16 text *.log; .git/; node_modules/
- 446  352   14   14 Image 
- 378  376  524   34 Groupbox Copy hidden files
- 378  379  474   28 text Copy hidden files
- 864  379   38   28 Switch on Copy hidden files
- 378  410  524   34 Groupbox Copy empty folders
- 378  413  474   28 text Copy empty folders
- 864  413   38   28 Switch on Copy empty folders
- 378  444  524   34 Groupbox Folders keep their dates
- 378  447  474   28 text Folders keep their dates
- 864  447   38   28 Switch Folders keep their dates
- 378  478  524   34 Groupbox Check each copy
- 378  481  107   28 text Check each copy
- 864  481   38   28 Switch Check each copy
- 487  483   24   24 Image About this
- 492  488   14   14 Image 
- 771  530   68   28 Button Cancel
- 783  530   44   28 text Cancel
- 845  530   57   28 Button Copy
- 857  530   33   28 text Copy
+ 378  246  218   42 text Copy “notes.md” to “website”
+ 378  294  524   34 Groupbox Existing files
+ 378  297  240   28 text Existing files
+ 630  297  272   28 Combobox Existing files = Ask
+ 639  297  232   28 text Ask
+ 880  303   16   16 Image 
+ 378  328  524   62 Groupbox Leave out
+ 378  331   61   24 text Leave out
+ 441  331   24   24 Image About this
+ 446  336   14   14 Image 
+ 378  359  524   28 TextInput Leave out = 
+ 387  365  506   16 text *.log; .git/; node_modules/
+ 378  390  524   34 Groupbox Copy hidden files
+ 378  393  474   28 text Copy hidden files
+ 864  393   38   28 Switch on Copy hidden files
+ 378  424  524   34 Groupbox Copy empty folders
+ 378  427  474   28 text Copy empty folders
+ 864  427   38   28 Switch on Copy empty folders
+ 378  458  524   34 Groupbox Folders keep their dates
+ 378  461  474   28 text Folders keep their dates
+ 864  461   38   28 Switch Folders keep their dates
+ 378  492  524   34 Groupbox Check each copy
+ 378  495  107   28 text Check each copy
+ 864  495   38   28 Switch Check each copy
+ 487  497   24   24 Image About this
+ 492  502   14   14 Image 
+ 771  544   57   28 Button Copy
+ 783  544   33   28 text Copy
+ 834  544   68   28 Button Cancel
+ 846  544   44   28 text Cancel
 
 == 39-compress
  392  328  131   42 text Compress 0 Items
- 864  328   42   42 Button Close (Esc)
- 877  341   16   16 Image 
  392  376  496   34 Groupbox Name
  392  379  226   28 text Name
  630  379  258   28 TextInput Name = Documents
@@ -3691,15 +3697,13 @@
  630  413  258   28 Combobox Format = zip, which every system can open
  639  413  218   28 text zip, which every system can open
  866  419   16   16 Image 
- 735  462   60   28 Button Close
- 747  462   36   28 text Close
- 801  462   87   28 Button Compress
- 813  462   63   28 text Compress
+ 735  462   87   28 Button Compress
+ 747  462   63   28 text Compress
+ 828  462   60   28 Button Close
+ 840  462   36   28 text Close
 
 == 40-open-with
  308   69  163   42 text Open “notes.md” With
- 948   69   42   42 Button Close (Esc)
- 961   82   16   16 Image 
  308  117  664   34 Groupbox Program
  308  120  307   28 text Program
  627  120  345   28 TextInput Program = 
@@ -3717,15 +3721,13 @@
  309  248  662   26 ListItem Paint
  318  253  309   16 text Paint
  642  253  309   16 text paint {file}
- 848  722   60   28 Button Close
- 860  722   36   28 text Close
- 914  722   58   28 Button disabled Open
- 926  722   34   28 text Open
+ 848  722   58   28 Button disabled Open
+ 860  722   34   28 text Open
+ 912  722   60   28 Button Close
+ 924  722   36   28 text Close
 
 == 41-preview
  238   73   68   42 text notes.md
-1018   73   42   42 Button Close (Esc)
-1031   86   16   16 Image 
  248  128  778 1434 TextInput notes.md = The quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over t
  238  683  804   16 text ~Documents · 0.0 KB
  982  717   60   28 Button Close
@@ -3733,8 +3735,6 @@
 
 == 42-checksums
  203  199  155   42 text Checksums of 0 Files
-1053  199   42   42 Button Close (Esc)
-1066  212   16   16 Image 
  203  247  874   34 Groupbox Kind
  203  250  502   28 text Kind
  717  250  360   28 Combobox Kind = SHA-0
@@ -3764,164 +3764,158 @@
  209  597   16   16 Image 
 
 == 43-properties
- 392  136   68   42 text notes.md
- 864  136   42   42 Button Close (Esc)
- 877  149   16   16 Image 
- 392  184  496   38 Groupbox Where
- 392  187  226   32 text Where
- 630  187  258   32 TextInput Where = ~Documents
- 392  222  496   22 Groupbox Kind
- 392  225  226   16 text Kind
- 630  225  258   16 TextInput Kind = Text document
- 392  244  496   22 Groupbox Modified
- 392  247  226   16 text Modified
- 630  247  258   16 TextInput Modified = Today 0:0
- 392  266  496   22 Groupbox Created
- 392  269  226   16 text Created
- 630  269  258   16 TextInput Created = Today 0:0
- 392  288  496   22 Groupbox Accessed
- 392  291  226   16 text Accessed
- 630  291  258   16 TextInput Accessed = Today 0:0
- 392  310  496   22 Groupbox Size
- 392  313  226   16 text Size
- 630  313  258   16 TextInput Size = 0.0 KB (0 bytes)
- 392  332  496   33 Groupbox Owner
- 392  344  496   15 text Owner
- 392  365  496   34 Groupbox User
- 392  368  226   28 text User
- 630  368  224   28 TextInput User = 
- 860  368   28   28 Button Choices
- 639  374  206   16 text user
- 866  374   16   16 Image 
- 392  399  496   34 Groupbox Group
- 392  402  226   28 text Group
- 630  402  224   28 TextInput Group = 
- 860  402   28   28 Button Choices
- 639  408  206   16 text user
- 866  408   16   16 Image 
- 392  433  496   33 Groupbox Permissions
- 392  445  496   15 text Permissions
- 392  466   90   28 text 
- 392  466  496   28 Groupbox 
- 509  472   32   16 text Read
- 594  472   33   16 text Write
- 670  472   50   16 text Execute
- 392  494   90   28 text Owner
- 392  494  496   28 Groupbox Owner
- 511  494   28   28 Checkbox on Owner: Read
- 596  494   28   28 Checkbox on Owner: Write
- 681  494   28   28 Checkbox Owner: Execute
- 738  494  102   28 Checkbox Owner: Set user ID
- 766  494   68   28 text Set user ID
- 519  502   12   12 Image 
- 604  502   12   12 Image 
- 392  522   90   28 text Group
- 392  522  496   28 Groupbox Group
- 511  522   28   28 Checkbox on Group: Read
- 596  522   28   28 Checkbox Group: Write
- 681  522   28   28 Checkbox Group: Execute
- 738  522  111   28 Checkbox Group: Set group ID
- 766  522   77   28 text Set group ID
- 519  530   12   12 Image 
- 392  550   90   28 text Others
- 392  550  496   28 Groupbox Others
- 511  550   28   28 Checkbox on Others: Read
- 596  550   28   28 Checkbox Others: Write
- 681  550   28   28 Checkbox Others: Execute
- 738  550   72   28 Checkbox Others: Sticky
- 766  550   38   28 text Sticky
- 519  558   12   12 Image 
- 392  578  496   24 Groupbox Result
- 392  581  226   18 text Result
- 630  581  258   18 TextInput Result = 0 rw-r--r--
- 392  602  496   34 Groupbox Change
- 392  605   48   28 text Change
- 630  605  258   28 TextInput Change = 
- 442  607   24   24 Image About this
- 639  611  240   16 text No change
- 447  612   14   14 Image 
- 762  654   60   28 Button Close
- 774  654   36   28 text Close
- 828  654   60   28 Button disabled Apply
- 840  654   36   28 text Apply
+ 392  126   68   42 text notes.md
+ 392  174  496   38 Groupbox Where
+ 392  177  226   32 text Where
+ 630  177  258   32 TextInput Where = ~Documents
+ 392  212  496   22 Groupbox Kind
+ 392  215  226   16 text Kind
+ 630  215  258   16 TextInput Kind = Text document
+ 392  234  496   22 Groupbox Modified
+ 392  237  226   16 text Modified
+ 630  237  258   16 TextInput Modified = Today 0:0
+ 392  256  496   22 Groupbox Created
+ 392  259  226   16 text Created
+ 630  259  258   16 TextInput Created = Today 0:0
+ 392  278  496   22 Groupbox Accessed
+ 392  281  226   16 text Accessed
+ 630  281  258   16 TextInput Accessed = Today 0:0
+ 392  300  496   22 Groupbox Size
+ 392  303  226   16 text Size
+ 630  303  258   16 TextInput Size = 0.0 KB (0 bytes)
+ 392  322  496   33 Groupbox Owner
+ 392  334  496   15 text Owner
+ 392  355  496   34 Groupbox User
+ 392  358  226   28 text User
+ 630  358  224   28 TextInput User = 
+ 860  358   28   28 Button Choices
+ 639  364  206   16 text user
+ 866  364   16   16 Image 
+ 392  389  496   34 Groupbox Group
+ 392  392  226   28 text Group
+ 630  392  224   28 TextInput Group = 
+ 860  392   28   28 Button Choices
+ 639  398  206   16 text user
+ 866  398   16   16 Image 
+ 392  423  496   33 Groupbox Permissions
+ 392  435  496   15 text Permissions
+ 392  456   90   28 text 
+ 392  456  496   28 Groupbox 
+ 509  462   32   16 text Read
+ 594  462   33   16 text Write
+ 670  462   50   16 text Execute
+ 392  484   90   28 text Owner
+ 392  484  496   28 Groupbox Owner
+ 511  484   28   28 Checkbox on Owner: Read
+ 596  484   28   28 Checkbox on Owner: Write
+ 681  484   28   28 Checkbox Owner: Execute
+ 738  484  102   28 Checkbox Owner: Set user ID
+ 766  484   68   28 text Set user ID
+ 519  492   12   12 Image 
+ 604  492   12   12 Image 
+ 392  512   90   28 text Group
+ 392  512  496   28 Groupbox Group
+ 511  512   28   28 Checkbox on Group: Read
+ 596  512   28   28 Checkbox Group: Write
+ 681  512   28   28 Checkbox Group: Execute
+ 738  512  111   28 Checkbox Group: Set group ID
+ 766  512   77   28 text Set group ID
+ 519  520   12   12 Image 
+ 392  540   90   28 text Others
+ 392  540  496   28 Groupbox Others
+ 511  540   28   28 Checkbox on Others: Read
+ 596  540   28   28 Checkbox Others: Write
+ 681  540   28   28 Checkbox Others: Execute
+ 738  540   72   28 Checkbox Others: Sticky
+ 766  540   38   28 text Sticky
+ 519  548   12   12 Image 
+ 392  568  496   44 Groupbox Result
+ 392  571  496   16 text Result
+ 392  591  496   18 TextInput Result = 0 rw-r--r--
+ 392  612  496   34 Groupbox Change
+ 392  615   48   28 text Change
+ 630  615  258   28 TextInput Change = 
+ 442  617   24   24 Image About this
+ 639  621  240   16 text No change
+ 447  622   14   14 Image 
+ 762  664   60   28 Button disabled Apply
+ 774  664   36   28 text Apply
+ 828  664   60   28 Button Close
+ 840  664   36   28 text Close
 
 == 44-properties-of-many
- 392  154   53   42 text 0 items
- 864  154   42   42 Button Close (Esc)
- 877  167   16   16 Image 
- 392  202  496   38 Groupbox Where
- 392  205  226   32 text Where
- 630  205  258   32 TextInput Where = ~Documents
- 392  240  496   22 Groupbox Size
- 392  243  226   16 text Size
- 630  243  258   16 TextInput Size = 0.0 KB (0 bytes)
- 392  262  496   33 Groupbox Owner
- 392  274  496   15 text Owner
- 392  295  496   34 Groupbox User
- 392  298  226   28 text User
- 630  298  224   28 TextInput User = 
- 860  298   28   28 Button Choices
- 639  304  206   16 text user
- 866  304   16   16 Image 
- 392  329  496   34 Groupbox Group
- 392  332  226   28 text Group
- 630  332  224   28 TextInput Group = 
- 860  332   28   28 Button Choices
- 639  338  206   16 text user
- 866  338   16   16 Image 
- 392  363  496   33 Groupbox Permissions
- 392  375  496   15 text Permissions
- 392  396   90   28 text 
- 392  396  496   28 Groupbox 
- 509  402   32   16 text Read
- 594  402   33   16 text Write
- 670  402   50   16 text Execute
- 392  424   90   28 text Owner
- 392  424  496   28 Groupbox Owner
- 511  424   28   28 Checkbox on Owner: Read
- 596  424   28   28 Checkbox on Owner: Write
- 681  424   28   28 Checkbox Owner: Execute
- 738  424  102   28 Checkbox Owner: Set user ID
- 766  424   68   28 text Set user ID
- 519  432   12   12 Image 
- 604  432   12   12 Image 
- 392  452   90   28 text Group
- 392  452  496   28 Groupbox Group
- 511  452   28   28 Checkbox on Group: Read
- 596  452   28   28 Checkbox Group: Write
- 681  452   28   28 Checkbox Group: Execute
- 738  452  111   28 Checkbox Group: Set group ID
- 766  452   77   28 text Set group ID
- 519  460   12   12 Image 
- 392  480   90   28 text Others
- 392  480  496   28 Groupbox Others
- 511  480   28   28 Checkbox on Others: Read
- 596  480   28   28 Checkbox Others: Write
- 681  480   28   28 Checkbox Others: Execute
- 738  480   72   28 Checkbox Others: Sticky
- 766  480   38   28 text Sticky
- 519  488   12   12 Image 
- 392  508  496   42 Groupbox Result
- 392  511  226   36 text Result
- 630  511  258   36 TextInput Result = The items have different permissions
- 392  550  496   34 Groupbox Change
- 392  553   48   28 text Change
- 630  553  258   28 TextInput Change = 
- 442  555   24   24 Image About this
- 639  559  240   16 text No change
- 447  560   14   14 Image 
- 392  584  496   34 Groupbox Apply to enclosed items
- 392  587  446   28 text Apply to enclosed items
- 850  587   38   28 Switch Apply to enclosed items
- 762  636   60   28 Button Close
- 774  636   36   28 text Close
- 828  636   60   28 Button disabled Apply
- 840  636   36   28 text Apply
+ 392  153   53   42 text 0 items
+ 392  201  496   38 Groupbox Where
+ 392  204  226   32 text Where
+ 630  204  258   32 TextInput Where = ~Documents
+ 392  239  496   22 Groupbox Size
+ 392  242  226   16 text Size
+ 630  242  258   16 TextInput Size = 0.0 KB (0 bytes)
+ 392  261  496   33 Groupbox Owner
+ 392  273  496   15 text Owner
+ 392  294  496   34 Groupbox User
+ 392  297  226   28 text User
+ 630  297  224   28 TextInput User = 
+ 860  297   28   28 Button Choices
+ 639  303  206   16 text user
+ 866  303   16   16 Image 
+ 392  328  496   34 Groupbox Group
+ 392  331  226   28 text Group
+ 630  331  224   28 TextInput Group = 
+ 860  331   28   28 Button Choices
+ 639  337  206   16 text user
+ 866  337   16   16 Image 
+ 392  362  496   33 Groupbox Permissions
+ 392  374  496   15 text Permissions
+ 392  395   90   28 text 
+ 392  395  496   28 Groupbox 
+ 509  401   32   16 text Read
+ 594  401   33   16 text Write
+ 670  401   50   16 text Execute
+ 392  423   90   28 text Owner
+ 392  423  496   28 Groupbox Owner
+ 511  423   28   28 Checkbox on Owner: Read
+ 596  423   28   28 Checkbox on Owner: Write
+ 681  423   28   28 Checkbox Owner: Execute
+ 738  423  102   28 Checkbox Owner: Set user ID
+ 766  423   68   28 text Set user ID
+ 519  431   12   12 Image 
+ 604  431   12   12 Image 
+ 392  451   90   28 text Group
+ 392  451  496   28 Groupbox Group
+ 511  451   28   28 Checkbox on Group: Read
+ 596  451   28   28 Checkbox Group: Write
+ 681  451   28   28 Checkbox Group: Execute
+ 738  451  111   28 Checkbox Group: Set group ID
+ 766  451   77   28 text Set group ID
+ 519  459   12   12 Image 
+ 392  479   90   28 text Others
+ 392  479  496   28 Groupbox Others
+ 511  479   28   28 Checkbox on Others: Read
+ 596  479   28   28 Checkbox Others: Write
+ 681  479   28   28 Checkbox Others: Execute
+ 738  479   72   28 Checkbox Others: Sticky
+ 766  479   38   28 text Sticky
+ 519  487   12   12 Image 
+ 392  507  496   44 Groupbox Result
+ 392  510  496   16 text Result
+ 392  530  496   18 TextInput Result = The items have different permissions
+ 392  551  496   34 Groupbox Change
+ 392  554   48   28 text Change
+ 630  554  258   28 TextInput Change = 
+ 442  556   24   24 Image About this
+ 639  560  240   16 text No change
+ 447  561   14   14 Image 
+ 392  585  496   34 Groupbox Apply to enclosed items
+ 392  588  446   28 text Apply to enclosed items
+ 850  588   38   28 Switch Apply to enclosed items
+ 762  637   60   28 Button disabled Apply
+ 774  637   36   28 text Apply
+ 828  637   60   28 Button Close
+ 840  637   36   28 text Close
 
 == 45-find
  308   69  150   42 text Find in “Documents”
- 948   69   42   42 Button Close (Esc)
- 961   82   16   16 Image 
  308  117  664   34 Groupbox Name
  308  120  307   28 text Name
  627  120  345   28 TextInput Name = 
@@ -3956,15 +3950,13 @@
  309  392  662  311 List 
  308  722   66   28 Button Save…
  320  722   42   28 text Save…
- 855  722   60   28 Button Close
- 867  722   36   28 text Close
- 921  722   51   28 Button Find
- 933  722   27   28 text Find
+ 855  722   51   28 Button Find
+ 867  722   27   28 text Find
+ 912  722   60   28 Button Close
+ 924  722   36   28 text Close
 
 == 46-quick-open
  392  199   85   42 text Quick Open
- 864  199   42   42 Button Close (Esc)
- 877  212   16   16 Image 
  392  253  496   28 TextInput Folder, file, favorite or server = 
  398  259   16   16 Image 
  420  259  459   16 text Folder, file, favorite or server
@@ -3997,15 +3989,13 @@
  424  538  443   16 text Reports
  402  546   16   16 Image 
  424  554  443   15 text ~Documents
- 764  591   60   28 Button Close
- 776  591   36   28 text Close
- 830  591   58   28 Button Open
- 842  591   34   28 text Open
+ 764  591   58   28 Button Open
+ 776  591   34   28 text Open
+ 828  591   60   28 Button Close
+ 840  591   36   28 text Close
 
 == 47-quick-select
  448  317  124   42 text Select by Pattern
- 808  317   42   42 Button Close (Esc)
- 821  330   16   16 Image 
  448  365  384   34 Groupbox Pattern
  448  368  384   28 TextInput Pattern = 
  457  374  366   16 text *.php *.js, README*
@@ -4015,15 +4005,13 @@
  641  402  160   28 text Select only these
  810  408   16   16 Image 
  448  439  384   16 text 0 matches
- 695  473   68   28 Button Cancel
- 707  473   44   28 text Cancel
- 769  473   63   28 Button disabled Select
- 781  473   39   28 text Select
+ 695  473   63   28 Button disabled Select
+ 707  473   39   28 text Select
+ 764  473   68   28 Button Cancel
+ 776  473   44   28 text Cancel
 
 == 48-view-options
  378   73   97   42 text View Options
- 878   73   42   42 Button Close (Esc)
- 891   86   16   16 Image 
  378  121  524   34 Groupbox These options are for
  378  124  200   28 text These options are for
  630  124  272   28 Combobox These options are for = All Folders
@@ -4088,15 +4076,13 @@
  378  666  434   28 text Extension
  864  666   38   28 Switch Extension
  378  697  524   34 Groupbox Tags
- 680  717   60   28 Button Close
- 692  717   36   28 text Close
- 746  717  156   28 Button Apply to All Folders…
- 758  717  132   28 text Apply to All Folders…
+ 680  717  156   28 Button Apply to All Folders…
+ 692  717  132   28 text Apply to All Folders…
+ 842  717   60   28 Button Close
+ 854  717   36   28 text Close
 
 == 49-tab-options
  392  294   87   42 text Tab Options
- 864  294   42   42 Button Close (Esc)
- 877  307   16   16 Image 
  392  342  496   34 Groupbox Name
  392  345  226   28 text Name
  630  345  258   28 TextInput Name = 
@@ -4114,15 +4100,13 @@
  392  444  496   34 Groupbox Pinned
  392  447  446   28 text Pinned
  850  447   38   28 Switch Pinned
- 762  496   60   28 Button Close
- 774  496   36   28 text Close
- 828  496   60   28 Button Apply
- 840  496   36   28 text Apply
+ 762  496   60   28 Button Apply
+ 774  496   36   28 text Apply
+ 828  496   60   28 Button Close
+ 840  496   36   28 text Close
 
 == 50-connect
  448  294  132   42 text Connect to Server
- 808  294   42   42 Button Close (Esc)
- 821  307   16   16 Image 
  448  342  384   34 Groupbox Host
  448  345  172   28 text Host
  632  345  200   28 TextInput Host = 
@@ -4143,15 +4127,13 @@
  641  453   93   16 text any of your keys
  448  496  119   28 Button More Options…
  460  496   95   28 text More Options…
- 682  496   68   28 Button Cancel
- 694  496   44   28 text Cancel
- 756  496   76   28 Button Connect
- 768  496   52   28 text Connect
+ 682  496   76   28 Button Connect
+ 694  496   52   28 text Connect
+ 764  496   68   28 Button Cancel
+ 776  496   44   28 text Cancel
 
 == 51-connections
  210   69   92   42 text Connections
-1046   69   42   42 Button Close (Esc)
-1059   82   16   16 Image 
  199  117  225   28 TextInput Search connections = 
  205  123   16   16 Image 
  227  123  188   16 text Search connections
@@ -4264,32 +4246,31 @@
  623  666   24   24 Image About this
 1048  670   16   16 Image 
  628  671   14   14 Image 
- 448  695  622   34 Groupbox Leave out
+ 448  695  622   66 Groupbox Leave out
  448  698   61   28 text Leave out
- 747  698  323   28 TextInput Leave out = 
  511  700   24   24 Image About this
- 756  704  305   16 text *.log; .git/; node_modules/
  448  722   28   28 Button disabled Delete
  482  722   28   28 Button disabled Duplicate
- 867  722   60   28 Button Close
- 879  722   36   28 text Close
- 933  722   55   28 Button disabled Save
- 945  722   31   28 text Save
- 994  722   76   28 Button Connect
-1006  722   52   28 text Connect
- 199  727  108   28 Button New
- 250  727   28   28 text New
- 314  727  110   28 Button Import…
- 343  727   52   28 text Import…
+ 867  722   76   28 Button Connect
+ 879  722   52   28 text Connect
+ 949  722   55   28 Button disabled Save
+ 961  722   31   28 text Save
+1010  722   60   28 Button Close
+1022  722   36   28 text Close
+ 199  727  100   28 Button New
+ 246  727   28   28 text New
+ 304  727  120   28 Button Import…
+ 329  727   52   28 text Import…
  454  728   16   16 Image 
  488  728   16   16 Image 
- 228  733   16   16 Image 
+ 224  733   16   16 Image 
+ 387  735   12   12 Image 
 
 == 52-menu-of-favorites
  426   66  147   24 Button user
  452   66  115   24 text user
- 573   66   24   24 Button Edit “user”
- 597   66   24   24 Button Remove “user”
+ 573   66   24   24 Button Edit Favorite “user”
+ 597   66   24   24 Button Remove from Favorites “user”
  432   71   14   14 Image 
  578   71   14   14 Image 
  602   71   14   14 Image 
@@ -4308,8 +4289,6 @@
 
 == 53-connection
  210   69   92   42 text Connections
-1046   69   42   42 Button Close (Esc)
-1059   82   16   16 Image 
  199  117  225   28 TextInput Search connections = 
  205  123   16   16 Image 
  227  123  188   16 text Search connections
@@ -4421,31 +4400,28 @@
  623  666   24   24 Image About this
 1048  670   16   16 Image 
  628  671   14   14 Image 
- 448  695  622   34 Groupbox Leave out
+ 448  695  622   66 Groupbox Leave out
  448  698   61   28 text Leave out
- 747  698  323   28 TextInput Leave out = 
  511  700   24   24 Image About this
- 756  704  305   16 text *.log; .git/; node_modules/
  448  722   28   28 Button disabled Delete
  482  722   28   28 Button Duplicate
- 867  722   60   28 Button Close
- 879  722   36   28 text Close
- 933  722   55   28 Button disabled Save
- 945  722   31   28 text Save
- 994  722   76   28 Button Connect
-1006  722   52   28 text Connect
- 199  727  108   28 Button New
- 250  727   28   28 text New
- 314  727  110   28 Button Import…
- 343  727   52   28 text Import…
+ 867  722   76   28 Button Connect
+ 879  722   52   28 text Connect
+ 949  722   55   28 Button disabled Save
+ 961  722   31   28 text Save
+1010  722   60   28 Button Close
+1022  722   36   28 text Close
+ 199  727  100   28 Button New
+ 246  727   28   28 text New
+ 304  727  120   28 Button Import…
+ 329  727   52   28 text Import…
  454  728   16   16 Image 
  488  728   16   16 Image 
- 228  733   16   16 Image 
+ 224  733   16   16 Image 
+ 387  735   12   12 Image 
 
 == 54-icon-of-a-connection
  441   91   32   42 text Icon
- 815   91   42   42 Button Close (Esc)
- 828  104   16   16 Image 
  441  145  398   28 TextInput Search icons = 
  447  151   16   16 Image 
  469  151  361   16 text Search icons
@@ -4619,8 +4595,6 @@
 
 == 55-server
  364   91  163   42 text Information about web
- 892   91   42   42 Button Close (Esc)
- 905  104   16   16 Image 
  365  146  550  496 List 
  364  649  552   32 text Can’t connect: ssh: Could not resolve hostname web: No address associated with hostname
  856  699   60   28 Button Close
@@ -4628,8 +4602,6 @@
 
 == 56-keys
  252   73   70   42 text SSH Keys
-1004   73   42   42 Button Close (Esc)
-1017   86   16   16 Image 
  241  121  127   30 ListItem Keys
  241  121  127  629 List 
  250  128   16   16 Image 
@@ -4682,8 +4654,6 @@
 
 == 58-keys-import
  448  328   93   42 text Import office
- 808  328   42   42 Button Close (Esc)
- 821  341   16   16 Image 
  448  376  384   34 Groupbox Passphrase
  448  379  172   28 text Passphrase
  632  379  200   28 TextInput Passphrase = 
@@ -4691,174 +4661,170 @@
  448  410  384   34 Groupbox Save the passphrase
  448  413  334   28 text Save the passphrase
  794  413   38   28 Switch Save the passphrase
- 694  462   68   28 Button Cancel
- 706  462   44   28 text Cancel
- 768  462   64   28 Button disabled Import
- 780  462   40   28 text Import
+ 694  462   64   28 Button disabled Import
+ 706  462   40   28 text Import
+ 764  462   68   28 Button Cancel
+ 776  462   44   28 text Cancel
 
 == 59-sync
  189   69  138   42 text Compare and Sync
-1067   69   42   42 Button Close (Esc)
-1080   82   16   16 Image 
- 189  117  439   42 Groupbox Left
- 652  117  439   42 Groupbox Right
- 189  120  208   36 text Left
- 408  120  220   36 TextInput Left = ~Documents
- 652  120  208   36 text Right
- 872  120  220   36 TextInput Right = ~Projects/website
- 189  159  439   34 Groupbox Direction
- 652  159  439   34 Groupbox Compare by
- 189  162  208   28 text Direction
- 408  162  220   28 Combobox Direction = Left → Right
- 418  162  180   28 text Left → Right
- 652  162  208   28 text Compare by
- 872  162  220   28 Combobox Compare by = Size and time
- 880  162  180   28 text Size and time
- 606  168   16   16 Image 
-1069  168   16   16 Image 
- 189  193  439   34 Groupbox Delete what the source does not have
- 652  193  439   34 Groupbox Only files that are on both sides
- 189  196  389   28 text Delete what the source does not have
- 590  196   38   28 Switch Delete what the source does not have
- 652  196  389   28 text Only files that are on both sides
-1053  196   38   28 Switch Only files that are on both sides
- 189  227  439   34 Groupbox Include subfolders
- 652  227  439   34 Groupbox Include hidden files
- 189  230  389   28 text Include subfolders
- 590  230   38   28 Switch on Include subfolders
- 652  230  389   28 text Include hidden files
-1053  230   38   28 Switch on Include hidden files
- 189  261  439   34 Groupbox Only the selected items
- 652  261  439   34 Groupbox Leave out
- 189  264  389   28 text Only the selected items
- 590  264   38   28 Switch Only the selected items
- 652  264  208   28 text Leave out
- 872  264  220   28 TextInput Leave out = 
- 880  270  202   16 text *.log; .git/; /build
- 189  295  439   34 Groupbox Show
- 189  298  208   28 text Show
- 408  298  220   28 Combobox disabled Show = Everything
- 418  298  180   28 text Everything
- 606  304   16   16 Image 
- 199  346  206   15 text Name
- 420  346  206   15 text Action
- 641  346  206   15 text Left
- 862  346  206   15 text Right
- 190  366  900  337 List 
+ 189  117  439   44 Groupbox Left
+ 652  117  439   44 Groupbox Right
+ 189  120  439   16 text Left
+ 652  120  439   16 text Right
+ 189  140  439   18 TextInput Left = ~Documents
+ 652  140  439   18 TextInput Right = ~Projects/website
+ 189  161  439   34 Groupbox Direction
+ 652  161  439   34 Groupbox Compare by
+ 189  164  208   28 text Direction
+ 408  164  220   28 Combobox Direction = Left → Right
+ 418  164  180   28 text Left → Right
+ 652  164  208   28 text Compare by
+ 872  164  220   28 Combobox Compare by = Size and time
+ 880  164  180   28 text Size and time
+ 606  170   16   16 Image 
+1069  170   16   16 Image 
+ 189  195  439   34 Groupbox Delete what the source does not have
+ 652  195  439   34 Groupbox Only files that are on both sides
+ 189  198  389   28 text Delete what the source does not have
+ 590  198   38   28 Switch Delete what the source does not have
+ 652  198  389   28 text Only files that are on both sides
+1053  198   38   28 Switch Only files that are on both sides
+ 189  229  439   34 Groupbox Include subfolders
+ 652  229  439   34 Groupbox Include hidden files
+ 189  232  389   28 text Include subfolders
+ 590  232   38   28 Switch on Include subfolders
+ 652  232  389   28 text Include hidden files
+1053  232   38   28 Switch on Include hidden files
+ 189  263  439   54 Groupbox Only the selected items
+ 652  263  439   54 Groupbox Leave out
+ 189  266  389   28 text Only the selected items
+ 590  266   38   28 Switch Only the selected items
+ 652  266  439   16 text Leave out
+ 652  286  439   28 TextInput Leave out = 
+ 661  292  421   16 text *.log; .git/; /build
+ 189  317  439   34 Groupbox Show
+ 189  320  208   28 text Show
+ 408  320  220   28 Combobox disabled Show = Everything
+ 418  320  180   28 text Everything
+ 606  326   16   16 Image 
+ 199  368  206   15 text Name
+ 420  368  206   15 text Action
+ 641  368  206   15 text Left
+ 862  368  206   15 text Right
+ 190  388  900  315 List 
  189  722   66   28 Button Save…
  201  722   42   28 text Save…
  261  722  105   28 Button Keep in Sync
  273  722   81   28 text Keep in Sync
  372  722  120   28 Button disabled Compare Again
  384  722   96   28 text Compare Again
- 944  722   60   28 Button Close
- 956  722   36   28 text Close
-1010  722   81   28 Button Compare
-1022  722   57   28 text Compare
+ 944  722   81   28 Button Compare
+ 956  722   57   28 text Compare
+1031  722   60   28 Button Close
+1043  722   36   28 text Close
 
 == 60-sync-with-differences
  189   69  138   42 text Compare and Sync
-1067   69   42   42 Button Close (Esc)
-1080   82   16   16 Image 
- 189  117  439   42 Groupbox Left
- 652  117  439   42 Groupbox Right
- 189  120  208   36 text Left
- 408  120  220   36 TextInput Left = ~Documents
- 652  120  208   36 text Right
- 872  120  220   36 TextInput Right = ~Projects/website
- 189  159  439   34 Groupbox Direction
- 652  159  439   34 Groupbox Compare by
- 189  162  208   28 text Direction
- 408  162  220   28 Combobox Direction = Left → Right
- 418  162  180   28 text Left → Right
- 652  162  208   28 text Compare by
- 872  162  220   28 Combobox Compare by = Size and time
- 880  162  180   28 text Size and time
- 606  168   16   16 Image 
-1069  168   16   16 Image 
- 189  193  439   34 Groupbox Delete what the source does not have
- 652  193  439   34 Groupbox Only files that are on both sides
- 189  196  389   28 text Delete what the source does not have
- 590  196   38   28 Switch Delete what the source does not have
- 652  196  389   28 text Only files that are on both sides
-1053  196   38   28 Switch Only files that are on both sides
- 189  227  439   34 Groupbox Include subfolders
- 652  227  439   34 Groupbox Include hidden files
- 189  230  389   28 text Include subfolders
- 590  230   38   28 Switch on Include subfolders
- 652  230  389   28 text Include hidden files
-1053  230   38   28 Switch on Include hidden files
- 189  261  439   34 Groupbox Only the selected items
- 652  261  439   34 Groupbox Leave out
- 189  264  389   28 text Only the selected items
- 590  264   38   28 Switch Only the selected items
- 652  264  208   28 text Leave out
- 872  264  220   28 TextInput Leave out = 
- 880  270  202   16 text *.log; .git/; /build
- 189  295  439   34 Groupbox Show
- 189  298  208   28 text Show
- 408  298  220   28 Combobox Show = Everything
- 418  298  180   28 text Everything
- 606  304   16   16 Image 
- 199  346  206   15 text Name
- 420  346  206   15 text Action
- 641  346  206   15 text Left
- 862  346  206   15 text Right
- 190  366  900   26 ListItem .hidden
- 190  366  900  315 List 
- 221  371  184   16 text .hidden
- 420  371  206   16 text Copy to the right
- 641  371  206   16 text 0 B, Today 0:0
- 862  371  206   16 text —
- 201  373   12   12 Image 
- 190  392  900   26 ListItem Letters/
- 221  397  184   16 text Letters/
- 420  397  206   16 text Copy to the right
- 641  397  206   16 text Folder
- 862  397  206   16 text —
- 201  399   12   12 Image 
- 190  418  900   26 ListItem Reports/
- 221  423  184   16 text Reports/
- 420  423  206   16 text Copy to the right
- 641  423  206   16 text Folder
- 862  423  206   16 text —
- 201  425   12   12 Image 
- 190  444  900   26 ListItem a very long file name that does not fit into a narrow column of the list.txt
- 221  449  184   16 text a very long file name that does not fit into a narrow column of the list.txt
- 420  449  206   16 text Copy to the right
- 641  449  206   16 text 0 B, Today 0:0
- 862  449  206   16 text —
- 201  451   12   12 Image 
- 190  470  900   26 ListItem backup.tar.gz
- 221  475  184   16 text backup.tar.gz
- 420  475  206   16 text Copy to the right
- 641  475  206   16 text 0.0 MB, Today 0:0
- 862  475  206   16 text —
- 201  477   12   12 Image 
- 190  496  900   26 ListItem minutes of the meeting.odt
- 221  501  184   16 text minutes of the meeting.odt
- 420  501  206   16 text Copy to the right
- 641  501  206   16 text 0 KB, Today 0:0
- 862  501  206   16 text —
- 201  503   12   12 Image 
- 190  522  900   26 ListItem notes.md
- 221  527  184   16 text notes.md
- 420  527  206   16 text Copy to the right
- 641  527  206   16 text 0.0 KB, Today 0:0
- 862  527  206   16 text —
- 201  529   12   12 Image 
- 190  548  900   26 ListItem readme.txt
- 221  553  184   16 text readme.txt
- 420  553  206   16 text Copy to the right
- 641  553  206   16 text 0.0 KB, Today 0:0
- 862  553  206   16 text 0 B, Today 0:0
- 201  555   12   12 Image 
- 190  574  900   26 ListItem script.sh
- 221  579  184   16 text script.sh
- 420  579  206   16 text Copy to the right
- 641  579  206   16 text 0 B, Today 0:0
- 862  579  206   16 text —
- 201  581   12   12 Image 
+ 189  117  439   44 Groupbox Left
+ 652  117  439   44 Groupbox Right
+ 189  120  439   16 text Left
+ 652  120  439   16 text Right
+ 189  140  439   18 TextInput Left = ~Documents
+ 652  140  439   18 TextInput Right = ~Projects/website
+ 189  161  439   34 Groupbox Direction
+ 652  161  439   34 Groupbox Compare by
+ 189  164  208   28 text Direction
+ 408  164  220   28 Combobox Direction = Left → Right
+ 418  164  180   28 text Left → Right
+ 652  164  208   28 text Compare by
+ 872  164  220   28 Combobox Compare by = Size and time
+ 880  164  180   28 text Size and time
+ 606  170   16   16 Image 
+1069  170   16   16 Image 
+ 189  195  439   34 Groupbox Delete what the source does not have
+ 652  195  439   34 Groupbox Only files that are on both sides
+ 189  198  389   28 text Delete what the source does not have
+ 590  198   38   28 Switch Delete what the source does not have
+ 652  198  389   28 text Only files that are on both sides
+1053  198   38   28 Switch Only files that are on both sides
+ 189  229  439   34 Groupbox Include subfolders
+ 652  229  439   34 Groupbox Include hidden files
+ 189  232  389   28 text Include subfolders
+ 590  232   38   28 Switch on Include subfolders
+ 652  232  389   28 text Include hidden files
+1053  232   38   28 Switch on Include hidden files
+ 189  263  439   54 Groupbox Only the selected items
+ 652  263  439   54 Groupbox Leave out
+ 189  266  389   28 text Only the selected items
+ 590  266   38   28 Switch Only the selected items
+ 652  266  439   16 text Leave out
+ 652  286  439   28 TextInput Leave out = 
+ 661  292  421   16 text *.log; .git/; /build
+ 189  317  439   34 Groupbox Show
+ 189  320  208   28 text Show
+ 408  320  220   28 Combobox Show = Everything
+ 418  320  180   28 text Everything
+ 606  326   16   16 Image 
+ 199  368  206   15 text Name
+ 420  368  206   15 text Action
+ 641  368  206   15 text Left
+ 862  368  206   15 text Right
+ 190  388  900   26 ListItem .hidden
+ 190  388  900  293 List 
+ 221  393  184   16 text .hidden
+ 420  393  206   16 text Copy to the right
+ 641  393  206   16 text 0 B, Today 0:0
+ 862  393  206   16 text —
+ 201  395   12   12 Image 
+ 190  414  900   26 ListItem Letters/
+ 221  419  184   16 text Letters/
+ 420  419  206   16 text Copy to the right
+ 641  419  206   16 text Folder
+ 862  419  206   16 text —
+ 201  421   12   12 Image 
+ 190  440  900   26 ListItem Reports/
+ 221  445  184   16 text Reports/
+ 420  445  206   16 text Copy to the right
+ 641  445  206   16 text Folder
+ 862  445  206   16 text —
+ 201  447   12   12 Image 
+ 190  466  900   26 ListItem a very long file name that does not fit into a narrow column of the list.txt
+ 221  471  184   16 text a very long file name that does not fit into a narrow column of the list.txt
+ 420  471  206   16 text Copy to the right
+ 641  471  206   16 text 0 B, Today 0:0
+ 862  471  206   16 text —
+ 201  473   12   12 Image 
+ 190  492  900   26 ListItem backup.tar.gz
+ 221  497  184   16 text backup.tar.gz
+ 420  497  206   16 text Copy to the right
+ 641  497  206   16 text 0.0 MB, Today 0:0
+ 862  497  206   16 text —
+ 201  499   12   12 Image 
+ 190  518  900   26 ListItem minutes of the meeting.odt
+ 221  523  184   16 text minutes of the meeting.odt
+ 420  523  206   16 text Copy to the right
+ 641  523  206   16 text 0 KB, Today 0:0
+ 862  523  206   16 text —
+ 201  525   12   12 Image 
+ 190  544  900   26 ListItem notes.md
+ 221  549  184   16 text notes.md
+ 420  549  206   16 text Copy to the right
+ 641  549  206   16 text 0.0 KB, Today 0:0
+ 862  549  206   16 text —
+ 201  551   12   12 Image 
+ 190  570  900   26 ListItem readme.txt
+ 221  575  184   16 text readme.txt
+ 420  575  206   16 text Copy to the right
+ 641  575  206   16 text 0.0 KB, Today 0:0
+ 862  575  206   16 text 0 B, Today 0:0
+ 201  577   12   12 Image 
+ 190  596  900   26 ListItem script.sh
+ 221  601  184   16 text script.sh
+ 420  601  206   16 text Copy to the right
+ 641  601  206   16 text 0 B, Today 0:0
+ 862  601  206   16 text —
+ 201  603   12   12 Image 
  189  688  902   16 text 0 to copy (0.0 MB)
  189  722   66   28 Button Save…
  201  722   42   28 text Save…
@@ -4866,15 +4832,13 @@
  273  722   81   28 text Keep in Sync
  372  722  120   28 Button Compare Again
  384  722   96   28 text Compare Again
- 970  722   60   28 Button Close
- 982  722   36   28 text Close
-1036  722   55   28 Button Sync
-1048  722   31   28 text Sync
+ 970  722   55   28 Button Sync
+ 982  722   31   28 text Sync
+1031  722   60   28 Button Close
+1043  722   36   28 text Close
 
 == 61-saved
  224  199  196   42 text Saved Syncs and Searches
-1032  199   42   42 Button Close (Esc)
-1045  212   16   16 Image 
  234  258  189   15 text Name
  438  258  189   15 text From
  642  258  189   15 text To
@@ -4892,8 +4856,6 @@
 
 == 62-workspaces
  427  253   91   42 text Workspaces
- 829  253   42   42 Button Close (Esc)
- 842  266   16   16 Image 
  428  308  424   40 ListItem Website
  428  308  424  210 List 
  459  312  373   16 text Website
@@ -4903,15 +4865,13 @@
  439  537  125   28 text Save Current Tabs…
  582  537   75   28 Button Delete…
  594  537   51   28 text Delete…
- 729  537   60   28 Button Close
- 741  537   36   28 text Close
- 795  537   58   28 Button Open
- 807  537   34   28 text Open
+ 729  537   58   28 Button Open
+ 741  537   34   28 text Open
+ 793  537   60   28 Button Close
+ 805  537   36   28 text Close
 
 == 63-shortcuts
  406   91  144   42 text Keyboard Shortcuts
- 850   91   42   42 Button Close (Esc)
- 863  104   16   16 Image 
  407  146  466   26 ListItem disabled Navigation
  407  146  466  534 List 
  416  151  267   16 text Navigation
@@ -4983,8 +4943,6 @@
 
 == 64-about
  448  309   69   42 text ShellShip
- 808  309   42   42 Button Close (Esc)
- 821  322   16   16 Image 
  448  363   32   32 Image 
  495  363  337   95 text Version 0.0.0\nDual-pane SFTP and SCP file manager\n\nCopyright © 0 Mihai Ordean\ngithub.com/meehien/shellship\nGNU General Public License, version 0 or later
  448  482   67   28 Button GitHub
@@ -4994,8 +4952,6 @@
 
 == 65-add-favorite
  392  294  118   42 text Add to Favorites
- 864  294   42   42 Button Close (Esc)
- 877  307   16   16 Image 
  392  342  496   34 Groupbox Name
  392  345  226   28 text Name
  630  345  258   28 TextInput Name = 
@@ -5017,15 +4973,13 @@
  817  447   59   28 text Choose…
  392  496  125   28 Button Only This Folder
  404  496  101   28 text Only This Folder
- 773  496   60   28 Button Close
- 785  496   36   28 text Close
- 839  496   49   28 Button Add
- 851  496   25   28 text Add
+ 773  496   49   28 Button Add
+ 785  496   25   28 text Add
+ 828  496   60   28 Button Close
+ 840  496   36   28 text Close
 
 == 66-favorite
  392  294   90   42 text Edit Favorite
- 864  294   42   42 Button Close (Esc)
- 877  307   16   16 Image 
  392  342  496   34 Groupbox Name
  392  345  226   28 text Name
  630  345  258   28 TextInput Name = Website
@@ -5050,74 +5004,68 @@
  490  496   73   28 text Move Down
  581  496   74   28 Button Remove
  593  496   50   28 text Remove
- 767  496   60   28 Button Close
- 779  496   36   28 text Close
- 833  496   55   28 Button Save
- 845  496   31   28 text Save
+ 767  496   55   28 Button Save
+ 779  496   31   28 text Save
+ 828  496   60   28 Button Close
+ 840  496   36   28 text Close
 
 == 67-command
- 343  230  106   42 text Edit Command
- 913  230   42   42 Button Close (Esc)
- 926  243   16   16 Image 
- 343  278  594   34 Groupbox Name
- 343  281  273   28 text Name
- 628  281  309   28 TextInput Name = Count the Lines
- 343  312  594   34 Groupbox Command
- 343  315   64   28 text Command
- 628  315  309   28 TextInput Command = wc -l {files}
- 409  317   24   24 Image About this
- 414  322   14   14 Image 
- 343  346  594   34 Groupbox Run it
- 343  349  273   28 text Run it
- 628  349  309   28 Combobox Run it = On this computer
- 637  349  269   28 text On this computer
- 915  355   16   16 Image 
- 343  380  594   60 Groupbox Example
- 343  383  273   54 text Example
- 628  383  309   54 TextInput Example = wc -l '~My notes.txt' ~todo.txt
- 343  440  594   34 Groupbox Show the output in a window
- 343  443  544   28 text Show the output in a window
- 899  443   38   28 Switch on Show the output in a window
- 343  474  594   34 Groupbox Shortcut
- 343  477  273   28 text Shortcut
- 628  477   87   28 Button Ctrl+Alt+L
- 640  477   63   28 text Ctrl+Alt+L
- 721  477   28   28 Button No Keys
- 727  483   16   16 Image 
- 343  508  594   34 Groupbox Button in the toolbar
- 343  511  544   28 text Button in the toolbar
- 899  511   38   28 Switch Button in the toolbar
- 808  560   68   28 Button Cancel
- 820  560   44   28 text Cancel
- 882  560   55   28 Button Save
- 894  560   31   28 text Save
+ 343  215  106   42 text Edit Command
+ 343  263  594   34 Groupbox Name
+ 343  266  273   28 text Name
+ 628  266  309   28 TextInput Name = Count the Lines
+ 343  297  594   62 Groupbox Command
+ 343  300   64   24 text Command
+ 409  300   24   24 Image About this
+ 414  305   14   14 Image 
+ 343  328  594   28 TextInput Command = wc -l {files}
+ 343  359  594   34 Groupbox Run it
+ 343  362  273   28 text Run it
+ 628  362  309   28 Combobox Run it = On this computer
+ 637  362  269   28 text On this computer
+ 915  368   16   16 Image 
+ 343  393  594   62 Groupbox Example
+ 343  396  594   16 text Example
+ 343  416  594   36 TextInput Example = wc -l '~My notes.txt' ~todo.txt
+ 343  455  594   34 Groupbox Show the output in a window
+ 343  458  544   28 text Show the output in a window
+ 899  458   38   28 Switch on Show the output in a window
+ 343  489  594   34 Groupbox Shortcut
+ 343  492  273   28 text Shortcut
+ 628  492   87   28 Button Ctrl+Alt+L
+ 640  492   63   28 text Ctrl+Alt+L
+ 721  492   28   28 Button No Shortcut
+ 727  498   16   16 Image 
+ 343  523  594   34 Groupbox Button in the toolbar
+ 343  526  544   28 text Button in the toolbar
+ 899  526   38   28 Switch Button in the toolbar
+ 808  575   55   28 Button Save
+ 820  575   31   28 text Save
+ 869  575   68   28 Button Cancel
+ 881  575   44   28 text Cancel
 
 == 68-editor
- 343  316  181   42 text New Editor for File Types
- 913  316   42   42 Button Close (Esc)
- 926  329   16   16 Image 
- 343  364  594   34 Groupbox File types
- 343  367  273   28 text File types
- 628  367  309   28 TextInput File types = 
- 637  373  291   16 text *.md *.txt
- 343  398  594   34 Groupbox Editor command
- 343  401  101   28 text Editor command
- 628  401  309   28 TextInput Editor command = 
- 446  403   24   24 Image About this
- 637  407  291   16 text kate {file}
- 451  408   14   14 Image 
- 343  432  594   24 Groupbox Example
- 343  435  273   18 text Example
- 628  435  309   18 TextInput Example = 
- 808  474   68   28 Button Cancel
- 820  474   44   28 text Cancel
- 882  474   55   28 Button Save
- 894  474   31   28 text Save
+ 343  292  181   42 text New Editor for File Types
+ 343  340  594   34 Groupbox File types
+ 343  343  273   28 text File types
+ 628  343  309   28 TextInput File types = 
+ 637  349  291   16 text *.md *.txt
+ 343  374  594   62 Groupbox Editor command
+ 343  377  101   24 text Editor command
+ 446  377   24   24 Image About this
+ 451  382   14   14 Image 
+ 343  405  594   28 TextInput Editor command = 
+ 352  411  576   16 text kate {file}
+ 343  436  594   44 Groupbox Example
+ 343  439  594   16 text Example
+ 343  459  594   18 TextInput Example = 
+ 808  498   55   28 Button Save
+ 820  498   31   28 text Save
+ 869  498   68   28 Button Cancel
+ 881  498   44   28 text Cancel
 
 == 69-errors
  343  235   58   42 text 0 Errors
- 913  235   42   42 Button Close (Esc)
- 926  248   16   16 Image 
  353  290  568   45 TextInput 0 Errors = /srv/www/a: Permission denied\n/srv/www/b: No space left on device
  343  555   28   28 Button Copy All
  877  555   60   28 Button Close
@@ -5126,8 +5074,6 @@
 
 == 70-settings-general
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -5145,62 +5091,66 @@
  250  210   16   16 Image 
  275  210  140   16 text Appearance
  241  233  183   30 ListItem Files
- 448  238  580   33 Groupbox Confirmations
+ 448  238  580   34 Groupbox Local folder
  250  240   16   16 Image 
  275  240  140   16 text Files
- 448  250  580   15 text Confirmations
+ 448  241  226   28 text Local folder
+ 726  241  213   28 TextInput Local folder = 
+ 945  241   83   28 Button Choose…
+ 957  241   59   28 text Choose…
+ 735  247  195   16 text ~
  241  263  183   30 ListItem Columns
  250  270   16   16 Image 
  275  270  140   16 text Columns
- 448  271  580   34 Groupbox Before quitting during transfers
- 448  274  490   28 text Before quitting during transfers
- 990  274   38   28 Switch on Before quitting during transfers
+ 448  272  580   33 Groupbox Confirmations
+ 448  284  580   15 text Confirmations
  241  293  183   30 ListItem Toolbar
  250  300   16   16 Image 
  275  300  140   16 text Toolbar
- 448  305  580   34 Groupbox Before moving files to the Trash
- 448  308  490   28 text Before moving files to the Trash
- 990  308   38   28 Switch on Before moving files to the Trash
+ 448  305  580   34 Groupbox Before quitting during transfers
+ 448  308  490   28 text Before quitting during transfers
+ 990  308   38   28 Switch on Before quitting during transfers
  241  323  183   30 ListItem Shortcuts
  250  330   16   16 Image 
  275  330  140   16 text Shortcuts
- 448  339  580   34 Groupbox Before deleting files permanently
- 448  342  490   28 text Before deleting files permanently
- 990  342   38   28 Switch on disabled Before deleting files permanently
+ 448  339  580   34 Groupbox Before moving files to the Trash
+ 448  342  490   28 text Before moving files to the Trash
+ 990  342   38   28 Switch on Before moving files to the Trash
  241  353  183   30 ListItem Connections
  250  360   16   16 Image 
  275  360  140   16 text Connections
- 448  373  580   34 Groupbox Before deleting connections and workspaces
- 448  376  490   28 text Before deleting connections and workspaces
- 990  376   38   28 Switch on Before deleting connections and workspaces
+ 448  373  580   34 Groupbox Before deleting files permanently
+ 448  376  490   28 text Before deleting files permanently
+ 990  376   38   28 Switch on disabled Before deleting files permanently
  241  383  183   30 ListItem Keys and Encryption
  250  390   16   16 Image 
  275  390  140   16 text Keys and Encryption
- 448  407  580   33 Groupbox All Settings
+ 448  407  580   34 Groupbox Before deleting connections and workspaces
+ 448  410  490   28 text Before deleting connections and workspaces
+ 990  410   38   28 Switch on Before deleting connections and workspaces
  241  413  183   30 ListItem Transfers
- 448  419  580   15 text All Settings
  250  420   16   16 Image 
  275  420  140   16 text Transfers
- 448  440  580   34 Groupbox 
+ 448  441  580   33 Groupbox All Settings
  241  443  183   30 ListItem Editor and Terminal
- 448  443   76   28 Button Export…
- 460  443   52   28 text Export…
- 530  443   76   28 Button Import…
- 542  443   52   28 text Import…
- 612  445   24   24 Image About this
  250  450   16   16 Image 
  275  450  140   16 text Editor and Terminal
- 617  450   14   14 Image 
+ 448  453  580   15 text All Settings
  241  473  183   30 ListItem Commands
+ 448  474  580   34 Groupbox 
+ 448  477   76   28 Button Export…
+ 460  477   52   28 text Export…
+ 530  477   76   28 Button Import…
+ 542  477   52   28 text Import…
+ 612  479   24   24 Image About this
  250  480   16   16 Image 
  275  480  140   16 text Commands
+ 617  484   14   14 Image 
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
 == 71-settings-appearance
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -5212,102 +5162,87 @@
  275  180  140   16 text General
  448  183  580   15 text Theme
  241  203  183   30 ListItem Appearance
- 448  204  580   34 Groupbox Theme
- 448  207  226   28 text Theme
- 726  207  302   28 Combobox Theme = ShellShip Dark
- 735  207  262   28 text ShellShip Dark
+ 448  204  580  222 Groupbox Theme
+ 448  207  540   28 text Theme
  250  210   16   16 Image 
  275  210  140   16 text Appearance
-1006  213   16   16 Image 
  241  233  183   30 ListItem Files
- 448  238  580   33 Groupbox File Lists
  250  240   16   16 Image 
  275  240  140   16 text Files
- 448  250  580   15 text File Lists
+ 448  242  104   86 Button on ShellShip Dark
+ 558  242  104   86 Button Flat
+ 668  242  104   86 Button Midnight
+ 778  242  104   86 Button Light
+ 888  242  104   86 Button Nord
  241  263  183   30 ListItem Columns
  250  270   16   16 Image 
  275  270  140   16 text Columns
- 448  271  580   34 Groupbox Row height
- 448  274  226   28 text Row height
- 726  274  302   28 Combobox Row height = Regular
- 735  274  262   28 text Regular
-1006  280   16   16 Image 
  241  293  183   30 ListItem Toolbar
  250  300   16   16 Image 
  275  300  140   16 text Toolbar
- 448  305  580   34 Groupbox Text size
- 448  308  226   28 text Text size
- 726  308  215   28 TextInput Text size = 0
- 947  308   13   28 text %
- 966  308   28   28 Button Less
-1000  308   28   28 Button More
- 972  314   16   16 Image 
-1006  314   16   16 Image 
+ 448  308  104   20 text ShellShip Dark
+ 558  308  104   20 text Flat
+ 668  308  104   20 text Midnight
+ 778  308  104   20 text Light
+ 888  308  104   20 text Nord
  241  323  183   30 ListItem Shortcuts
  250  330   16   16 Image 
  275  330  140   16 text Shortcuts
- 448  339  580   34 Groupbox Alternating row colors
- 448  342  490   28 text Alternating row colors
- 990  342   38   28 Switch Alternating row colors
+ 448  334  104   86 Button Automatic
  241  353  183   30 ListItem Connections
  250  360   16   16 Image 
  275  360  140   16 text Connections
- 448  373  580   33 Groupbox Window
  241  383  183   30 ListItem Keys and Encryption
- 448  385  580   15 text Window
  250  390   16   16 Image 
  275  390  140   16 text Keys and Encryption
- 448  406  580   34 Groupbox Panes
- 448  409  226   28 text Panes
- 726  409  302   28 Combobox Panes = Side by side
- 735  409  262   28 text Side by side
+ 448  400  104   20 text Automatic
  241  413  183   30 ListItem Transfers
-1006  415   16   16 Image 
  250  420   16   16 Image 
  275  420  140   16 text Transfers
- 448  440  580   34 Groupbox Tabs fill the width
+ 448  426  580   33 Groupbox File Lists
+ 448  438  580   15 text File Lists
  241  443  183   30 ListItem Editor and Terminal
- 448  443  490   28 text Tabs fill the width
- 990  443   38   28 Switch Tabs fill the width
  250  450   16   16 Image 
  275  450  140   16 text Editor and Terminal
+ 448  459  580   34 Groupbox Row height
+ 448  462  226   28 text Row height
+ 726  462  302   28 Combobox Row height = Regular
+ 735  462  262   28 text Regular
+1006  468   16   16 Image 
  241  473  183   30 ListItem Commands
- 448  474  580   34 Groupbox Tab colors
- 448  477  226   28 text Tab colors
- 726  477  302   28 Combobox Tab colors = Bar at the edge
- 735  477  262   28 text Bar at the edge
  250  480   16   16 Image 
  275  480  140   16 text Commands
-1006  483   16   16 Image 
- 448  508  580   34 Groupbox Groups in All Connections
- 448  511  226   28 text Groups in All Connections
- 686  511   28   28 Button Back to the Default
- 726  511  302   28 Combobox Groups in All Connections = Blocks
- 735  511  262   28 text Blocks
- 692  517   16   16 Image 
-1006  517   16   16 Image 
- 448  542  580   34 Groupbox Status bar
- 448  545  490   28 text Status bar
- 990  545   38   28 Switch on Status bar
- 448  576  580   33 Groupbox Colors
- 448  588  580   15 text Colors
- 448  609  580   34 Groupbox Accent and selection
- 448  612  226   28 text Accent and selection
- 726  612   28   28 Button Choose Accent and selection
- 760  612  268   28 TextInput Accent and selection = #0d0
- 448  643  580   33 Groupbox Window Colors
- 448  655  580   15 text Window Colors
- 448  676  580   34 Groupbox Window background
- 448  679  226   28 text Window background
- 726  679   28   28 Button Choose Window background
- 760  679  268   28 TextInput Window background = #0
+ 448  493  580   34 Groupbox Text size
+ 448  496  226   28 text Text size
+ 726  496  215   28 TextInput Text size = 0
+ 947  496   13   28 text %
+ 966  496   28   28 Button Less
+1000  496   28   28 Button More
+ 972  502   16   16 Image 
+1006  502   16   16 Image 
+ 448  527  580   34 Groupbox Alternating row colors
+ 448  530  490   28 text Alternating row colors
+ 990  530   38   28 Switch Alternating row colors
+ 448  561  580   33 Groupbox Window
+ 448  573  580   15 text Window
+ 448  594  580   34 Groupbox Panes
+ 448  597  226   28 text Panes
+ 726  597  302   28 Combobox Panes = Side by side
+ 735  597  262   28 text Side by side
+1006  603   16   16 Image 
+ 448  628  580   34 Groupbox Tabs fill the width
+ 448  631  490   28 text Tabs fill the width
+ 990  631   38   28 Switch Tabs fill the width
+ 448  662  580   34 Groupbox Tab colors
+ 448  665  226   28 text Tab colors
+ 726  665  302   28 Combobox Tab colors = Bar at the edge
+ 735  665  262   28 text Bar at the edge
+1006  671   16   16 Image 
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
 == 72-settings-files
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -5402,8 +5337,6 @@
 
 == 73-settings-columns
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -5523,8 +5456,6 @@
 
 == 74-settings-toolbar
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -5633,8 +5564,6 @@
 
 == 75-settings-shortcuts
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -5650,7 +5579,7 @@
  448  207  226   28 text Back
  726  207   73   28 Button Alt+Left
  738  207   49   28 text Alt+Left
- 805  207   28   28 Button No Keys
+ 805  207   28   28 Button No Shortcut
  250  210   16   16 Image 
  275  210  140   16 text Appearance
  811  213   16   16 Image 
@@ -5661,7 +5590,7 @@
  448  241  226   28 text Forward
  726  241   81   28 Button Alt+Right
  738  241   57   28 text Alt+Right
- 813  241   28   28 Button No Keys
+ 813  241   28   28 Button No Shortcut
  819  247   16   16 Image 
  241  263  183   30 ListItem Columns
  250  270   16   16 Image 
@@ -5670,7 +5599,7 @@
  448  275  226   28 text Enclosing Folder
  726  275   67   28 Button Alt+Up
  738  275   43   28 text Alt+Up
- 799  275   28   28 Button No Keys
+ 799  275   28   28 Button No Shortcut
  805  281   16   16 Image 
  241  293  183   30 ListItem Toolbar
  250  300   16   16 Image 
@@ -5679,7 +5608,7 @@
  448  309  226   28 text Home Folder
  726  309   86   28 Button Alt+Home
  738  309   62   28 text Alt+Home
- 818  309   28   28 Button No Keys
+ 818  309   28   28 Button No Shortcut
  824  315   16   16 Image 
  241  323  183   30 ListItem Shortcuts
  250  330   16   16 Image 
@@ -5688,7 +5617,7 @@
  448  343  226   28 text Refresh
  726  343   64   28 Button Ctrl+R
  738  343   40   28 text Ctrl+R
- 796  343   28   28 Button No Keys
+ 796  343   28   28 Button No Shortcut
  802  349   16   16 Image 
  241  353  183   30 ListItem Connections
  250  360   16   16 Image 
@@ -5697,7 +5626,7 @@
  448  377  226   28 text Quick Open
  726  377   63   28 Button Ctrl+P
  738  377   39   28 text Ctrl+P
- 795  377   28   28 Button No Keys
+ 795  377   28   28 Button No Shortcut
  241  383  183   30 ListItem Keys and Encryption
  801  383   16   16 Image 
  250  390   16   16 Image 
@@ -5706,7 +5635,7 @@
  448  411  226   28 text Add to Favorites
  726  411   65   28 Button Ctrl+D
  738  411   41   28 text Ctrl+D
- 797  411   28   28 Button No Keys
+ 797  411   28   28 Button No Shortcut
  241  413  183   30 ListItem Transfers
  803  417   16   16 Image 
  250  420   16   16 Image 
@@ -5731,7 +5660,7 @@
  448  546  226   28 text Open in Editor
  726  546   41   28 Button F0
  738  546   17   28 text F0
- 773  546   28   28 Button No Keys
+ 773  546   28   28 Button No Shortcut
  779  552   16   16 Image 
  448  577  580   34 Groupbox Open in Default App
  448  580  226   28 text Open in Default App
@@ -5745,7 +5674,7 @@
  448  648  226   28 text Copy to Other Pane
  726  648   40   28 Button F0
  738  648   16   28 text F0
- 772  648   28   28 Button No Keys
+ 772  648   28   28 Button No Shortcut
  778  654   16   16 Image 
  448  679  580   34 Groupbox Move to Other Pane
  968  699   60   28 Button Close
@@ -5753,8 +5682,6 @@
 
 == 76-settings-connections
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -5814,8 +5741,6 @@
 
 == 77-settings-keys
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -5877,8 +5802,6 @@
 
 == 78-settings-transfers
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -5937,7 +5860,7 @@
  448  406  580   34 Groupbox Uploads
  448  409  226   28 text Uploads
  726  409  234   28 TextInput Uploads = 
- 966  409   28   28 Button Less
+ 966  409   28   28 Button disabled Less
 1000  409   28   28 Button More
  241  413  183   30 ListItem Transfers
  735  415  216   16 text No limit
@@ -5949,7 +5872,7 @@
  241  443  183   30 ListItem Editor and Terminal
  448  443  226   28 text Downloads
  726  443  234   28 TextInput Downloads = 
- 966  443   28   28 Button Less
+ 966  443   28   28 Button disabled Less
 1000  443   28   28 Button More
  735  449  216   16 text No limit
  972  449   16   16 Image 
@@ -5989,8 +5912,6 @@
 
 == 79-settings-editing
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -6010,92 +5931,73 @@
  275  210  140   16 text Appearance
 1006  213   16   16 Image 
  241  233  183   30 ListItem Files
- 448  238  580   34 Groupbox Editor command
+ 448  238  580   66 Groupbox Editor command
  250  240   16   16 Image 
  275  240  140   16 text Files
  448  241  101   28 text Editor command
- 726  241  302   28 TextInput Editor command = notepad {file}
  551  243   24   24 Image About this
  556  248   14   14 Image 
  241  263  183   30 ListItem Columns
  250  270   16   16 Image 
  275  270  140   16 text Columns
- 448  272  580   42 Groupbox Example
- 448  275  226   36 text Example
- 726  275  302   36 TextInput Example = notepad '~My notes.txt'
+ 448  273  580   28 TextInput Editor command = notepad {file}
  241  293  183   30 ListItem Toolbar
  250  300   16   16 Image 
  275  300  140   16 text Toolbar
- 448  314  580   34 Groupbox Command to compare two files
- 448  317  226   28 text Command to compare two files
- 726  317  302   28 TextInput Command to compare two files = 
+ 448  304  580   56 Groupbox Example
+ 448  307  540   28 text Example
  241  323  183   30 ListItem Shortcuts
- 735  323  284   16 text code --diff {files}
  250  330   16   16 Image 
  275  330  140   16 text Shortcuts
- 448  348  580   34 Groupbox Upload server files when saved
- 448  351  490   28 text Upload server files when saved
- 990  351   38   28 Switch on Upload server files when saved
+ 448  339  580   18 TextInput Example = notepad '~My notes.txt'
  241  353  183   30 ListItem Connections
  250  360   16   16 Image 
  275  360  140   16 text Connections
- 448  382  580   33 Groupbox Open in VS Code
+ 448  360  580   66 Groupbox Command to compare two files
+ 448  363  540   28 text Command to compare two files
  241  383  183   30 ListItem Keys and Encryption
  250  390   16   16 Image 
  275  390  140   16 text Keys and Encryption
- 448  394  580   15 text Open in VS Code
+ 448  395  580   28 TextInput Command to compare two files = 
+ 457  401  562   16 text code --diff {files}
  241  413  183   30 ListItem Transfers
- 448  415  580   34 Groupbox Folder on this computer
- 448  418  147   28 text Folder on this computer
- 726  418  302   28 TextInput Folder on this computer = 
  250  420   16   16 Image 
  275  420  140   16 text Transfers
- 597  420   24   24 Image About this
- 735  424  284   16 text code {dir}
- 602  425   14   14 Image 
+ 448  426  580   34 Groupbox Upload server files when saved
+ 448  429  490   28 text Upload server files when saved
+ 990  429   38   28 Switch on Upload server files when saved
  241  443  183   30 ListItem Editor and Terminal
- 448  449  580   34 Groupbox Folder on a server
  250  450   16   16 Image 
  275  450  140   16 text Editor and Terminal
- 448  452  112   28 text Folder on a server
- 726  452  302   28 TextInput Folder on a server = 
- 562  454   24   24 Image About this
- 735  458  284   16 text code --folder-uri {uri}
- 567  459   14   14 Image 
+ 448  460  580   33 Groupbox Open in VS Code
+ 448  472  580   15 text Open in VS Code
  241  473  183   30 ListItem Commands
  250  480   16   16 Image 
  275  480  140   16 text Commands
- 448  483  580   33 Groupbox Terminal
- 448  495  580   15 text Terminal
- 448  516  580   34 Groupbox Terminal
- 448  519  226   28 text Terminal
- 726  519  302   28 Combobox Terminal = Automatic
- 735  519  262   28 text Automatic
-1006  525   16   16 Image 
- 448  550  580   34 Groupbox Command line
- 448  553   89   28 text Command line
- 726  553  302   28 TextInput Command line = 
- 539  555   24   24 Image About this
- 735  559  284   16 text konsole --workdir {dir} -e {cmd}
- 544  560   14   14 Image 
- 448  584  580   34 Groupbox More options for ssh
- 448  587  127   28 text More options for ssh
- 726  587  302   28 TextInput More options for ssh = 
- 577  589   24   24 Image About this
- 735  593  284   16 text -A -L 0:localhost:0
- 582  594   14   14 Image 
- 448  618  580   42 Groupbox Example
- 448  621  226   36 text Example
- 726  621  302   36 TextInput Example = No terminal found. Install one, or set a command line.
- 448  660  580   33 Groupbox Editors for File Types
- 448  672  580   15 text Editors for File Types
+ 448  493  580   66 Groupbox Folder on this computer
+ 448  496  147   28 text Folder on this computer
+ 597  498   24   24 Image About this
+ 602  503   14   14 Image 
+ 448  528  580   28 TextInput Folder on this computer = 
+ 457  534  562   16 text code {dir}
+ 448  559  580   66 Groupbox Folder on a server
+ 448  562  112   28 text Folder on a server
+ 562  564   24   24 Image About this
+ 567  569   14   14 Image 
+ 448  594  580   28 TextInput Folder on a server = 
+ 457  600  562   16 text code --folder-uri {uri}
+ 448  625  580   33 Groupbox Terminal
+ 448  637  580   15 text Terminal
+ 448  658  580   34 Groupbox Terminal
+ 448  661  226   28 text Terminal
+ 726  661  302   28 Combobox Terminal = Automatic
+ 735  661  262   28 text Automatic
+1006  667   16   16 Image 
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
 == 80-settings-commands
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
  269  145  146   16 text Search settings
@@ -6169,8 +6071,6 @@
 
 == 81-settings-search
  252   91   60   42 text Settings
-1004   91   42   42 Button Close (Esc)
-1017  104   16   16 Image 
  241  139  183   28 TextInput Search settings = key
  396  139   28   28 Button Clear
  247  145   16   16 Image 
@@ -6205,7 +6105,7 @@
  448  274  226   28 text SSH Keys
  726  274  100   28 Button Ctrl+Shift+K
  738  274   76   28 text Ctrl+Shift+K
- 832  274   28   28 Button No Keys
+ 832  274   28   28 Button No Shortcut
  838  280   16   16 Image 
  241  293  183   30 ListItem Toolbar
  250  300   16   16 Image 
@@ -6241,7 +6141,7 @@
  448  443  226   28 text Keyboard Shortcuts
  726  443   62   28 Button Ctrl+?
  738  443   38   28 text Ctrl+?
- 794  443   28   28 Button No Keys
+ 794  443   28   28 Button No Shortcut
  800  449   16   16 Image 
  250  450   16   16 Image 
  275  450  140   16 text Editor and Terminal
@@ -6262,20 +6162,16 @@
 
 == 82-question-host-key
  448  291   80   42 text Trust web?
- 808  291   42   42 Button Close (Esc)
- 821  304   16   16 Image 
  448  345  384   48 text ShellShip has not connected to this server before. Compare the fingerprint of its key with the one from the server's administrator.
  448  399  384   82 Groupbox Trust web?
  448  399  384   82 TextInput Trust web? = The authenticity of host 'web.example.org (0.0.0.0)' can't be established.\nED0 key fingerprint is SHA:key is not known by any other names.
- 620  499   68   28 Button Cancel
- 632  499   44   28 text Cancel
- 694  499  138   28 Button Trust and Connect
- 706  499  114   28 text Trust and Connect
+ 620  499  138   28 Button Trust and Connect
+ 632  499  114   28 text Trust and Connect
+ 764  499   68   28 Button Cancel
+ 776  499   44   28 text Cancel
 
 == 83-question-password
  448  317  130   42 text Password for web
- 808  317   42   42 Button Close (Esc)
- 821  330   16   16 Image 
  448  371  384   16 text deploy@web.example.org's password
  448  393  384   34 Groupbox Password for web
  448  396  384   28 TextInput Password for web = 
@@ -6283,31 +6179,28 @@
  448  427  188   28 Checkbox Remember in the keyring
  448  427  384   28 Groupbox Remember in the keyring
  476  427  154   28 text Remember in the keyring
- 682  473   68   28 Button Cancel
- 694  473   44   28 text Cancel
- 756  473   76   28 Button Connect
- 768  473   52   28 text Connect
+ 682  473   76   28 Button Connect
+ 694  473   52   28 text Connect
+ 764  473   68   28 Button Cancel
+ 776  473   44   28 text Cancel
 
 == 84-question-sleep
  448  348  183   42 text All Transfers Have Ended
- 808  348   42   42 Button Close (Esc)
- 821  361   16   16 Image 
  448  402  384   16 text The computer goes to sleep in 0 seconds.
- 667  442   68   28 Button Cancel
- 679  442   44   28 text Cancel
- 741  442   91   28 Button Sleep Now
- 753  442   67   28 text Sleep Now
+ 667  442   91   28 Button Sleep Now
+ 679  442   67   28 text Sleep Now
+ 764  442   68   28 Button Cancel
+ 776  442   44   28 text Cancel
 
 == 85-message
  448  340  104   42 text Can't Connect
- 808  340   42   42 Button Close (Esc)
- 821  353   16   16 Image 
  448  394  384   32 text ssh: connect to host web.example.org port 0: Connection timed out
  789  450   43   28 Button OK
  801  450   19   28 text OK
 
 == 86-flat
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -6353,7 +6246,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -6407,7 +6301,7 @@
  601  130  122   24 text Kind
  354  136   12   12 Image 
  211  154  535   23 ListItem ..
- 211  154  535  624 List 
+ 211  154  535  600 List 
  242  154    8   23 text ..
  384  154   59   23 text 
  461  154  122   23 text 
@@ -6479,7 +6373,7 @@
  461  407  122   23 text Today 0:0
  601  407  122   23 text SH script
  220  410   16   16 Image 
- 220  782  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  758  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   71  496   28 Tab Local
  777   71  462   28 text Local
 1249   71   28   28 Button New Tab
@@ -6501,7 +6395,7 @@
  747  130  162   24 Button Name
  756  130  130   24 text Name
  747  154  533   23 ListItem ..
- 747  154  533  624 List 
+ 747  154  533  600 List 
  778  154    8   23 text ..
  756  158   16   16 Image 
  747  177  533   23 ListItem css
@@ -6536,7 +6430,7 @@
  995  315  122   23 text Today 0:0
 1135  315  122   23 text Configuration
  756  318   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 87-one-bar
 1142    0   46   38 Button Minimize
@@ -6545,11 +6439,11 @@
 1157   11   16   16 Image 
 1203   11   16   16 Image 
 1249   11   16   16 Image 
-  34    5   36   28 Button Sidebar
+  34    5   36   28 Button on Sidebar
   72    5   36   28 Button disabled Back
  110    5   36   28 Button disabled Forward
  148    5   36   28 Button Refresh
- 186    5   36   28 Button List
+ 186    5   36   28 Button on List
  224    5   36   28 Button Icons
  262    5   36   28 Button Columns
  336    5   99   28 Button Favorites
@@ -6583,7 +6477,7 @@
 1109   10   18   18 Image 
  904   11   16   16 Image 
  926   11  163   16 text Search
-   6   44  204  750 List 
+   6   44  204  726 List 
   12   44  186   28 text Favorites
    6   72  198   26 Button user
    6   72  198   26 ListItem user
@@ -6629,7 +6523,8 @@
   12  360  186   28 text Devices
    6  388  198   26 Button File System
    6  388  198   26 ListItem File System
-  34  388  164   26 text File System
+  34  388  153   26 text File System
+ 193  388    5   26 text /
   12  393   16   16 Image 
   12  414  186   28 text Tags
    6  442  198   26 Button Red
@@ -6685,7 +6580,7 @@
  601  100  122   24 text Kind
  354  106   12   12 Image 
  211  124  535   23 ListItem ..
- 211  124  535  654 List 
+ 211  124  535  630 List 
  242  124    8   23 text ..
  384  124   59   23 text 
  461  124  122   23 text 
@@ -6757,7 +6652,7 @@
  461  377  122   23 text Today 0:0
  601  377  122   23 text SH script
  220  380   16   16 Image 
- 220  782  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  758  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   41  496   28 Tab Local
  777   41  462   28 text Local
 1249   41   28   28 Button New Tab
@@ -6788,7 +6683,7 @@
 1135  100  122   24 text Kind
  888  106   12   12 Image 
  747  124  533   23 ListItem ..
- 747  124  533  654 List 
+ 747  124  533  630 List 
  778  124    8   23 text ..
  918  124   59   23 text 
  995  124  122   23 text 
@@ -6836,7 +6731,7 @@
  995  285  122   23 text Today 0:0
 1135  285  122   23 text Configuration
  756  288   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 88-main-menu
  892   40  202   24 Button File
@@ -6879,11 +6774,11 @@
 1157   11   16   16 Image 
 1203   11   16   16 Image 
 1249   11   16   16 Image 
-  34    5   36   28 Button Sidebar
+  34    5   36   28 Button on Sidebar
   72    5   36   28 Button disabled Back
  110    5   36   28 Button disabled Forward
  148    5   36   28 Button Refresh
- 186    5   36   28 Button List
+ 186    5   36   28 Button on List
  224    5   36   28 Button Icons
  262    5   36   28 Button Columns
  336    5   99   28 Button Favorites
@@ -6963,7 +6858,8 @@
   12  360  186   28 text Devices
    6  388  198   26 Button File System
    6  388  198   26 ListItem File System
-  34  388  164   26 text File System
+  34  388  153   26 text File System
+ 193  388    5   26 text /
   12  393   16   16 Image 
   12  414  186   28 text Tags
    6  442  198   26 Button Red
@@ -7177,11 +7073,11 @@
 1157   11   16   16 Image 
 1203   11   16   16 Image 
 1249   11   16   16 Image 
-  34    5   36   28 Button Sidebar
+  34    5   36   28 Button on Sidebar
   72    5   36   28 Button disabled Back
  110    5   36   28 Button disabled Forward
  148    5   36   28 Button Refresh
- 186    5   36   28 Button List
+ 186    5   36   28 Button on List
  224    5   36   28 Button Icons
  262    5   36   28 Button Columns
  336    5   99   28 Button Favorites
@@ -7261,7 +7157,8 @@
   12  360  186   28 text Devices
    6  388  198   26 Button File System
    6  388  198   26 ListItem File System
-  34  388  164   26 text File System
+  34  388  153   26 text File System
+ 193  388    5   26 text /
   12  393   16   16 Image 
   12  414  186   28 text Tags
    6  442  198   26 Button Red
@@ -7486,17 +7383,17 @@
  756  288   16   16 Image 
 
 == 91-as-on-macos
-  82   12   36   28 Button Sidebar
+  82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
  196   12   36   28 Button Refresh
- 234   12   36   28 Button List
+ 234   12   36   28 Button on List
  272   12   36   28 Button Icons
  310   12   36   28 Button Columns
- 474   12   99   28 Button Favorites
- 507   12   57   28 text Favorites
- 575   12  120   28 Button Connections
- 608   12   78   28 text Connections
+ 442   12  115   28 Button Favorites
+ 475   12   57   28 text Favorites
+ 559   12  136   28 Button Connections
+ 592   12   78   28 text Connections
  697   12   96   28 Button Terminal
  730   12   54   28 text Terminal
  795   12   66   28 Button Edit
@@ -7514,8 +7411,8 @@
  243   17   18   18 Image 
  281   17   18   18 Image 
  319   17   18   18 Image 
- 483   17   18   18 Image 
- 584   17   18   18 Image 
+ 451   17   18   18 Image 
+ 568   17   18   18 Image 
  706   17   18   18 Image 
  804   17   18   18 Image 
  872   17   18   18 Image 
@@ -7523,7 +7420,9 @@
 1247   17   18   18 Image 
 1042   18   16   16 Image 
 1064   18  163   16 text Search
-   6   58  204  736 List 
+ 538   21   10   10 Image 
+ 676   21   10   10 Image 
+   6   58  204  712 List 
   12   58  186   28 text Favorites
    6   86  198   26 Button user
    6   86  198   26 ListItem user
@@ -7569,7 +7468,8 @@
   12  374  186   28 text Devices
    6  402  198   26 Button File System
    6  402  198   26 ListItem File System
-  34  402  164   26 text File System
+  34  402  153   26 text File System
+ 193  402    5   26 text /
   12  407   16   16 Image 
   12  428  186   28 text Tags
    6  456  198   26 Button Red
@@ -7632,7 +7532,7 @@
  601  114  122   24 text Kind
  354  120   12   12 Image 
  211  138  535   23 ListItem ..
- 211  138  535  640 List 
+ 211  138  535  616 List 
  242  138    8   23 text ..
  384  138   59   23 text 
  461  138  122   23 text 
@@ -7704,7 +7604,7 @@
  461  391  122   23 text Today 0:0
  601  391  122   23 text SH script
  220  394   16   16 Image 
- 220  782  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  758  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   55  158   28 Tab Local
  777   55  124   28 text Local
  911   55  175   28 Tab Staging
@@ -7741,7 +7641,7 @@
 1135  114  122   24 text Kind
  888  120   12   12 Image 
  747  138  533   23 ListItem ..
- 747  138  533  640 List 
+ 747  138  533  616 List 
  778  138    8   23 text ..
  918  138   59   23 text 
  995  138  122   23 text 
@@ -7789,20 +7689,20 @@
  995  299  122   23 text Today 0:0
 1135  299  122   23 text Configuration
  756  302   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 92-tabs-of-the-flat-theme
-  82   12   36   28 Button Sidebar
+  82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
  196   12   36   28 Button Refresh
- 234   12   36   28 Button List
+ 234   12   36   28 Button on List
  272   12   36   28 Button Icons
  310   12   36   28 Button Columns
- 474   12   99   28 Button Favorites
- 507   12   57   28 text Favorites
- 575   12  120   28 Button Connections
- 608   12   78   28 text Connections
+ 442   12  115   28 Button Favorites
+ 475   12   57   28 text Favorites
+ 559   12  136   28 Button Connections
+ 592   12   78   28 text Connections
  697   12   96   28 Button Terminal
  730   12   54   28 text Terminal
  795   12   66   28 Button Edit
@@ -7820,8 +7720,8 @@
  243   17   18   18 Image 
  281   17   18   18 Image 
  319   17   18   18 Image 
- 483   17   18   18 Image 
- 584   17   18   18 Image 
+ 451   17   18   18 Image 
+ 568   17   18   18 Image 
  706   17   18   18 Image 
  804   17   18   18 Image 
  872   17   18   18 Image 
@@ -7829,7 +7729,9 @@
 1247   17   18   18 Image 
 1042   18   16   16 Image 
 1064   18  163   16 text Search
-   6   58  204  736 List 
+ 538   21   10   10 Image 
+ 676   21   10   10 Image 
+   6   58  204  712 List 
   12   58  186   28 text Favorites
    6   86  198   26 Button user
    6   86  198   26 ListItem user
@@ -7875,7 +7777,8 @@
   12  374  186   28 text Devices
    6  402  198   26 Button File System
    6  402  198   26 ListItem File System
-  34  402  164   26 text File System
+  34  402  153   26 text File System
+ 193  402    5   26 text /
   12  407   16   16 Image 
   12  428  186   28 text Tags
    6  456  198   26 Button Red
@@ -7939,7 +7842,7 @@
  601  114  122   24 text Kind
  354  120   12   12 Image 
  211  138  535   23 ListItem ..
- 211  138  535  640 List 
+ 211  138  535  616 List 
  242  138    8   23 text ..
  384  138   59   23 text 
  461  138  122   23 text 
@@ -8011,7 +7914,7 @@
  461  391  122   23 text Today 0:0
  601  391  122   23 text SH script
  220  394   16   16 Image 
- 220  782  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  758  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   55  158   28 Tab Local
  777   55  124   28 text Local
  911   55  175   28 Tab Staging
@@ -8048,7 +7951,7 @@
 1135  114  122   24 text Kind
  888  120   12   12 Image 
  747  138  533   23 ListItem ..
- 747  138  533  640 List 
+ 747  138  533  616 List 
  778  138    8   23 text ..
  918  138   59   23 text 
  995  138  122   23 text 
@@ -8096,20 +7999,20 @@
  995  299  122   23 text Today 0:0
 1135  299  122   23 text Configuration
  756  302   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 93-tabs-with-bar-tint
-  82   12   36   28 Button Sidebar
+  82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
  196   12   36   28 Button Refresh
- 234   12   36   28 Button List
+ 234   12   36   28 Button on List
  272   12   36   28 Button Icons
  310   12   36   28 Button Columns
- 474   12   99   28 Button Favorites
- 507   12   57   28 text Favorites
- 575   12  120   28 Button Connections
- 608   12   78   28 text Connections
+ 442   12  115   28 Button Favorites
+ 475   12   57   28 text Favorites
+ 559   12  136   28 Button Connections
+ 592   12   78   28 text Connections
  697   12   96   28 Button Terminal
  730   12   54   28 text Terminal
  795   12   66   28 Button Edit
@@ -8127,8 +8030,8 @@
  243   17   18   18 Image 
  281   17   18   18 Image 
  319   17   18   18 Image 
- 483   17   18   18 Image 
- 584   17   18   18 Image 
+ 451   17   18   18 Image 
+ 568   17   18   18 Image 
  706   17   18   18 Image 
  804   17   18   18 Image 
  872   17   18   18 Image 
@@ -8136,7 +8039,9 @@
 1247   17   18   18 Image 
 1042   18   16   16 Image 
 1064   18  163   16 text Search
-   6   58  204  736 List 
+ 538   21   10   10 Image 
+ 676   21   10   10 Image 
+   6   58  204  712 List 
   12   58  186   28 text Favorites
    6   86  198   26 Button user
    6   86  198   26 ListItem user
@@ -8182,7 +8087,8 @@
   12  374  186   28 text Devices
    6  402  198   26 Button File System
    6  402  198   26 ListItem File System
-  34  402  164   26 text File System
+  34  402  153   26 text File System
+ 193  402    5   26 text /
   12  407   16   16 Image 
   12  428  186   28 text Tags
    6  456  198   26 Button Red
@@ -8246,7 +8152,7 @@
  601  114  122   24 text Kind
  354  120   12   12 Image 
  211  138  535   23 ListItem ..
- 211  138  535  640 List 
+ 211  138  535  616 List 
  242  138    8   23 text ..
  384  138   59   23 text 
  461  138  122   23 text 
@@ -8318,7 +8224,7 @@
  461  391  122   23 text Today 0:0
  601  391  122   23 text SH script
  220  394   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   55  158   28 Tab Local
  777   55  124   28 text Local
  911   55  175   28 Tab Staging
@@ -8355,7 +8261,7 @@
 1135  114  122   24 text Kind
  888  120   12   12 Image 
  747  138  533   23 ListItem ..
- 747  138  533  640 List 
+ 747  138  533  616 List 
  778  138    8   23 text ..
  918  138   59   23 text 
  995  138  122   23 text 
@@ -8403,20 +8309,20 @@
  995  299  122   23 text Today 0:0
 1135  299  122   23 text Configuration
  756  302   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 94-tabs-with-frame
-  82   12   36   28 Button Sidebar
+  82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
  196   12   36   28 Button Refresh
- 234   12   36   28 Button List
+ 234   12   36   28 Button on List
  272   12   36   28 Button Icons
  310   12   36   28 Button Columns
- 474   12   99   28 Button Favorites
- 507   12   57   28 text Favorites
- 575   12  120   28 Button Connections
- 608   12   78   28 text Connections
+ 442   12  115   28 Button Favorites
+ 475   12   57   28 text Favorites
+ 559   12  136   28 Button Connections
+ 592   12   78   28 text Connections
  697   12   96   28 Button Terminal
  730   12   54   28 text Terminal
  795   12   66   28 Button Edit
@@ -8434,8 +8340,8 @@
  243   17   18   18 Image 
  281   17   18   18 Image 
  319   17   18   18 Image 
- 483   17   18   18 Image 
- 584   17   18   18 Image 
+ 451   17   18   18 Image 
+ 568   17   18   18 Image 
  706   17   18   18 Image 
  804   17   18   18 Image 
  872   17   18   18 Image 
@@ -8443,7 +8349,9 @@
 1247   17   18   18 Image 
 1042   18   16   16 Image 
 1064   18  163   16 text Search
-   6   58  204  736 List 
+ 538   21   10   10 Image 
+ 676   21   10   10 Image 
+   6   58  204  712 List 
   12   58  186   28 text Favorites
    6   86  198   26 Button user
    6   86  198   26 ListItem user
@@ -8489,7 +8397,8 @@
   12  374  186   28 text Devices
    6  402  198   26 Button File System
    6  402  198   26 ListItem File System
-  34  402  164   26 text File System
+  34  402  153   26 text File System
+ 193  402    5   26 text /
   12  407   16   16 Image 
   12  428  186   28 text Tags
    6  456  198   26 Button Red
@@ -8553,7 +8462,7 @@
  601  114  122   24 text Kind
  354  120   12   12 Image 
  211  138  535   23 ListItem ..
- 211  138  535  640 List 
+ 211  138  535  616 List 
  242  138    8   23 text ..
  384  138   59   23 text 
  461  138  122   23 text 
@@ -8625,7 +8534,7 @@
  461  391  122   23 text Today 0:0
  601  391  122   23 text SH script
  220  394   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   55  159   28 Tab Local
  777   55  125   28 text Local
  912   55  172   28 Tab Staging
@@ -8662,7 +8571,7 @@
 1135  114  122   24 text Kind
  888  120   12   12 Image 
  747  138  533   23 ListItem ..
- 747  138  533  640 List 
+ 747  138  533  616 List 
  778  138    8   23 text ..
  918  138   59   23 text 
  995  138  122   23 text 
@@ -8710,20 +8619,20 @@
  995  299  122   23 text Today 0:0
 1135  299  122   23 text Configuration
  756  302   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 95-tabs-with-frame-tint
-  82   12   36   28 Button Sidebar
+  82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
  196   12   36   28 Button Refresh
- 234   12   36   28 Button List
+ 234   12   36   28 Button on List
  272   12   36   28 Button Icons
  310   12   36   28 Button Columns
- 474   12   99   28 Button Favorites
- 507   12   57   28 text Favorites
- 575   12  120   28 Button Connections
- 608   12   78   28 text Connections
+ 442   12  115   28 Button Favorites
+ 475   12   57   28 text Favorites
+ 559   12  136   28 Button Connections
+ 592   12   78   28 text Connections
  697   12   96   28 Button Terminal
  730   12   54   28 text Terminal
  795   12   66   28 Button Edit
@@ -8741,8 +8650,8 @@
  243   17   18   18 Image 
  281   17   18   18 Image 
  319   17   18   18 Image 
- 483   17   18   18 Image 
- 584   17   18   18 Image 
+ 451   17   18   18 Image 
+ 568   17   18   18 Image 
  706   17   18   18 Image 
  804   17   18   18 Image 
  872   17   18   18 Image 
@@ -8750,7 +8659,9 @@
 1247   17   18   18 Image 
 1042   18   16   16 Image 
 1064   18  163   16 text Search
-   6   58  204  736 List 
+ 538   21   10   10 Image 
+ 676   21   10   10 Image 
+   6   58  204  712 List 
   12   58  186   28 text Favorites
    6   86  198   26 Button user
    6   86  198   26 ListItem user
@@ -8796,7 +8707,8 @@
   12  374  186   28 text Devices
    6  402  198   26 Button File System
    6  402  198   26 ListItem File System
-  34  402  164   26 text File System
+  34  402  153   26 text File System
+ 193  402    5   26 text /
   12  407   16   16 Image 
   12  428  186   28 text Tags
    6  456  198   26 Button Red
@@ -8860,7 +8772,7 @@
  601  114  122   24 text Kind
  354  120   12   12 Image 
  211  138  535   23 ListItem ..
- 211  138  535  640 List 
+ 211  138  535  616 List 
  242  138    8   23 text ..
  384  138   59   23 text 
  461  138  122   23 text 
@@ -8932,7 +8844,7 @@
  461  391  122   23 text Today 0:0
  601  391  122   23 text SH script
  220  394   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   55  159   28 Tab Local
  777   55  125   28 text Local
  912   55  172   28 Tab Staging
@@ -8969,7 +8881,7 @@
 1135  114  122   24 text Kind
  888  120   12   12 Image 
  747  138  533   23 ListItem ..
- 747  138  533  640 List 
+ 747  138  533  616 List 
  778  138    8   23 text ..
  918  138   59   23 text 
  995  138  122   23 text 
@@ -9017,18 +8929,18 @@
  995  299  122   23 text Today 0:0
 1135  299  122   23 text Configuration
  756  302   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 96-toolbar-on-macos-icons
-  82   12   36   28 Button Sidebar
+  82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
  196   12   36   28 Button Refresh
- 234   12   36   28 Button List
+ 234   12   36   28 Button on List
  272   12   36   28 Button Icons
  310   12   36   28 Button Columns
- 808   12   36   28 Button Favorites
- 846   12   36   28 Button Connections
+ 776   12   52   28 Button Favorites
+ 830   12   52   28 Button Connections
  884   12   36   28 Button Terminal
  922   12   36   28 Button Edit
  960   12   36   28 Button VS Code
@@ -9042,8 +8954,8 @@
  243   17   18   18 Image 
  281   17   18   18 Image 
  319   17   18   18 Image 
- 817   17   18   18 Image 
- 855   17   18   18 Image 
+ 785   17   18   18 Image 
+ 839   17   18   18 Image 
  893   17   18   18 Image 
  931   17   18   18 Image 
  969   17   18   18 Image 
@@ -9051,7 +8963,9 @@
 1247   17   18   18 Image 
 1042   18   16   16 Image 
 1064   18  163   16 text Search
-   6   58  204  736 List 
+ 809   21   10   10 Image 
+ 863   21   10   10 Image 
+   6   58  204  712 List 
   12   58  186   28 text Favorites
    6   86  198   26 Button user
    6   86  198   26 ListItem user
@@ -9097,7 +9011,8 @@
   12  374  186   28 text Devices
    6  402  198   26 Button File System
    6  402  198   26 ListItem File System
-  34  402  164   26 text File System
+  34  402  153   26 text File System
+ 193  402    5   26 text /
   12  407   16   16 Image 
   12  428  186   28 text Tags
    6  456  198   26 Button Red
@@ -9161,7 +9076,7 @@
  601  114  122   24 text Kind
  354  120   12   12 Image 
  211  138  535   23 ListItem ..
- 211  138  535  640 List 
+ 211  138  535  616 List 
  242  138    8   23 text ..
  384  138   59   23 text 
  461  138  122   23 text 
@@ -9233,7 +9148,7 @@
  461  391  122   23 text Today 0:0
  601  391  122   23 text SH script
  220  394   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   55  159   28 Tab Local
  777   55  125   28 text Local
  912   55  172   28 Tab Staging
@@ -9270,7 +9185,7 @@
 1135  114  122   24 text Kind
  888  120   12   12 Image 
  747  138  533   23 ListItem ..
- 747  138  533  640 List 
+ 747  138  533  616 List 
  778  138    8   23 text ..
  918  138   59   23 text 
  995  138  122   23 text 
@@ -9318,20 +9233,20 @@
  995  299  122   23 text Today 0:0
 1135  299  122   23 text Configuration
  756  302   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 97-toolbar-on-macos-action-labels
-  82   12   36   28 Button Sidebar
+  82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
  196   12   36   28 Button Refresh
- 234   12   36   28 Button List
+ 234   12   36   28 Button on List
  272   12   36   28 Button Icons
  310   12   36   28 Button Columns
- 474   12   99   28 Button Favorites
- 507   12   57   28 text Favorites
- 575   12  120   28 Button Connections
- 608   12   78   28 text Connections
+ 442   12  115   28 Button Favorites
+ 475   12   57   28 text Favorites
+ 559   12  136   28 Button Connections
+ 592   12   78   28 text Connections
  697   12   96   28 Button Terminal
  730   12   54   28 text Terminal
  795   12   66   28 Button Edit
@@ -9349,8 +9264,8 @@
  243   17   18   18 Image 
  281   17   18   18 Image 
  319   17   18   18 Image 
- 483   17   18   18 Image 
- 584   17   18   18 Image 
+ 451   17   18   18 Image 
+ 568   17   18   18 Image 
  706   17   18   18 Image 
  804   17   18   18 Image 
  872   17   18   18 Image 
@@ -9358,7 +9273,9 @@
 1247   17   18   18 Image 
 1042   18   16   16 Image 
 1064   18  163   16 text Search
-   6   58  204  736 List 
+ 538   21   10   10 Image 
+ 676   21   10   10 Image 
+   6   58  204  712 List 
   12   58  186   28 text Favorites
    6   86  198   26 Button user
    6   86  198   26 ListItem user
@@ -9404,7 +9321,8 @@
   12  374  186   28 text Devices
    6  402  198   26 Button File System
    6  402  198   26 ListItem File System
-  34  402  164   26 text File System
+  34  402  153   26 text File System
+ 193  402    5   26 text /
   12  407   16   16 Image 
   12  428  186   28 text Tags
    6  456  198   26 Button Red
@@ -9468,7 +9386,7 @@
  601  114  122   24 text Kind
  354  120   12   12 Image 
  211  138  535   23 ListItem ..
- 211  138  535  640 List 
+ 211  138  535  616 List 
  242  138    8   23 text ..
  384  138   59   23 text 
  461  138  122   23 text 
@@ -9540,7 +9458,7 @@
  461  391  122   23 text Today 0:0
  601  391  122   23 text SH script
  220  394   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   55  159   28 Tab Local
  777   55  125   28 text Local
  912   55  172   28 Tab Staging
@@ -9577,7 +9495,7 @@
 1135  114  122   24 text Kind
  888  120   12   12 Image 
  747  138  533   23 ListItem ..
- 747  138  533  640 List 
+ 747  138  533  616 List 
  778  138    8   23 text ..
  918  138   59   23 text 
  995  138  122   23 text 
@@ -9625,14 +9543,14 @@
  995  299  122   23 text Today 0:0
 1135  299  122   23 text Configuration
  756  302   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 98-toolbar-on-macos-icons-and-labels
-  82   12   36   28 Button Sidebar
+  82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
  196   12   36   28 Button Refresh
- 234   12   36   28 Button List
+ 234   12   36   28 Button on List
  272   12   36   28 Button Icons
  310   12   36   28 Button Columns
  972   12   36   28 Button Favorites
@@ -9658,7 +9576,7 @@
 1171   17   18   18 Image 
 1209   17   18   18 Image 
 1247   17   18   18 Image 
-   6   58  204  736 List 
+   6   58  204  712 List 
   12   58  186   28 text Favorites
    6   86  198   26 Button user
    6   86  198   26 ListItem user
@@ -9704,7 +9622,8 @@
   12  374  186   28 text Devices
    6  402  198   26 Button File System
    6  402  198   26 ListItem File System
-  34  402  164   26 text File System
+  34  402  153   26 text File System
+ 193  402    5   26 text /
   12  407   16   16 Image 
   12  428  186   28 text Tags
    6  456  198   26 Button Red
@@ -9768,7 +9687,7 @@
  601  114  122   24 text Kind
  354  120   12   12 Image 
  211  138  535   23 ListItem ..
- 211  138  535  640 List 
+ 211  138  535  616 List 
  242  138    8   23 text ..
  384  138   59   23 text 
  461  138  122   23 text 
@@ -9840,7 +9759,7 @@
  461  391  122   23 text Today 0:0
  601  391  122   23 text SH script
  220  394   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   55  159   28 Tab Local
  777   55  125   28 text Local
  912   55  172   28 Tab Staging
@@ -9877,7 +9796,7 @@
 1135  114  122   24 text Kind
  888  120   12   12 Image 
  747  138  533   23 ListItem ..
- 747  138  533  640 List 
+ 747  138  533  616 List 
  778  138    8   23 text ..
  918  138   59   23 text 
  995  138  122   23 text 
@@ -9925,18 +9844,18 @@
  995  299  122   23 text Today 0:0
 1135  299  122   23 text Configuration
  756  302   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 99-toolbar-on-macos-text-under-icons
-  82    3   59   46 Button Sidebar
+  82    3   59   46 Button on Sidebar
  143    3   44   46 Button disabled Back
  189    3   61   46 Button disabled Forward
  252    3   59   46 Button Refresh
- 313    3   37   46 Button List
+ 313    3   37   46 Button on List
  352    3   47   46 Button Icons
  401    3   65   46 Button Columns
- 664    3   66   46 Button Favorites
- 732    3   84   46 Button Connections
+ 632    3   82   46 Button Favorites
+ 716    3  100   46 Button Connections
  818    3   63   46 Button Terminal
  883    3   38   46 Button Edit
  923    3   64   46 Button VS Code
@@ -9948,8 +9867,8 @@
  322    9   18   18 Image 
  366    9   18   18 Image 
  424    9   18   18 Image 
- 688    9   18   18 Image 
- 765    9   18   18 Image 
+ 664    9   18   18 Image 
+ 757    9   18   18 Image 
  840    9   18   18 Image 
  893    9   18   18 Image 
  946    9   18   18 Image 
@@ -9959,20 +9878,22 @@
 1247   17   18   18 Image 
 1042   18   16   16 Image 
 1064   18  163   16 text Search
-  86   29   51   14 text Sidebar
- 147   29   36   14 text Back
- 193   29   53   14 text Forward
- 256   29   51   14 text Refresh
- 317   29   29   14 text List
- 356   29   39   14 text Icons
- 405   29   57   14 text Columns
- 668   29   58   14 text Favorites
- 736   29   76   14 text Connections
- 822   29   55   14 text Terminal
- 887   29   30   14 text Edit
- 927   29   56   14 text VS Code
- 993   29   37   14 text Sync
-   6   58  204  736 List 
+  91   29   41   14 text Sidebar
+ 152   29   26   14 text Back
+ 198   29   43   14 text Forward
+ 261   29   41   14 text Refresh
+ 322   29   19   14 text List
+ 361   29   29   14 text Icons
+ 410   29   47   14 text Columns
+ 643   29   48   14 text Favorites
+ 727   29   66   14 text Connections
+ 827   29   45   14 text Terminal
+ 892   29   20   14 text Edit
+ 932   29   46   14 text VS Code
+ 998   29   27   14 text Sync
+ 693   31   10   10 Image 
+ 795   31   10   10 Image 
+   6   58  204  712 List 
   12   58  186   28 text Favorites
    6   86  198   26 Button user
    6   86  198   26 ListItem user
@@ -10018,7 +9939,8 @@
   12  374  186   28 text Devices
    6  402  198   26 Button File System
    6  402  198   26 ListItem File System
-  34  402  164   26 text File System
+  34  402  153   26 text File System
+ 193  402    5   26 text /
   12  407   16   16 Image 
   12  428  186   28 text Tags
    6  456  198   26 Button Red
@@ -10082,7 +10004,7 @@
  601  114  122   24 text Kind
  354  120   12   12 Image 
  211  138  535   23 ListItem ..
- 211  138  535  640 List 
+ 211  138  535  616 List 
  242  138    8   23 text ..
  384  138   59   23 text 
  461  138  122   23 text 
@@ -10154,7 +10076,7 @@
  461  391  122   23 text Today 0:0
  601  391  122   23 text SH script
  220  394   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   55  159   28 Tab Local
  777   55  125   28 text Local
  912   55  172   28 Tab Staging
@@ -10191,7 +10113,7 @@
 1135  114  122   24 text Kind
  888  120   12   12 Image 
  747  138  533   23 ListItem ..
- 747  138  533  640 List 
+ 747  138  533  616 List 
  778  138    8   23 text ..
  918  138   59   23 text 
  995  138  122   23 text 
@@ -10239,10 +10161,10 @@
  995  299  122   23 text Today 0:0
 1135  299  122   23 text Configuration
  756  302   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 100-toolbar-on-macos-text
-  82   12   66   28 Button Sidebar
+  82   12   66   28 Button on Sidebar
   91   12   48   28 text Sidebar
  150   12   49   28 Button disabled Back
  159   12   31   28 text Back
@@ -10250,16 +10172,16 @@
  210   12   51   28 text Forward
  272   12   66   28 Button Refresh
  281   12   48   28 text Refresh
- 340   12   40   28 Button List
+ 340   12   40   28 Button on List
  349   12   22   28 text List
  382   12   52   28 Button Icons
  391   12   34   28 text Icons
  436   12   73   28 Button Columns
  445   12   55   28 text Columns
- 618   12   75   28 Button Favorites
- 627   12   57   28 text Favorites
- 695   12   96   28 Button Connections
- 704   12   78   28 text Connections
+ 586   12   91   28 Button Favorites
+ 595   12   57   28 text Favorites
+ 679   12  112   28 Button Connections
+ 688   12   78   28 text Connections
  793   12   72   28 Button Terminal
  802   12   54   28 text Terminal
  867   12   42   28 Button Edit
@@ -10273,7 +10195,9 @@
 1247   17   18   18 Image 
 1042   18   16   16 Image 
 1064   18  163   16 text Search
-   6   58  204  736 List 
+ 658   21   10   10 Image 
+ 772   21   10   10 Image 
+   6   58  204  712 List 
   12   58  186   28 text Favorites
    6   86  198   26 Button user
    6   86  198   26 ListItem user
@@ -10319,7 +10243,8 @@
   12  374  186   28 text Devices
    6  402  198   26 Button File System
    6  402  198   26 ListItem File System
-  34  402  164   26 text File System
+  34  402  153   26 text File System
+ 193  402    5   26 text /
   12  407   16   16 Image 
   12  428  186   28 text Tags
    6  456  198   26 Button Red
@@ -10383,7 +10308,7 @@
  601  114  122   24 text Kind
  354  120   12   12 Image 
  211  138  535   23 ListItem ..
- 211  138  535  640 List 
+ 211  138  535  616 List 
  242  138    8   23 text ..
  384  138   59   23 text 
  461  138  122   23 text 
@@ -10455,7 +10380,7 @@
  461  391  122   23 text Today 0:0
  601  391  122   23 text SH script
  220  394   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   55  159   28 Tab Local
  777   55  125   28 text Local
  912   55  172   28 Tab Staging
@@ -10492,7 +10417,7 @@
 1135  114  122   24 text Kind
  888  120   12   12 Image 
  747  138  533   23 ListItem ..
- 747  138  533  640 List 
+ 747  138  533  616 List 
  778  138    8   23 text ..
  918  138   59   23 text 
  995  138  122   23 text 
@@ -10540,7 +10465,7 @@
  995  299  122   23 text Today 0:0
 1135  299  122   23 text Configuration
  756  302   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 101-toolbar-menu-on-macos
  606   36  158   24 Button Add to Toolbar
@@ -10562,8 +10487,7 @@
  632  174  126   24 text Customize Toolbar…
 
 == 102-settings-on-macos
- 312  102   60   42 text Settings
- 242  111   24   24 Button Close (Esc)
+ 252  102   60   42 text Settings
  241  150  183   28 TextInput Search settings = 
  247  156   16   16 Image 
  269  156  146   16 text Search settings
@@ -10581,61 +10505,66 @@
  250  221   16   16 Image 
  275  221  140   16 text Appearance
  241  244  183   30 ListItem Files
- 448  249  580   33 Groupbox Confirmations
+ 448  249  580   34 Groupbox Local folder
  250  251   16   16 Image 
  275  251  140   16 text Files
- 448  261  580   15 text Confirmations
+ 448  252  226   28 text Local folder
+ 726  252  213   28 TextInput Local folder = 
+ 945  252   83   28 Button Choose…
+ 957  252   59   28 text Choose…
+ 735  258  195   16 text ~
  241  274  183   30 ListItem Columns
  250  281   16   16 Image 
  275  281  140   16 text Columns
- 448  282  580   34 Groupbox Before quitting during transfers
- 448  285  490   28 text Before quitting during transfers
- 990  285   38   28 Switch on Before quitting during transfers
+ 448  283  580   33 Groupbox Confirmations
+ 448  295  580   15 text Confirmations
  241  304  183   30 ListItem Toolbar
  250  311   16   16 Image 
  275  311  140   16 text Toolbar
- 448  316  580   34 Groupbox Before moving files to the Trash
- 448  319  490   28 text Before moving files to the Trash
- 990  319   38   28 Switch on Before moving files to the Trash
+ 448  316  580   34 Groupbox Before quitting during transfers
+ 448  319  490   28 text Before quitting during transfers
+ 990  319   38   28 Switch on Before quitting during transfers
  241  334  183   30 ListItem Shortcuts
  250  341   16   16 Image 
  275  341  140   16 text Shortcuts
- 448  350  580   34 Groupbox Before deleting files permanently
- 448  353  490   28 text Before deleting files permanently
- 990  353   38   28 Switch on disabled Before deleting files permanently
+ 448  350  580   34 Groupbox Before moving files to the Trash
+ 448  353  490   28 text Before moving files to the Trash
+ 990  353   38   28 Switch on Before moving files to the Trash
  241  364  183   30 ListItem Connections
  250  371   16   16 Image 
  275  371  140   16 text Connections
- 448  384  580   34 Groupbox Before deleting connections and workspaces
- 448  387  490   28 text Before deleting connections and workspaces
- 990  387   38   28 Switch on Before deleting connections and workspaces
+ 448  384  580   34 Groupbox Before deleting files permanently
+ 448  387  490   28 text Before deleting files permanently
+ 990  387   38   28 Switch on disabled Before deleting files permanently
  241  394  183   30 ListItem Keys and Encryption
  250  401   16   16 Image 
  275  401  140   16 text Keys and Encryption
- 448  418  580   33 Groupbox All Settings
+ 448  418  580   34 Groupbox Before deleting connections and workspaces
+ 448  421  490   28 text Before deleting connections and workspaces
+ 990  421   38   28 Switch on Before deleting connections and workspaces
  241  424  183   30 ListItem Transfers
- 448  430  580   15 text All Settings
  250  431   16   16 Image 
  275  431  140   16 text Transfers
- 448  451  580   34 Groupbox 
+ 448  452  580   33 Groupbox All Settings
  241  454  183   30 ListItem Editor and Terminal
- 448  454   76   28 Button Export…
- 460  454   52   28 text Export…
- 530  454   76   28 Button Import…
- 542  454   52   28 text Import…
- 612  456   24   24 Image About this
  250  461   16   16 Image 
  275  461  140   16 text Editor and Terminal
- 617  461   14   14 Image 
+ 448  464  580   15 text All Settings
  241  484  183   30 ListItem Commands
+ 448  485  580   34 Groupbox 
+ 448  488   76   28 Button Export…
+ 460  488   52   28 text Export…
+ 530  488   76   28 Button Import…
+ 542  488   52   28 text Import…
+ 612  490   24   24 Image About this
  250  491   16   16 Image 
  275  491  140   16 text Commands
+ 617  495   14   14 Image 
  968  710   60   28 Button Close
  980  710   36   28 text Close
 
 == 103-connect-on-macos
- 508  305  132   42 text Connect to Server
- 438  314   24   24 Button Close (Esc)
+ 448  305  132   42 text Connect to Server
  448  353  384   34 Groupbox Host
  448  356  172   28 text Host
  632  356  200   28 TextInput Host = 
@@ -10662,14 +10591,13 @@
  768  507   52   28 text Connect
 
 == 104-question-on-macos
- 508  351  104   42 text Can't Connect
- 438  360   24   24 Button Close (Esc)
+ 448  351  104   42 text Can't Connect
  448  405  384   32 text ssh: connect to host web.example.org port 0: Connection timed out
  789  461   43   28 Button OK
  801  461   19   28 text OK
 
 == 105-no-toolbar-on-macos
-   6   34  204  760 List 
+   6   34  204  736 List 
   12   34  186   28 text Favorites
    6   62  198   26 Button user
    6   62  198   26 ListItem user
@@ -10715,7 +10643,8 @@
   12  350  186   28 text Devices
    6  378  198   26 Button File System
    6  378  198   26 ListItem File System
-  34  378  164   26 text File System
+  34  378  153   26 text File System
+ 193  378    5   26 text /
   12  383   16   16 Image 
   12  404  186   28 text Tags
    6  432  198   26 Button Red
@@ -10779,7 +10708,7 @@
  601   90  122   24 text Kind
  354   96   12   12 Image 
  211  114  535   23 ListItem ..
- 211  114  535  664 List 
+ 211  114  535  640 List 
  242  114    8   23 text ..
  384  114   59   23 text 
  461  114  122   23 text 
@@ -10851,7 +10780,7 @@
  461  367  122   23 text Today 0:0
  601  367  122   23 text SH script
  220  370   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   31  159   28 Tab Local
  777   31  125   28 text Local
  912   31  172   28 Tab Staging
@@ -10888,7 +10817,7 @@
 1135   90  122   24 text Kind
  888   96   12   12 Image 
  747  114  533   23 ListItem ..
- 747  114  533  664 List 
+ 747  114  533  640 List 
  778  114    8   23 text ..
  918  114   59   23 text 
  995  114  122   23 text 
@@ -10936,7 +10865,7 @@
  995  275  122   23 text Today 0:0
 1135  275  122   23 text Configuration
  756  278   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 106-title-bar-of-the-system
   34    1   40   24 Button File
@@ -10956,17 +10885,17 @@
  427    1   47   24 Button Help
  436    1   29   24 text Help
   12    5   16   16 Image 
-   6   31   36   28 Button Sidebar
+   6   31   36   28 Button on Sidebar
   44   31   36   28 Button disabled Back
   82   31   36   28 Button disabled Forward
  120   31   36   28 Button Refresh
- 158   31   36   28 Button List
+ 158   31   36   28 Button on List
  196   31   36   28 Button Icons
  234   31   36   28 Button Columns
- 474   31   99   28 Button Favorites
- 507   31   57   28 text Favorites
- 575   31  120   28 Button Connections
- 608   31   78   28 text Connections
+ 442   31  115   28 Button Favorites
+ 475   31   57   28 text Favorites
+ 559   31  136   28 Button Connections
+ 592   31   78   28 text Connections
  697   31   96   28 Button Terminal
  730   31   54   28 text Terminal
  795   31   66   28 Button Edit
@@ -10984,8 +10913,8 @@
  167   36   18   18 Image 
  205   36   18   18 Image 
  243   36   18   18 Image 
- 483   36   18   18 Image 
- 584   36   18   18 Image 
+ 451   36   18   18 Image 
+ 568   36   18   18 Image 
  706   36   18   18 Image 
  804   36   18   18 Image 
  872   36   18   18 Image 
@@ -10993,7 +10922,9 @@
 1247   36   18   18 Image 
 1042   37   16   16 Image 
 1064   37  163   16 text Search
-   6   70  204  724 List 
+ 538   40   10   10 Image 
+ 676   40   10   10 Image 
+   6   70  204  700 List 
   12   70  186   28 text Favorites
    6   98  198   26 Button user
    6   98  198   26 ListItem user
@@ -11039,7 +10970,8 @@
   12  386  186   28 text Devices
    6  414  198   26 Button File System
    6  414  198   26 ListItem File System
-  34  414  164   26 text File System
+  34  414  153   26 text File System
+ 193  414    5   26 text /
   12  419   16   16 Image 
   12  440  186   28 text Tags
    6  468  198   26 Button Red
@@ -11104,7 +11036,7 @@
  601  126  122   24 text Kind
  354  132   12   12 Image 
  211  150  535   23 ListItem ..
- 211  150  535  628 List 
+ 211  150  535  604 List 
  242  150    8   23 text ..
  384  150   59   23 text 
  461  150  122   23 text 
@@ -11176,7 +11108,7 @@
  461  403  122   23 text Today 0:0
  601  403  122   23 text SH script
  220  406   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   67  159   28 Tab Local
  777   67  104   28 text Local
  912   67  172   28 Tab Staging
@@ -11215,7 +11147,7 @@
 1135  126  122   24 text Kind
  888  132   12   12 Image 
  747  150  533   23 ListItem ..
- 747  150  533  628 List 
+ 747  150  533  604 List 
  778  150    8   23 text ..
  918  150   59   23 text 
  995  150  122   23 text 
@@ -11263,10 +11195,10 @@
  995  311  122   23 text Today 0:0
 1135  311  122   23 text Configuration
  756  314   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 107-toolbar-at-the-left
-  54   36  204  758 List 
+  54   36  204  734 List 
   60   36  186   28 text Favorites
   54   64  198   26 Button user
   54   64  198   26 ListItem user
@@ -11312,7 +11244,8 @@
   60  352  186   28 text Devices
   54  380  198   26 Button File System
   54  380  198   26 ListItem File System
-  82  380  164   26 text File System
+  82  380  153   26 text File System
+ 241  380    5   26 text /
   60  385   16   16 Image 
   60  406  186   28 text Tags
   54  434  198   26 Button Red
@@ -11377,7 +11310,7 @@
  625   92  122   24 text Kind
  378   98   12   12 Image 
  259  116  511   23 ListItem ..
- 259  116  511  662 List 
+ 259  116  511  638 List 
  290  116    8   23 text ..
  408  116   59   23 text 
  485  116  122   23 text 
@@ -11449,7 +11382,7 @@
  485  369  122   23 text Today 0:0
  625  369  122   23 text SH script
  268  372   16   16 Image 
- 268  782  493   15 text 0 items — 0 GB available
+ 268  758  493   15 text 0 items — 0 GB available
  774   33  151   28 Tab Local
  801   33   96   28 text Local
  928   33  164   28 Tab Staging
@@ -11488,7 +11421,7 @@
 1135   92  122   24 text Kind
  888   98   12   12 Image 
  771  116  509   23 ListItem ..
- 771  116  509  662 List 
+ 771  116  509  638 List 
  802  116    8   23 text ..
  918  116   59   23 text 
  995  116  122   23 text 
@@ -11536,10 +11469,10 @@
  995  277  122   23 text Today 0:0
 1135  277  122   23 text Configuration
  780  280   16   16 Image 
- 780  782  491   15 text 0 items — 0 GB available
+ 780  758  491   15 text 0 items — 0 GB available
 
 == 108-toolbar-at-the-right
-   6   36  204  758 List 
+   6   36  204  734 List 
   12   36  186   28 text Favorites
    6   64  198   26 Button user
    6   64  198   26 ListItem user
@@ -11585,7 +11518,8 @@
   12  352  186   28 text Devices
    6  380  198   26 Button File System
    6  380  198   26 ListItem File System
-  34  380  164   26 text File System
+  34  380  153   26 text File System
+ 193  380    5   26 text /
   12  385   16   16 Image 
   12  406  186   28 text Tags
    6  434  198   26 Button Red
@@ -11650,7 +11584,7 @@
  577   92  122   24 text Kind
  330   98   12   12 Image 
  211  116  511   23 ListItem ..
- 211  116  511  662 List 
+ 211  116  511  638 List 
  242  116    8   23 text ..
  360  116   59   23 text 
  437  116  122   23 text 
@@ -11722,7 +11656,7 @@
  437  369  122   23 text Today 0:0
  577  369  122   23 text SH script
  220  372   16   16 Image 
- 220  782  493   15 text 0 items — 0 GB available
+ 220  758  493   15 text 0 items — 0 GB available
  726   33  151   28 Tab Local
  753   33   96   28 text Local
  880   33  164   28 Tab Staging
@@ -11761,7 +11695,7 @@
 1087   92  122   24 text Kind
  840   98   12   12 Image 
  723  116  509   23 ListItem ..
- 723  116  509  662 List 
+ 723  116  509  638 List 
  754  116    8   23 text ..
  870  116   59   23 text 
  947  116  122   23 text 
@@ -11809,47 +11743,49 @@
  947  277  122   23 text Today 0:0
 1087  277  122   23 text Configuration
  732  280   16   16 Image 
- 732  782  491   15 text 0 items — 0 GB available
+ 732  758  491   15 text 0 items — 0 GB available
 
 == 109-toolbar-at-the-bottom
-   6  767   36   28 Button Sidebar
-  44  767   36   28 Button disabled Back
-  82  767   36   28 Button disabled Forward
- 120  767   36   28 Button Refresh
- 158  767   36   28 Button List
- 196  767   36   28 Button Icons
- 234  767   36   28 Button Columns
- 474  767   99   28 Button Favorites
- 507  767   57   28 text Favorites
- 575  767  120   28 Button Connections
- 608  767   78   28 text Connections
- 697  767   96   28 Button Terminal
- 730  767   54   28 text Terminal
- 795  767   66   28 Button Edit
- 828  767   24   28 text Edit
- 863  767   96   28 Button VS Code
- 896  767   54   28 text VS Code
- 961  767   73   28 Button Sync
- 994  767   31   28 text Sync
-1238  767   36   28 Button Menu
-1036  768  200   26 TextInput Search = 
-  15  772   18   18 Image 
-  53  772   18   18 Image 
-  91  772   18   18 Image 
- 129  772   18   18 Image 
- 167  772   18   18 Image 
- 205  772   18   18 Image 
- 243  772   18   18 Image 
- 483  772   18   18 Image 
- 584  772   18   18 Image 
- 706  772   18   18 Image 
- 804  772   18   18 Image 
- 872  772   18   18 Image 
- 970  772   18   18 Image 
-1247  772   18   18 Image 
-1042  773   16   16 Image 
-1064  773  163   16 text Search
-   6   36  204  720 List 
+   6  743   36   28 Button on Sidebar
+  44  743   36   28 Button disabled Back
+  82  743   36   28 Button disabled Forward
+ 120  743   36   28 Button Refresh
+ 158  743   36   28 Button on List
+ 196  743   36   28 Button Icons
+ 234  743   36   28 Button Columns
+ 442  743  115   28 Button Favorites
+ 475  743   57   28 text Favorites
+ 559  743  136   28 Button Connections
+ 592  743   78   28 text Connections
+ 697  743   96   28 Button Terminal
+ 730  743   54   28 text Terminal
+ 795  743   66   28 Button Edit
+ 828  743   24   28 text Edit
+ 863  743   96   28 Button VS Code
+ 896  743   54   28 text VS Code
+ 961  743   73   28 Button Sync
+ 994  743   31   28 text Sync
+1238  743   36   28 Button Menu
+1036  744  200   26 TextInput Search = 
+  15  748   18   18 Image 
+  53  748   18   18 Image 
+  91  748   18   18 Image 
+ 129  748   18   18 Image 
+ 167  748   18   18 Image 
+ 205  748   18   18 Image 
+ 243  748   18   18 Image 
+ 451  748   18   18 Image 
+ 568  748   18   18 Image 
+ 706  748   18   18 Image 
+ 804  748   18   18 Image 
+ 872  748   18   18 Image 
+ 970  748   18   18 Image 
+1247  748   18   18 Image 
+1042  749   16   16 Image 
+1064  749  163   16 text Search
+ 538  752   10   10 Image 
+ 676  752   10   10 Image 
+   6   36  204  696 List 
   12   36  186   28 text Favorites
    6   64  198   26 Button user
    6   64  198   26 ListItem user
@@ -11895,7 +11831,8 @@
   12  352  186   28 text Devices
    6  380  198   26 Button File System
    6  380  198   26 ListItem File System
-  34  380  164   26 text File System
+  34  380  153   26 text File System
+ 193  380    5   26 text /
   12  385   16   16 Image 
   12  406  186   28 text Tags
    6  434  198   26 Button Red
@@ -11960,7 +11897,7 @@
  601   92  122   24 text Kind
  354   98   12   12 Image 
  211  116  535   23 ListItem ..
- 211  116  535  624 List 
+ 211  116  535  600 List 
  242  116    8   23 text ..
  384  116   59   23 text 
  461  116  122   23 text 
@@ -12032,7 +11969,7 @@
  461  369  122   23 text Today 0:0
  601  369  122   23 text SH script
  220  372   16   16 Image 
- 220  744  517   15 text 0 items — 0 GB available
+ 220  720  517   15 text 0 items — 0 GB available
  750   33  159   28 Tab Local
  777   33  104   28 text Local
  912   33  172   28 Tab Staging
@@ -12071,7 +12008,7 @@
 1135   92  122   24 text Kind
  888   98   12   12 Image 
  747  116  533   23 ListItem ..
- 747  116  533  624 List 
+ 747  116  533  600 List 
  778  116    8   23 text ..
  918  116   59   23 text 
  995  116  122   23 text 
@@ -12119,10 +12056,11 @@
  995  277  122   23 text Today 0:0
 1135  277  122   23 text Configuration
  756  280   16   16 Image 
- 756  744  515   15 text 0 items — 0 GB available
+ 756  720  515   15 text 0 items — 0 GB available
 
 == 110-large-text
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -12168,7 +12106,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -12229,7 +12168,7 @@
  531  130  192   24 text Modified
  386  136   12   12 Image 
  211  154  535   35 ListItem ..
- 211  154  535  624 List 
+ 211  154  535  600 List 
  242  154   11   35 text ..
  416  154   98   35 text 
  531  154  192   35 text 
@@ -12289,7 +12228,7 @@
  416  539   98   35 text 0 B
  531  539  192   35 text Today 0:0
  220  548   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   71  159   28 Tab Local
  777   71  104   28 text Local
  912   71  172   28 Tab Staging
@@ -12324,7 +12263,7 @@
 1065  130  192   24 text Modified
  920  136   12   12 Image 
  747  154  533   35 ListItem ..
- 747  154  533  624 List 
+ 747  154  533  600 List 
  778  154   11   35 text ..
  950  154   98   35 text 
 1065  154  192   35 text 
@@ -12364,10 +12303,11 @@
  950  399   98   35 text 0 B
 1065  399  192   35 text Today 0:0
  756  408   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 111-light
-   6   74  204  720 List 
+   6   35   36   28 Button on Sidebar
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -12413,7 +12353,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -12476,7 +12417,7 @@
  531  130  192   24 text Modified
  386  136   12   12 Image 
  211  154  535   35 ListItem ..
- 211  154  535  624 List 
+ 211  154  535  600 List 
  242  154   11   35 text ..
  416  154   98   35 text 
  531  154  192   35 text 
@@ -12536,7 +12477,7 @@
  416  539   98   35 text 0 B
  531  539  192   35 text Today 0:0
  220  548   16   16 Image 
- 220  782  517   15 text 0 items — 0 GB available
+ 220  758  517   15 text 0 items — 0 GB available
  750   71   89   28 Tab Local
  777   71   34   28 text Local
  842   71  102   28 Tab Staging
@@ -12571,7 +12512,7 @@
 1065  130  192   24 text Modified
  920  136   12   12 Image 
  747  154  533   35 ListItem ..
- 747  154  533  624 List 
+ 747  154  533  600 List 
  778  154   11   35 text ..
  950  154   98   35 text 
 1065  154  192   35 text 
@@ -12611,11 +12552,12 @@
  950  399   98   35 text 0 B
 1065  399  192   35 text Today 0:0
  756  408   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 112-folder-that-cannot-be-read
+   6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
-   6   74  204  720 List 
+   6   74  204  696 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -12661,7 +12603,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -12716,11 +12659,13 @@
  340  102   29   28 text here
  718  102   28   28 Button Edit Path
  724  108   16   16 Image 
- 235  426  487   16 text /nothing/is/here: No such file or directory (os error 0)
- 426  454  105   28 Button Try Again
- 460  454   59   28 text Try Again
- 438  460   16   16 Image 
- 220  782  517   15 text 
+ 454  364   48   48 Image 
+ 235  424  487   16 text /nothing/is/here: No such file or directory (os error 0)
+ 437  452   83   28 Button Try Again
+ 449  452   59   28 text Try Again
+ 440  492   76   28 Button Go Back
+ 452  492   52   28 text Go Back
+ 220  758  517   15 text 
  750   71   89   28 Tab Local
  777   71   34   28 text Local
  842   71  102   28 Tab Staging
@@ -12755,7 +12700,7 @@
 1065  130  192   24 text Modified
  920  136   12   12 Image 
  747  154  533   35 ListItem ..
- 747  154  533  624 List 
+ 747  154  533  600 List 
  778  154   11   35 text ..
  950  154   98   35 text 
 1065  154  192   35 text 
@@ -12795,11 +12740,12 @@
  950  399   98   35 text 0 B
 1065  399  192   35 text Today 0:0
  756  408   16   16 Image 
- 756  782  515   15 text 0 items — 0 GB available
+ 756  758  515   15 text 0 items — 0 GB available
 
 == 113-output-of-a-command
+   6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
-   6   74  204  519 List 
+   6   74  204  495 List 
   12   74  186   28 text Favorites
    6  102  198   26 Button user
    6  102  198   26 ListItem user
@@ -12845,7 +12791,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -12860,23 +12807,21 @@
    6  550  198   26 Button Green
    6  550  198   26 ListItem Green
   34  550  164   26 text Green
-   6  576  198   26 Button Blue
-   6  576  198   26 ListItem Blue
-  34  576  164   26 text Blue
-   6  600   71   34 Tab Transfers
-  12  600   59   34 text Transfers
-  83  600   36   34 Tab Log
-  89  600   24   34 text Log
- 125  600  141   34 Tab Count the Lines
- 131  600   99   34 text Count the Lines
- 232  603   28   28 Button Close
-1246  603   28   28 Button Copy All
- 238  609   16   16 Image 
-1252  609   16   16 Image 
-   0  634 1280  166 List 
-  12  634 1256   21 text $ wc -l ~Documents/notes.md
-  12  655 1256   21 text 0 ~Documents/notes.md
-  12  676 1256   21 text Finished
+   6  576   71   34 Tab Transfers
+  12  576   59   34 text Transfers
+  83  576   36   34 Tab Log
+  89  576   24   34 text Log
+ 125  576  141   34 Tab Count the Lines
+ 131  576   99   34 text Count the Lines
+ 272  576  968   34 text 
+ 232  579   28   28 Button Close
+1246  579   28   28 Button Copy All
+ 238  585   16   16 Image 
+1252  585   16   16 Image 
+   0  610 1280  166 List 
+  12  610 1256   21 text $ wc -l ~Documents/notes.md
+  12  631 1256   21 text 0 ~Documents/notes.md
+  12  652 1256   21 text Finished
  214   71   89   28 Tab Local
  241   71   34   28 text Local
  306   71   89   28 Tab Local
@@ -12916,7 +12861,7 @@
  531  130  192   24 text Modified
  386  136   12   12 Image 
  211  154  535   35 ListItem ..
- 211  154  535  423 List 
+ 211  154  535  399 List 
  242  154   11   35 text ..
  416  154   98   35 text 
  531  154  192   35 text 
@@ -12976,7 +12921,7 @@
  416  539   98   35 text 0 B
  531  539  192   35 text Today 0:0
  220  548   16   16 Image 
- 220  580  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
+ 220  556  517   15 text 0 items, 0 selected (0.0 KB) — 0 GB available
  750   71   89   28 Tab Local
  777   71   34   28 text Local
  842   71  102   28 Tab Staging
@@ -13011,7 +12956,7 @@
 1065  130  192   24 text Modified
  920  136   12   12 Image 
  747  154  533   35 ListItem ..
- 747  154  533  423 List 
+ 747  154  533  399 List 
  778  154   11   35 text ..
  950  154   98   35 text 
 1065  154  192   35 text 
@@ -13051,9 +12996,10 @@
  950  399   98   35 text 0 B
 1065  399  192   35 text Today 0:0
  756  408   16   16 Image 
- 756  580  515   15 text 0 items — 0 GB available
+ 756  556  515   15 text 0 items — 0 GB available
 
 == 114-transfer-that-failed
+   6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  696 List 
   12   74  186   28 text Favorites
@@ -13101,7 +13047,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -13125,6 +13072,8 @@
    6  628  198   26 Button Gray
    6  628  198   26 ListItem Gray
   34  628  164   26 text Gray
+1228  776   40   24 text 0 failed
+1208  781   14   14 Image 
  214   71   89   28 Tab Local
  241   71   34   28 text Local
  306   71   89   28 Tab Local
@@ -13297,6 +13246,7 @@
  756  758  515   15 text 0 items — 0 GB available
 
 == 115-list-with-a-transfer-that-failed
+   6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  495 List 
   12   74  186   28 text Favorites
@@ -13344,7 +13294,8 @@
   12  390  186   28 text Devices
    6  418  198   26 Button File System
    6  418  198   26 ListItem File System
-  34  418  164   26 text File System
+  34  418  153   26 text File System
+ 193  418    5   26 text /
   12  423   16   16 Image 
   12  444  186   28 text Tags
    6  472  198   26 Button Red
@@ -13365,9 +13316,10 @@
   91  576   24   34 text Log
  127  576  139   34 Tab Count the Lines
  133  576   97   34 text Count the Lines
+ 272  576  514   34 text 0 running · 0 paused · 0 waiting · 0 failed
  232  579   28   28 Button Close
- 810  579  213   28 Button When all are done: Do Nothing
- 822  579  189   28 text When all are done: Do Nothing
+ 792  579  231   28 Button When all are done: Do Nothing
+ 804  579  189   28 text When all are done: Do Nothing
 1029  579  104   28 Button disabled Pause All
 1063  579   58   28 text Pause All
 1139  579  135   28 Button Clear Finished
@@ -13375,7 +13327,8 @@
  238  585   16   16 Image 
 1041  585   16   16 Image 
 1151  585   16   16 Image 
-   0  610 1280  166 List 
+ 999  587   12   12 Image 
+   0  610 1280  146 List 
   40  616  472   16 text script.sh
 1218  618   28   28 Button Retry
 1246  618   28   28 Button Remove from List
@@ -13398,6 +13351,9 @@
  678  712  472   16 text Done · 0.0 MB in 0:0
 1252  712   16   16 Image 
   40  720  472   15 text to ~Projects/website
+  12  756 1256   20 text 0 transfers at a time · retry dropped connections 0 times · folders by SFTP
+1225  776   43   24 text 0 failed
+1205  781   14   14 Image 
  214   71   89   28 Tab Local
  241   71   34   28 text Local
  306   71   89   28 Tab Local

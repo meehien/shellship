@@ -21,14 +21,14 @@ use crate::host::Printed;
 use crate::list::Tab;
 use crate::pane::Pane;
 use crate::screen::Screen;
-use crate::sheet::Stack;
+use crate::frame::Stack;
 use crate::system::system;
 
 pub const PANES: u32 = 1;
 pub const TOOLS: u32 = 2;
 pub const SIDE: u32 = 4;
 pub const JOBS: u32 = 8;
-pub const SHEETS: u32 = 16;
+pub const FRAMES: u32 = 16;
 pub const THEME: u32 = 32;
 pub const LAYOUT: u32 = 64;
 const ALL: u32 = 127;
@@ -37,7 +37,7 @@ pub struct App {
     screen: Rc<dyn Screen>,
     /// What the screen has.
     drawn: Drawn,
-    pub sheets: Stack,
+    pub frames: Stack,
     panes: RefCell<[Rc<Pane>; 2]>,
     active: Cell<usize>,
     pub sync_browsing: Cell<bool>,
@@ -123,7 +123,7 @@ impl App {
         let app = Rc::new(App {
             screen,
             drawn: Drawn::default(),
-            sheets: Stack::default(),
+            frames: Stack::default(),
             panes: RefCell::default(),
             active: Cell::new(0),
             sync_browsing: Cell::new(false),
@@ -149,7 +149,7 @@ impl App {
         &*self.screen
     }
 
-    /// The tabs of the last time, or `open` in the first pane, and home where there are none.
+    /// The tabs of the last time, or `open` in the first pane, and the local folder of the settings where there are none.
     pub fn open(&self, open: Vec<Location>) {
         let s = settings::get();
         for (i, pane) in self.panes().iter().enumerate() {
@@ -160,7 +160,7 @@ impl App {
                     pane.open(l.clone());
                 });
             } else if !pane.restore(&tabs, selected as usize) {
-                pane.open(Location::home());
+                pane.open(shellship_model::places::local());
             }
         }
         self.active.set(if open.is_empty() { s.active_pane.min(1) as usize } else { 0 });
@@ -300,7 +300,7 @@ impl App {
         {
             self.toast(&text);
         }
-        self.change(PANES | SIDE | SHEETS);
+        self.change(PANES | SIDE | FRAMES);
     }
 
     // ---- the parts of the window ------------------------------------------------------------------
@@ -375,7 +375,7 @@ impl App {
     pub fn show_output(&self, p: &Rc<Printed>) {
         // GTK and Qt: in a window.
         if Exception::LogInWindow.here() {
-            return crate::sheets::output::open(p);
+            return crate::frames::output::open(p);
         }
         self.bottom.add_output(p);
         self.change(JOBS | TOOLS);
@@ -407,8 +407,8 @@ impl App {
             Change::Transfers | Change::Editing => self.change(JOBS),
             Change::Session => {}
         }
-        if self.sheets.is_any() {
-            self.change(SHEETS);
+        if self.frames.is_any() {
+            self.change(FRAMES);
         }
     }
 
@@ -456,6 +456,7 @@ impl App {
                 share: s.share,
                 bottom: self.bottom.shown.get(),
                 bottom_height: s.bottom,
+                made: draw::Made::new(),
             };
             drawn.layout.show(l, |l| screen.layout(l));
             let toast = self.toast.borrow().1.clone();
@@ -489,8 +490,8 @@ impl App {
                 drawn.bottom.show(b, |b| screen.bottom(b));
             }
         }
-        if has(SHEETS) {
-            screen.sheets(&self.sheets.show(screen.sheet_room()));
+        if has(FRAMES) {
+            screen.frames(&self.frames.show(screen.frame_room()));
         }
     }
 
@@ -570,5 +571,6 @@ fn theme() -> draw::Theme {
         tab_bar: style.bar,
         tab_tint: style.tint,
         desktop_icons: s.toolbar.desktop_icons,
+        made: draw::Made::new(),
     }
 }

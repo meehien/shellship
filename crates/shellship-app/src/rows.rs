@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gdk, glib, pango};
-use shellship_ui::draw::{self, Btn, Row, RowKind, Tone};
+use shellship_ui::draw::{self, Btn, Colour, Look, RowAt, RowKind, Tone, Tool};
 use shellship_ui::{user, words};
 
 use crate::menu::{Menus, quiet};
@@ -14,9 +14,62 @@ use crate::{icons, layout, theme};
 
 type Show = Box<dyn Fn(&Row)>;
 
+/// What a row gives to draw.
+#[derive(Clone, Copy)]
+pub struct Row<'a> {
+    /// As it came.
+    pub given: &'a draw::Row,
+    pub id: &'a String,
+    pub kind: RowKind,
+    pub title: &'a String,
+    pub help: &'a String,
+    pub value: &'a String,
+    pub hint: &'a String,
+    pub detail: &'a String,
+    pub icon: &'a String,
+    pub choices: &'a Vec<String>,
+    pub choice: &'a String,
+    pub on: bool,
+    pub enabled: bool,
+    pub changed: bool,
+    pub bad: bool,
+    pub warns: bool,
+    pub unit: &'a String,
+    pub range: (u32, u32, u32),
+    pub colour: Option<Colour>,
+    pub cells: &'a Vec<draw::Cell>,
+    pub buttons: &'a Vec<Btn>,
+    pub badges: &'a Vec<draw::Badge>,
+    pub looks: &'a Vec<Vec<Look>>,
+    pub tools: &'a Vec<Tool>,
+    pub part: usize,
+    pub among: &'a String,
+    pub mono: bool,
+    pub wide: bool,
+    pub tip: &'a String,
+    pub at: RowAt,
+    pub head: bool,
+    pub fixed: bool,
+    pub opens: Option<&'a Btn>,
+}
+
+impl Row<'_> {
+    pub fn of(r: &draw::Row) -> Row<'_> {
+        let draw::Row {
+            id, kind, title, help, value, hint, detail, icon, choices, choice, on, enabled, changed, bad, warns, unit, range, colour, cells,
+            buttons, badges, looks, tools, part, among, mono, colours: _, wide, lines: _, tip, at, head, fixed, opens, made: _,
+        } = r;
+        Row {
+            given: r, id, kind: *kind, title, help, value, hint, detail, icon, choices, choice, on: *on, enabled: *enabled, changed: *changed,
+            bad: *bad, warns: *warns, unit, range: *range, colour: *colour, cells, buttons, badges, looks, tools, part: *part, among, mono: *mono,
+            wide: *wide, tip, at: *at, head: *head, fixed: *fixed, opens: opens.as_ref(),
+        }
+    }
+}
+
 /// What the rows of a window have in common.
 pub struct Ctx {
-    pub sheet: String,
+    pub frame: String,
     /// Its question, which needs no second time above its field.
     pub title: String,
     pub question: bool,
@@ -36,21 +89,21 @@ pub struct Ctx {
 }
 
 impl Ctx {
-    pub fn new(sheet: &str, title: &str, question: bool, resets: bool, short: bool, menus: &Rc<Menus>) -> Rc<Ctx> {
-        Rc::new(Ctx { sheet: sheet.into(), title: title.into(), question, resets, short, menus: menus.clone(), busy: Cell::default(), typed: RefCell::default(), sizes: RefCell::default(), heads: RefCell::default() })
+    pub fn new(frame: &str, title: &str, question: bool, resets: bool, short: bool, menus: &Rc<Menus>) -> Rc<Ctx> {
+        Rc::new(Ctx { frame: frame.into(), title: title.into(), question, resets, short, menus: menus.clone(), busy: Cell::default(), typed: RefCell::default(), sizes: RefCell::default(), heads: RefCell::default() })
     }
 
     /// The field is left, or something else is done: its text counts now.
     pub fn flush(&self) {
         if let Some((id, text)) = self.typed.take() {
-            user::row(&self.sheet, &id, &text);
+            user::row(&self.frame, &id, &text);
         }
     }
 
     fn set(&self, id: &str, value: &str) {
         if !self.busy.get() {
             self.flush();
-            user::row(&self.sheet, id, value);
+            user::row(&self.frame, id, value);
         }
     }
 
@@ -133,7 +186,7 @@ pub fn some(text: &str) -> Option<&str> {
 }
 
 fn title(r: &Row) -> glib::GString {
-    glib::markup_escape_text(&r.title)
+    glib::markup_escape_text(r.title)
 }
 
 /// Put the sign right after the title, or before what is at the end of the row.
@@ -154,7 +207,7 @@ fn beside_title(end: &gtk::Box, sign: &gtk::Image) {
 fn dressed(ctx: &Rc<Ctx>, row: &adw::PreferencesRow, end: Option<gtk::Box>, r: &Row) -> impl Fn(&Row) + use<> {
     // One with colours to take has its own among them.
     let reset = (ctx.resets && (r.kind != RowKind::Colour || r.buttons.is_empty())).then(|| {
-        let b = gtk::Button::builder().icon_name("edit-undo-symbolic").tooltip_text(if r.kind == RowKind::Colour { words::RESET_COLOR } else { words::RESET }).valign(gtk::Align::Center).css_classes(["flat", "circular"]).build();
+        let b = gtk::Button::builder().icon_name("edit-undo-symbolic").tooltip_text(words::BACK_TO_DEFAULT).valign(gtk::Align::Center).css_classes(["flat", "circular"]).build();
         let (c, id) = (ctx.clone(), r.id.clone());
         b.connect_clicked(move |_| {
             c.flush();
@@ -176,7 +229,7 @@ fn dressed(ctx: &Rc<Ctx>, row: &adw::PreferencesRow, end: Option<gtk::Box>, r: &
         }
     }
     if !r.help.is_empty() {
-        let sign = layout::hint(&r.help);
+        let sign = layout::hint(r.help);
         let all = if ctx.short { None } else { end }.or_else(|| {
             let row = row.downcast_ref::<adw::ActionRow>()?;
             row.add_suffix(&sign);
@@ -205,14 +258,14 @@ fn dressed(ctx: &Rc<Ctx>, row: &adw::PreferencesRow, end: Option<gtk::Box>, r: &
 /// Its name is left out where the question says the same.
 pub fn is_named(ctx: &Ctx, r: &Row) -> bool {
     // Pictures have their name above them already.
-    !r.title.is_empty() && r.title != ctx.title && r.kind != RowKind::Signs
+    !r.title.is_empty() && *r.title != ctx.title && r.kind != RowKind::Signs
 }
 
 /// A control that is as wide as the window: below its name.
 fn below_name(ctx: &Ctx, control: &gtk::Widget, r: &Row) -> gtk::Box {
     let all = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(layout::half()).build();
     if is_named(ctx, r) {
-        all.append(&gtk::Label::builder().label(&r.title).xalign(0.0).css_classes(["caption", "dim-label"]).build());
+        all.append(&gtk::Label::builder().label(r.title).xalign(0.0).css_classes(["caption", "dim-label"]).build());
     }
     all.append(control);
     all
@@ -224,9 +277,9 @@ fn framed(ctx: &Rc<Ctx>, control: &gtk::Widget, r: &Row) -> (gtk::Widget, Show) 
         let (all, c) = (below_name(ctx, control, r), control.clone());
         return (all.upcast(), Box::new(move |r| c.set_sensitive(r.enabled)));
     }
-    // Command lines need the whole width. The style classes are those of an ActionRow.
-    if r.id.ends_with("command") || ["editor", "leave-out"].contains(&r.id.as_str()) {
-        let name = gtk::Label::builder().label(&r.title).xalign(0.0).wrap(true).hexpand(true).css_classes(["title"]).build();
+    // The style classes are those of an ActionRow.
+    if r.wide {
+        let name = gtk::Label::builder().label(r.title).xalign(0.0).wrap(true).hexpand(true).css_classes(["title"]).build();
         control.update_relation(&[gtk::accessible::Relation::LabelledBy(&[name.upcast_ref()])]);
         let (head, end) = (layout::line(1), layout::line(1));
         head.append(&name);
@@ -238,7 +291,7 @@ fn framed(ctx: &Rc<Ctx>, control: &gtk::Widget, r: &Row) -> (gtk::Widget, Show) 
         all.append(&head);
         all.append(control);
         control.set_width_request(-1);
-        let row = adw::PreferencesRow::builder().title(&r.title).use_markup(false).activatable(false).focusable(false).child(&all).build();
+        let row = adw::PreferencesRow::builder().title(r.title).use_markup(false).activatable(false).focusable(false).child(&all).build();
         let show = dressed(ctx, &row, Some(end), r);
         return (row.upcast(), Box::new(show));
     }
@@ -269,9 +322,9 @@ fn enter(ctx: &Ctx) {
 
 /// Show the present text, but not under the user's cursor, where it would remove the space just typed.
 fn put(ctx: &Ctx, field: &impl IsA<gtk::Editable>, last: &RefCell<String>, r: &Row) {
-    let same = last.replace(r.value.clone()) == r.value;
-    if !(same && ctx.typing(&r.id)) && field.text().trim() != r.value.trim() {
-        field.set_text(&r.value);
+    let same = last.replace(r.value.clone()) == *r.value;
+    if !(same && ctx.typing(r.id)) && field.text().trim() != r.value.trim() {
+        field.set_text(r.value);
     }
 }
 
@@ -284,20 +337,38 @@ fn entry(ctx: &Rc<Ctx>, r: &Row) -> gtk::Entry {
     } else if !ctx.question {
         e.set_width_request(layout::chars(31));
     }
-    typed(ctx, &e, &r.id);
+    typed(ctx, &e, r.id);
     let c = ctx.clone();
     e.connect_activate(move |_| enter(&c));
     e
 }
 
-/// A field with a button that does something with its text.
+/// What a field says beside its text.
+fn told(ctx: &Ctx, field: &impl IsA<gtk::Widget>, r: &Row) {
+    field.set_tooltip_text(some(r.hint).filter(|_| !ctx.question));
+    layout::class(field, "error", r.bad);
+    layout::class(field, "monospace", r.mono);
+}
+
+/// A field with a button that does something with its text, and any others behind it.
 fn applied(ctx: &Rc<Ctx>, r: &Row, button: &str) -> Made {
     let w = adw::EntryRow::builder().title(title(r)).show_apply_button(true).build();
-    typed(ctx, &w, &r.id);
+    typed(ctx, &w, r.id);
     let (c, id, button) = (ctx.clone(), r.id.clone(), button.to_string());
     w.connect_apply(move |w| c.press(&id, &button, layout::below(w)));
+    for b in &r.buttons[1..] {
+        let (c, id) = (ctx.clone(), r.id.clone());
+        let more = crate::bottom::button(b, move |button, at| c.press(&id, button, at));
+        more.set_valign(gtk::Align::Center);
+        w.add_suffix(&more);
+    }
     let (c, f, last) = (ctx.clone(), w.clone(), RefCell::default());
-    Made::new(&w, Some(w.upcast_ref()), move |r| put(&c, &f, &last, r))
+    Made::new(&w, Some(w.upcast_ref()), move |r| {
+        f.set_sensitive(r.enabled);
+        f.set_editable(!r.fixed);
+        told(&c, &f, r);
+        put(&c, &f, &last, r);
+    })
 }
 
 fn text(ctx: &Rc<Ctx>, r: &Row) -> Made {
@@ -306,11 +377,9 @@ fn text(ctx: &Rc<Ctx>, r: &Row) -> Made {
     }
     let e = entry(ctx, r);
     if r.kind == RowKind::File {
-        // The keys move at once, so not with each letter.
-        e.set_editable(r.id != "key-store-folder");
         let at = gtk::EntryIconPosition::Secondary;
         e.set_icon_from_icon_name(at, Some("folder-open-symbolic"));
-        e.set_icon_tooltip_text(at, Some(&r.tip));
+        e.set_icon_tooltip_text(at, Some(r.tip));
         let (c, id) = (ctx.clone(), r.id.clone());
         e.connect_icon_press(move |e, _| c.press(&id, "choose", layout::below(e)));
     }
@@ -318,10 +387,9 @@ fn text(ctx: &Rc<Ctx>, r: &Row) -> Made {
     let (c, f, last) = (ctx.clone(), e.clone(), RefCell::default());
     Made::new(&row, Some(e.upcast_ref()), move |r| {
         rest(r);
-        let hint = Some(r.hint.as_str()).filter(|h| !h.is_empty());
-        f.set_placeholder_text(hint);
-        f.set_tooltip_text(hint.filter(|_| !c.question));
-        layout::class(&f, "error", r.bad);
+        f.set_editable(!r.fixed);
+        f.set_placeholder_text(some(r.hint));
+        told(&c, &f, r);
         put(&c, &f, &last, r);
     })
 }
@@ -330,7 +398,7 @@ fn combo(ctx: &Rc<Ctx>, r: &Row) -> Made {
     let e = entry(ctx, r);
     e.set_width_request(-1);
     e.set_hexpand(true);
-    let b = gtk::MenuButton::builder().icon_name("pan-down-symbolic").tooltip_text(words::PICK).valign(gtk::Align::Center).build();
+    let b = gtk::MenuButton::builder().icon_name("pan-down-symbolic").tooltip_text(words::CHOICES).valign(gtk::Align::Center).build();
     let (all, names) = names(&e);
     b.set_popover(Some(&all));
     quiet(&b);
@@ -346,7 +414,9 @@ fn combo(ctx: &Rc<Ctx>, r: &Row) -> Made {
     Made::new(&row, Some(e.upcast_ref()), move |r| {
         rest(r);
         names(r);
-        f.set_placeholder_text(Some(&r.hint));
+        f.set_editable(!r.fixed);
+        f.set_placeholder_text(Some(r.hint));
+        told(&c, &f, r);
         put(&c, &f, &last, r);
     })
 }
@@ -384,14 +454,16 @@ fn password(ctx: &Rc<Ctx>, r: &Row) -> Made {
     if !ctx.question {
         e.set_width_request(layout::chars(31));
     }
-    typed(ctx, &e, &r.id);
+    typed(ctx, &e, r.id);
     let c = ctx.clone();
     e.connect_activate(move |_| enter(&c));
     let (row, rest) = framed(ctx, e.upcast_ref(), r);
     let (c, f, last) = (ctx.clone(), e.clone(), RefCell::default());
     Made::new(&row, Some(e.upcast_ref()), move |r| {
         rest(r);
-        f.set_placeholder_text(Some(&r.hint));
+        f.set_editable(!r.fixed);
+        f.set_placeholder_text(Some(r.hint));
+        told(&c, &f, r);
         put(&c, &f, &last, r);
     })
 }
@@ -450,11 +522,11 @@ fn chosen() -> (gtk::StringList, impl Fn(&Row) -> u32) {
     let model = gtk::StringList::new(&[]);
     let (list, was) = (model.clone(), RefCell::new(Vec::new()));
     (model, move |r| {
-        if *was.borrow() != r.choices {
+        if *was.borrow() != *r.choices {
             list.splice(0, list.n_items(), &r.choices.iter().map(String::as_str).collect::<Vec<_>>());
             was.replace(r.choices.clone());
         }
-        r.choices.iter().position(|l| *l == r.choice).map_or(gtk::INVALID_LIST_POSITION, |n| n as u32)
+        r.choices.iter().position(|l| *l == *r.choice).map_or(gtk::INVALID_LIST_POSITION, |n| n as u32)
     })
 }
 
@@ -487,10 +559,10 @@ fn number(ctx: &Rc<Ctx>, r: &Row) -> Made {
         {
             let mut says = says.borrow_mut();
             if !r.unit.is_empty() {
-                says.0.clone_from(&r.unit);
+                says.0.clone_from(r.unit);
             }
             if r.value.is_empty() {
-                says.1.clone_from(&r.hint);
+                says.1.clone_from(r.hint);
             }
         }
         w.set_value(r.value.parse().unwrap_or(0.0));
@@ -499,14 +571,14 @@ fn number(ctx: &Rc<Ctx>, r: &Row) -> Made {
 }
 
 fn colour(ctx: &Rc<Ctx>, r: &Row) -> Made {
-    let b = gtk::ColorDialogButton::builder().dialog(&gtk::ColorDialog::builder().with_alpha(false).title(&r.title).build()).valign(gtk::Align::Center).build();
-    b.set_tooltip_text(some(&r.hint));
+    let b = gtk::ColorDialogButton::builder().dialog(&gtk::ColorDialog::builder().with_alpha(false).title(r.title).build()).valign(gtk::Align::Center).build();
+    b.set_tooltip_text(some(r.hint));
     let (c, id) = (ctx.clone(), r.id.clone());
     b.connect_rgba_notify(move |b| c.set(&id, &theme::hex(&b.rgba())));
     // Those that are ready to take.
     let ready = layout::line(1);
     if !r.buttons.is_empty() {
-        for one in &r.buttons {
+        for one in r.buttons {
             let w = swatch(one);
             let (c, id, hex) = (ctx.clone(), r.id.clone(), one.id.clone());
             w.connect_clicked(move |_| c.set(&id, &hex));
@@ -523,7 +595,7 @@ fn colour(ctx: &Rc<Ctx>, r: &Row) -> Made {
     Made::new(&row, Some(b.upcast_ref()), move |r| {
         rest(r);
         let mut at = ready.first_child();
-        for one in &r.buttons {
+        for one in r.buttons {
             if let Some(w) = at.and_downcast_ref::<gtk::ToggleButton>() {
                 w.set_active(one.on);
             }
@@ -545,7 +617,7 @@ fn swatch(b: &Btn) -> gtk::ToggleButton {
         // A surface that cannot be painted on says so itself.
         let _ = cr.fill();
     });
-    gtk::ToggleButton::builder().child(&spot).tooltip_text(&b.tip).valign(gtk::Align::Center).css_classes(["flat", "shellship-swatch"]).build()
+    gtk::ToggleButton::builder().child(&spot).tooltip_text(&b.tip).sensitive(b.enabled).valign(gtk::Align::Center).css_classes(["flat", "shellship-swatch"]).build()
 }
 
 fn icon(ctx: &Rc<Ctx>, r: &Row) -> Made {
@@ -557,8 +629,8 @@ fn icon(ctx: &Rc<Ctx>, r: &Row) -> Made {
     Made::new(&row, Some(b.upcast_ref()), move |r| {
         rest(r);
         let content = layout::line(1);
-        content.append(&icons::small(&r.icon, 16));
-        content.append(&gtk::Label::new(Some(&r.hint)));
+        content.append(&icons::small(r.icon, 16));
+        content.append(&gtk::Label::new(Some(r.hint)));
         w.set_child(Some(&content));
     })
 }
@@ -578,7 +650,7 @@ fn keys(ctx: &Rc<Ctx>, r: &Row) -> Made {
     Made::new(&row, Some(b.upcast_ref()), move |r| {
         rest(r);
         let none = r.value.is_empty();
-        w.set_label(if r.on { words::PRESS_THE_KEYS } else if none { words::NONE } else { &r.value });
+        w.set_label(if r.on { words::PRESS_KEYS } else if none { words::NONE } else { r.value });
         layout::class(&w, "dim-label", none && !r.on);
         clear.set_opacity(if none { 0.0 } else { 1.0 });
         clear.set_sensitive(!none);
@@ -586,7 +658,7 @@ fn keys(ctx: &Rc<Ctx>, r: &Row) -> Made {
 }
 
 fn tick(ctx: &Rc<Ctx>, r: &Row) -> Made {
-    let w = gtk::CheckButton::with_label(&r.title);
+    let w = gtk::CheckButton::with_label(r.title);
     let (c, id) = (ctx.clone(), r.id.clone());
     w.connect_active_notify(move |w| c.set(&id, if w.is_active() { "true" } else { "false" }));
     let t = w.clone();
@@ -602,7 +674,7 @@ fn tick(ctx: &Rc<Ctx>, r: &Row) -> Made {
 fn heading() -> Made {
     let w = gtk::Label::builder().xalign(0.0).css_classes(["heading"]).build();
     let l = w.clone();
-    Made::new(&w, None, move |r| l.set_label(&r.title))
+    Made::new(&w, None, move |r| l.set_label(r.title))
 }
 
 fn note() -> Made {
@@ -610,7 +682,7 @@ fn note() -> Made {
     let l = w.clone();
     Made::new(&w, None, move |r| {
         // Numbers, or words.
-        l.set_label(if r.value.is_empty() { &r.title } else { &r.value });
+        l.set_label(if r.value.is_empty() { r.title } else { r.value });
         l.set_css_classes(&[if r.bad { "error" } else if r.warns { "warning" } else if r.value.is_empty() { "dim-label" } else { "monospace" }]);
     })
 }
@@ -625,9 +697,9 @@ fn code() -> Made {
     all.append(&first);
     all.append(&inside);
     Made::new(&all, None, move |r| {
-        first.set_label(&r.value);
+        first.set_label(r.value);
         first.set_visible(!r.value.is_empty());
-        more.set_label(&r.detail);
+        more.set_label(r.detail);
         inside.set_visible(!r.detail.is_empty());
     })
 }
@@ -635,7 +707,7 @@ fn code() -> Made {
 fn example(r: &Row) -> Made {
     let w = adw::ActionRow::builder().title(title(r)).subtitle_selectable(true).css_classes(["property"]).build();
     let row = w.clone();
-    Made::new(&w, None, move |r| row.set_subtitle(&glib::markup_escape_text(&r.value)))
+    Made::new(&w, None, move |r| row.set_subtitle(&glib::markup_escape_text(r.value)))
 }
 
 /// Its value is what it is for; with buttons it is the state of the thing that they change.
@@ -643,7 +715,7 @@ fn value(ctx: &Rc<Ctx>, r: &Row) -> Made {
     if ctx.question {
         let w = gtk::Label::builder().xalign(0.0).wrap(true).selectable(true).build();
         let (all, l) = (below_name(ctx, w.upcast_ref(), r), w.clone());
-        return Made::new(&all, None, move |r| l.set_label(&r.value));
+        return Made::new(&all, None, move |r| l.set_label(r.value));
     }
     let row = adw::ActionRow::builder().title(title(r)).build();
     if r.buttons.is_empty() {
@@ -655,11 +727,11 @@ fn value(ctx: &Rc<Ctx>, r: &Row) -> Made {
     let (end, w, c) = (layout::line(1), row.clone(), ctx.clone());
     end.set_valign(gtk::Align::Center);
     if !r.help.is_empty() {
-        row.add_suffix(&layout::hint(&r.help));
+        row.add_suffix(&layout::hint(r.help));
     }
     let was = RefCell::new(Vec::new());
     Made::new(&row, None, move |r| {
-        w.set_subtitle(&glib::markup_escape_text(&r.value));
+        w.set_subtitle(&glib::markup_escape_text(r.value));
         w.set_sensitive(r.enabled);
         // Without a button it would take room as well.
         if end.parent().is_none() && !r.buttons.is_empty() {
@@ -671,19 +743,16 @@ fn value(ctx: &Rc<Ctx>, r: &Row) -> Made {
 
 // ---- rows with buttons ---------------------------------------------------------------------------------------
 
-/// This button is the row itself.
-const OPEN: &str = "open";
-
 /// The buttons of a row, made again when they are others.
 fn fill(ctx: &Rc<Ctx>, to: &gtk::Box, was: &RefCell<Vec<Btn>>, r: &Row, words: &[&str], picture: &[&str]) {
-    if *was.borrow() == r.buttons {
+    if *was.borrow() == *r.buttons {
         return;
     }
     was.replace(r.buttons.clone());
     while let Some(c) = to.first_child() {
         to.remove(&c);
     }
-    for b in r.buttons.iter().filter(|b| b.id != OPEN) {
+    for b in r.buttons {
         let (c, id) = (ctx.clone(), r.id.clone());
         let w = crate::bottom::button(b, move |button, at| c.press(&id, button, at));
         w.set_css_classes(if b.label.is_empty() { picture } else { words });
@@ -695,7 +764,7 @@ fn fill(ctx: &Rc<Ctx>, to: &gtk::Box, was: &RefCell<Vec<Btn>>, r: &Row, words: &
 pub fn buttons(ctx: &Rc<Ctx>, r: &Row, flat: bool) -> Made {
     let (all, c) = (layout::line(1), ctx.clone());
     if !r.help.is_empty() {
-        all.append(&layout::hint(&r.help));
+        all.append(&layout::hint(r.help));
     }
     let (own, w) = (layout::line(1), RefCell::new(Vec::new()));
     all.append(&own);
@@ -717,6 +786,7 @@ pub fn link(ctx: &Rc<Ctx>, r: &Row, n: usize) -> Made {
     Made::new(&row, Some(row.upcast_ref()), move |r| {
         if let Some(b) = r.buttons.get(n) {
             w.set_title(&glib::markup_escape_text(&b.label));
+            w.set_tooltip_text(some(&b.tip));
             w.set_sensitive(b.enabled);
         }
     })
@@ -724,13 +794,13 @@ pub fn link(ctx: &Rc<Ctx>, r: &Row, n: usize) -> Made {
 
 /// Nothing but words: the place for the rest would take room as well.
 pub fn is_bare(r: &Row) -> bool {
-    r.kind == RowKind::Item && r.value.is_empty() && r.badges.is_empty() && r.cells.is_empty() && r.buttons.is_empty()
+    r.kind == RowKind::Item && r.value.is_empty() && r.badges.is_empty() && r.cells.is_empty() && r.buttons.is_empty() && r.opens.is_none()
 }
 
 fn item(ctx: &Rc<Ctx>, r: &Row) -> Made {
     let row = adw::ActionRow::builder().focusable(false).build();
     if !r.icon.is_empty() {
-        row.add_prefix(&icons::icon(&r.icon));
+        row.add_prefix(&icons::icon(r.icon));
     }
     let keys = gtk::Label::builder().css_classes(["dim-label"]).build();
     let badges = gtk::Box::builder().valign(gtk::Align::Center).build();
@@ -749,32 +819,33 @@ fn item(ctx: &Rc<Ctx>, r: &Row) -> Made {
     if !bare {
         row.add_suffix(&end);
     }
-    if let Some(open) = r.buttons.iter().find(|b| b.id == OPEN) {
+    if let Some(open) = r.opens {
         if !open.icon.is_empty() {
             row.add_suffix(&icons::sign(&open.icon));
         }
         row.set_activatable(true);
-        let (c, id) = (ctx.clone(), r.id.clone());
-        row.connect_activated(move |w| c.press(&id, OPEN, layout::below(w)));
+        row.set_tooltip_text(some(&open.tip));
+        let (c, id, open) = (ctx.clone(), r.id.clone(), open.id.clone());
+        row.connect_activated(move |w| c.press(&id, &open, layout::below(w)));
     }
     if !r.among.is_empty() {
-        let from = gtk::DragSource::builder().content(&gdk::ContentProvider::for_value(&dragged(&r.among, &r.id))).build();
+        let from = gtk::DragSource::builder().content(&gdk::ContentProvider::for_value(&dragged(r.among, r.id))).build();
         row.add_controller(from);
         drop_on(&row, r);
     }
     let (w, c, was) = (row.clone(), ctx.clone(), RefCell::new(Vec::new()));
     Made::new(&row, None, move |r| {
-        w.set_title(&glib::markup_escape_text(&r.title));
-        w.set_subtitle(&glib::markup_escape_text(&r.detail));
+        w.set_title(&glib::markup_escape_text(r.title));
+        w.set_subtitle(&glib::markup_escape_text(r.detail));
         w.set_sensitive(r.enabled);
         // One without a name says that there is nothing.
         layout::class(&w, "dim-label", r.id.is_empty() && r.detail.is_empty());
         w.set_subtitle_selectable(!w.is_activatable() && r.among.is_empty() && !r.id.is_empty());
         layout::class(&w, "chosen", r.on);
         show_boxes(&boxes, r);
-        keys.set_label(&r.value);
+        keys.set_label(r.value);
         keys.set_visible(!r.value.is_empty());
-        if *shown.borrow() != r.badges {
+        if *shown.borrow() != *r.badges {
             shown.replace(r.badges.clone());
             while let Some(b) = badges.first_child() {
                 badges.remove(&b);
@@ -789,12 +860,13 @@ fn item(ctx: &Rc<Ctx>, r: &Row) -> Made {
 
 /// A word about a thing, with a ground of its own.
 fn badge(b: &draw::Badge) -> gtk::Label {
-    let tone = match b.tone {
+    let draw::Badge { label, tone, tip, made: _ } = b;
+    let tone = match tone {
         Tone::Neutral => "neutral",
         Tone::Good => "accent",
         Tone::Warning => "warning",
     };
-    gtk::Label::builder().label(&b.label).tooltip_text(&b.tip).has_tooltip(!b.tip.is_empty()).valign(gtk::Align::Center).css_classes(["shellship-badge", tone]).build()
+    gtk::Label::builder().label(label).tooltip_text(tip).has_tooltip(!tip.is_empty()).valign(gtk::Align::Center).css_classes(["shellship-badge", tone]).build()
 }
 
 /// What a drag has with it: only those with the same word take it.
@@ -826,8 +898,7 @@ pub fn drop_on(w: &impl IsA<gtk::Widget>, r: &Row) {
     target.connect_drop(move |t, value, _, y| {
         mark(t, None);
         let Some(from) = undragged(value, &among) else { return false };
-        // Behind a title is the beginning of its list.
-        user::row_moved(&from, &id, half(t, y) != id.starts_with("begin:"));
+        user::row_moved(&from, &id, half(t, y));
         true
     });
     w.add_controller(target);
@@ -837,9 +908,9 @@ pub fn drop_on(w: &impl IsA<gtk::Widget>, r: &Row) {
 
 /// The box for one of the cells of a row.
 fn tick_of(ctx: &Rc<Ctx>, r: &Row, n: usize) -> gtk::CheckButton {
-    let cell = &r.cells[n];
-    let b = gtk::CheckButton::with_label(&cell.label);
-    b.set_tooltip_text(some(&cell.tip));
+    let draw::Cell { label, on, part, tip, enabled, made: _ } = &r.cells[n];
+    let b = gtk::CheckButton::builder().label(label).active(*on).inconsistent(*part).sensitive(*enabled).build();
+    b.set_tooltip_text(some(tip));
     let (c, id) = (ctx.clone(), r.id.clone());
     b.connect_active_notify(move |b| {
         if !c.busy.get() {
@@ -850,18 +921,18 @@ fn tick_of(ctx: &Rc<Ctx>, r: &Row, n: usize) -> gtk::CheckButton {
 }
 
 fn show_boxes(boxes: &[gtk::CheckButton], r: &Row) {
-    for (b, cell) in boxes.iter().zip(&r.cells) {
+    for (b, cell) in boxes.iter().zip(r.cells) {
         b.set_active(cell.on);
         b.set_inconsistent(cell.part);
         b.set_sensitive(cell.enabled);
     }
 }
 
-/// The first row has the titles of the columns.
+/// Those with the names of the columns come first.
 fn cells(ctx: &Rc<Ctx>, r: &Row) -> Made {
     let all = gtk::Box::builder().spacing(layout::units(3)).halign(gtk::Align::Center).margin_bottom(layout::units(1)).build();
-    let head = r.id == "head";
-    let name: gtk::Widget = if head { gtk::Box::default().upcast() } else { gtk::Label::builder().label(&r.title).xalign(0.0).build().upcast() };
+    let head = r.head;
+    let name: gtk::Widget = if head { gtk::Box::default().upcast() } else { gtk::Label::builder().label(r.title).xalign(0.0).build().upcast() };
     ctx.column(0).add_widget(&name);
     all.append(&name);
     if head {
@@ -905,14 +976,14 @@ fn signs(ctx: &Rc<Ctx>, _: &Row) -> Made {
     let all = layout::line(1);
     let (w, c, was) = (all.clone(), ctx.clone(), RefCell::new(Vec::<Btn>::new()));
     Made::new(&all, None, move |r| {
-        if *was.borrow() == r.buttons {
+        if *was.borrow() == *r.buttons {
             return;
         }
         was.replace(r.buttons.clone());
         w.first_child().iter().for_each(|c| w.remove(c));
-        let grid = gtk::Grid::builder().column_homogeneous(true).halign(gtk::Align::Start).build();
+        let grid = gtk::Grid::builder().column_homogeneous(true).halign(gtk::Align::Start).css_classes(["shellship-signs"]).build();
         for (n, b) in r.buttons.iter().enumerate() {
-            let one = gtk::ToggleButton::builder().child(&icons::small(&b.icon, 20)).tooltip_text(&b.tip).active(b.on).css_classes(["flat"]).build();
+            let one = gtk::ToggleButton::builder().child(&icons::small(&b.icon, 20)).tooltip_text(&b.tip).active(b.on).sensitive(b.enabled).css_classes(["flat"]).build();
             let (c, id, button) = (c.clone(), r.id.clone(), b.id.clone());
             one.connect_clicked(move |w| c.press(&id, &button, layout::below(w)));
             // As many as a group has: the groups stay below each other when some are left out.

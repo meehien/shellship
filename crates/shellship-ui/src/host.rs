@@ -16,9 +16,9 @@ use shellship_model::secrets::{LocalFuture, Owner, SecretStore};
 use shellship_model::vfs::Location;
 
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
-use crate::sheet::btn;
-use crate::sheets::ask::{Ask, Field, ask};
+use crate::app::{FRAMES, app};
+use crate::frame::btn;
+use crate::frames::ask::{Ask, Field, ask};
 use crate::system::system;
 
 pub struct Desk;
@@ -190,12 +190,12 @@ impl Printed {
     pub fn end(&self) {
         self.stopped.set(true);
         (self.stop)();
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 
     fn changed(self: &Rc<Self>) {
         // GTK and Qt show it in a window.
-        if !Exception::LogInWindow.here() { app().printed(self) } else { app().change(SHEETS) }
+        if !Exception::LogInWindow.here() { app().printed(self) } else { app().change(FRAMES) }
     }
 }
 

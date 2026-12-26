@@ -7,9 +7,9 @@ use std::rc::Rc;
 use shellship_model::checksums::{Kind, Sheet as Sums};
 
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
+use crate::app::{FRAMES, app};
 use crate::draw::{Form, Mark};
-use crate::sheet::{At, Col, Line, Row, RowKind, Sheet, View, btn, col, sign};
+use crate::frame::{At, Col, Line, Row, RowKind, Frame, View, btn, col, sign};
 
 struct Window {
     sums: Rc<Sums>,
@@ -35,11 +35,11 @@ fn below_names() -> bool {
 
 impl Window {
     fn start(&self, kind: Kind) {
-        self.sums.calculate(kind, || app().change(SHEETS));
+        self.sums.calculate(kind, || app().change(FRAMES));
     }
 }
 
-impl Sheet for Window {
+impl Frame for Window {
     fn size(&self) -> &'static str {
         if self.sums.places().iter().all(Option::is_some) { "checksums-two" } else { "checksums" }
     }
@@ -138,7 +138,7 @@ impl Sheet for Window {
                 self.expected.replace(value.into());
             }
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn typed(self: Rc<Self>, id: &str, value: &str) {
         self.set(id, value);
@@ -154,13 +154,13 @@ impl Sheet for Window {
         match id {
             "sum" => {
                 let rows = self.sums.rows();
-                let line = app().sheets.of(&self).and_then(|o| o.chosen().first().copied()).unwrap_or(0);
+                let line = app().frames.of(&self).and_then(|o| o.chosen().first().copied()).unwrap_or(0);
                 if let Some(s) = rows.get(line).and_then(|r| r.sums.first()) {
                     crate::files::copy_text(s.text());
                 }
             }
             "copy" => crate::files::copy_text(&self.sums.as_text()),
-            _ => app().sheets.close_this(&self),
+            _ => app().frames.close_this(&self),
         }
     }
     fn closed(&self) {

@@ -262,23 +262,15 @@ impl Menus {
         }
     }
 
-    /// The button "edit", "remove" or "pin" of an entry. The last two leave the menu open.
-    pub fn press(&self, level: usize, n: usize, what: &str) {
-        let Some(i) = self.levels.borrow().get(level).and_then(|l| l.items.get(n)).cloned() else { return };
-        match (what, i.edits, i.pin) {
-            ("edit", Some(e), _) => {
-                self.close();
-                (e.edit)();
-            }
-            ("remove", Some(e), _) => {
-                (e.remove)();
-                self.again();
-            }
-            ("pin", _, Some(p)) => {
-                (p.1)();
-                self.again();
-            }
-            _ => {}
+    /// Button `b` of an entry.
+    pub fn press(&self, level: usize, n: usize, b: usize) {
+        let Some(b) = self.levels.borrow().get(level).and_then(|l| l.items.get(n)?.buttons.get(b).cloned()) else { return };
+        if b.closes {
+            self.close();
+        }
+        (b.press)();
+        if !b.closes {
+            self.again();
         }
     }
 
@@ -314,6 +306,14 @@ impl Menus {
     pub fn key(&self, key: &str) {
         self.away.stop();
         let level = self.levels.borrow().len().saturating_sub(1);
+        // One of the buttons of the entry
+        let button = self.levels.borrow().get(level).and_then(|l| {
+            let n = l.current?;
+            Some((n, l.items[n].buttons.iter().position(|b| b.key == key)?))
+        });
+        if let Some((n, b)) = button {
+            return self.press(level, n, b);
+        }
         match key {
             "Down" => self.step(level, 1),
             "Up" => self.step(level, -1),
@@ -333,12 +333,6 @@ impl Menus {
                     && !self.unfold(level, true)
                 {
                     self.pick(level, n);
-                }
-            }
-            "F2" | "Del" => {
-                let current = self.levels.borrow().get(level).and_then(|l| l.current);
-                if let Some(n) = current {
-                    self.press(level, n, if key == "F2" { "edit" } else { "remove" });
                 }
             }
             "Escape" if level > 0 => {
@@ -380,7 +374,7 @@ impl Menus {
         }
         ui.set_menu_open(self.bar.get());
         let shown = &self.shown;
-        let entry = |i: &Item, checkable: bool| ui::MenuEntry {
+        let entry = |i: &Item, checkable: bool, old: Option<&ui::MenuEntry>| ui::MenuEntry {
             label: i.label.as_str().into(),
             keys: i.keys.as_str().into(),
             line: matches!(i.what, What::Line | What::Gap),
@@ -396,9 +390,10 @@ impl Menus {
             dot: i.dot.is_some(),
             colour: colour(i.dot),
             heading: matches!(i.what, What::Heading),
-            edits: i.edits.is_some(),
-            pins: i.pin.is_some(),
-            pinned: i.pin.as_ref().is_some_and(|p| p.0),
+            detail: i.detail.as_str().into(),
+            // The same one while they are the same, so that an entry is equal to the one before.
+            buttons: reuse(old.map(|o| &o.buttons), i.buttons.iter().map(|b| ui::ItemBtn { icon: b.icon.into(), tip: b.tip.into(), always: b.always }).collect()),
+            always: i.buttons.iter().any(|b| b.always),
             icon: i.picture.as_ref().map_or("", |p| p.0.as_str()).into(),
             tinted: i.picture.as_ref().is_some_and(|p| p.1.is_some()),
             tint: colour(i.picture.as_ref().and_then(|p| p.1)),
@@ -420,7 +415,7 @@ impl Menus {
                         && let Some(rows) = m.entries.as_any().downcast_ref::<VecModel<ui::MenuEntry>>()
                     {
                         let signs = rows.row_data(0).is_some_and(|e| e.checkable);
-                        let new: Vec<_> = l.items.iter().map(|i| entry(i, signs)).collect();
+                        let new: Vec<_> = l.items.iter().enumerate().map(|(n, i)| entry(i, signs, rows.row_data(n).as_ref())).collect();
                         while rows.row_count() > new.len() {
                             rows.remove(rows.row_count() - 1);
                         }
@@ -436,7 +431,7 @@ impl Menus {
                 }
                 _ => {
                     let signs = l.items.iter().any(|i| i.on.is_some() || i.dot.is_some());
-                    model(l.items.iter().map(|i| entry(i, signs)).collect())
+                    model(l.items.iter().map(|i| entry(i, signs, None)).collect())
                 }
             };
             let y = l.current.map_or(-1.0, |n| l.above(n));

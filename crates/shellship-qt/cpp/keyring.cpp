@@ -108,7 +108,7 @@ StringMap mapOf(bridge::List<bridge::Pair> attributes) {
 void openSession(std::function<void(const QString &session, const QString &error)> next) {
     call(SERVICE, SERVICE_IFACE, QStringLiteral("OpenSession"), {QStringLiteral("plain"), QVariant::fromValue(QDBusVariant(QString()))}, [next](const QDBusMessage &m) {
         if (failed(m) || m.arguments().size() < 2)
-            next(QString(), m.errorMessage().isEmpty() ? QStringLiteral("no keyring") : m.errorMessage());
+            next(QString(), m.errorMessage().isEmpty() ? word::NO_KEYRING : m.errorMessage());
         else
             next(qdbus_cast<QDBusObjectPath>(m.arguments().at(1)).path(), QString());
     });
@@ -202,7 +202,7 @@ static void keep(uint64_t req, const QString &label, const StringMap &attrs, con
                 if (failed(m) || m.arguments().size() < 2)
                     return kept(req, m.errorMessage());
                 runPrompt(qdbus_cast<QDBusObjectPath>(m.arguments().at(1)).path(), [req](bool dismissed) {
-                    kept(req, dismissed ? QStringLiteral("cancelled") : QString());
+                    kept(req, dismissed ? word::CANCELLED : QString());
                 });
             });
         };
@@ -213,7 +213,7 @@ static void keep(uint64_t req, const QString &label, const StringMap &attrs, con
                 return create();
             runPrompt(qdbus_cast<QDBusObjectPath>(u.arguments().at(1)).path(), [req, create](bool dismissed) {
                 if (dismissed)
-                    return kept(req, QStringLiteral("the keyring stayed locked"));
+                    return kept(req, word::KEYRING_LOCKED);
                 create();
             });
         });

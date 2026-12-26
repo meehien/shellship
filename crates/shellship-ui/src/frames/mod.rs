@@ -1,4 +1,4 @@
-//! The windows inside the window.
+//! The windows and sheets.
 
 pub mod ask;
 pub mod checksums;
@@ -27,11 +27,11 @@ use shellship_model::places;
 use crate::app::app;
 use crate::menu::Item;
 use crate::system::system;
-use crate::sheet::{At, Open, Sheet, step};
+use crate::frame::{At, Open, Frame, step};
 
 /// Open one, with the keyboard on a row ("": nowhere).
-pub fn show(sheet: Rc<dyn Sheet>, focus: &str) -> Rc<Open> {
-    let o = app().sheets.open(sheet);
+pub fn show(frame: Rc<dyn Frame>, focus: &str) -> Rc<Open> {
+    let o = app().frames.open(frame);
     if !focus.is_empty() {
         o.focus(focus);
     }

@@ -71,25 +71,6 @@ void MenuButton::initStyleOption(QStyleOptionToolButton *option) const {
         option->features |= QStyleOptionToolButton::HasMenu;
 }
 
-namespace {
-// The search: Return looks in everything below the folder, the keys that leave it are the list's.
-class Search : public QLineEdit {
-public:
-    using QLineEdit::QLineEdit;
-
-protected:
-    void keyPressEvent(QKeyEvent *e) override {
-        if (e->key() == Qt::Key_Escape || e->key() == Qt::Key_Down) {
-            if (e->key() == Qt::Key_Escape)
-                bridge::user_search_leave();
-            MainWindow::the()->focusList();
-        } else {
-            QLineEdit::keyPressEvent(e);
-        }
-    }
-};
-} // namespace
-
 Toolbar::Toolbar(QWidget *parent) : QToolBar(parent) {
     setObjectName(QStringLiteral("main-toolbar"));
     setMovable(false);
@@ -140,13 +121,12 @@ QWidget *Toolbar::make(const bridge::Tool &t) {
         // At the side there is only room for the icons.
         if (orientation() == Qt::Vertical)
             return button();
-        auto *e = new Search(this);
+        auto *e = new Field(this, bridge::user_search_key);
         e->addAction(look::tool(t.icon), QLineEdit::LeadingPosition);
         e->setMinimumWidth(ui::chars(24));
         e->setMaximumWidth(ui::chars(55));
         e->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
         connect(e, &QLineEdit::textEdited, this, [](const QString &text) { bridge::user_narrow(text.toUtf8()); });
-        connect(e, &QLineEdit::returnPressed, this, [e] { bridge::user_search(e->text().toUtf8()); });
         m_search = e;
         addWidget(e);
         return e;
@@ -225,23 +205,31 @@ void Toolbar::show(const bridge::Bars &b) {
     for (const auto &zone : zones)
         for (const bridge::Tool &t : zone)
             set(*part++, t, b);
-    if (b.tools_more && !m_menu) {
-        m_menu = new MenuButton(this);
-        m_menu->setObjectName(QStringLiteral("menu-button"));
-        m_menu->setIcon(look::tool(QStringLiteral("menu")));
-        m_menu->setToolTip(word::MENU);
-        m_menu->setAutoRaise(true);
-        m_menu->setFocusPolicy(Qt::NoFocus);
-        m_menu->setIconSize(iconSize());
-        static_cast<MenuButton *>(m_menu)->setOpens(true);
-        connect(m_menu, &QToolButton::pressed, this, [this] {
-            MainWindow::the()->press(m_menu, [](bridge::At at) { bridge::user_tool(QByteArrayLiteral("menu"), at); });
+    if (b.menu && !m_menu.widget) {
+        auto *w = new MenuButton(this);
+        w->setObjectName(QStringLiteral("menu-button"));
+        w->setAutoRaise(true);
+        w->setFocusPolicy(Qt::NoFocus);
+        w->setIconSize(iconSize());
+        w->setOpens(b.menu->opens);
+        connect(w, &QToolButton::pressed, this, [this, w] {
+            MainWindow::the()->press(w, [this](bridge::At at) { bridge::user_tool(m_menu.id.toUtf8(), at); });
         });
-        BarEnd::of(this)->add(m_menu, true);
-    } else if (!b.tools_more && m_menu) {
-        m_menu->hide();
-        m_menu->deleteLater();
-        m_menu = nullptr;
+        BarEnd::of(this)->add(w, true);
+        m_menu.widget = w;
+    } else if (!b.menu && m_menu.widget) {
+        m_menu.widget->hide();
+        m_menu.widget->deleteLater();
+        m_menu = {};
+    }
+    if (b.menu) {
+        auto *w = static_cast<QToolButton *>(m_menu.widget);
+        m_menu.id = b.menu->id;
+        if (std::exchange(m_menu.icon, QString(b.menu->icon)) != QString(b.menu->icon))
+            w->setIcon(look::tool(m_menu.icon));
+        w->setToolTip(b.menu->tip);
+        w->setAccessibleName(b.menu->label);
+        w->setEnabled(b.menu->enabled);
     }
 }
 
@@ -249,6 +237,6 @@ void Toolbar::redraw() {
     for (Part &p : m_parts)
         if (auto *b = qobject_cast<QToolButton *>(p.widget))
             b->setIcon(look::tool(p.icon));
-    if (m_menu)
-        m_menu->setIcon(look::tool(QStringLiteral("menu")));
+    if (auto *b = qobject_cast<QToolButton *>(m_menu.widget))
+        b->setIcon(look::tool(m_menu.icon));
 }

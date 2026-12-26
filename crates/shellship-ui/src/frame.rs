@@ -1,4 +1,4 @@
-//! Windows inside the window. Each kind is a [`Sheet`]: it says what it shows as
+//! What the user works in beside the main window: windows, and the sheets of a window. Each is a [`Frame`]: it says what it shows as
 //! plain values, and hears what the user does. Only the one on top is in use.
 
 use std::cell::{Cell, RefCell};
@@ -10,9 +10,9 @@ use shellship_model::options::{self, Shape};
 use shellship_model::theme;
 
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
+use crate::app::{FRAMES, app};
 use crate::design::{Buttons, Stand, stand};
-use crate::draw::{self, BtnKind, Colour, Column, Form};
+use crate::draw::{self, BtnKind, Colour, Column, Cut, Form, FrameKind, Made, RowAt};
 use crate::menu::Item;
 use crate::rows::Rows;
 
@@ -56,6 +56,10 @@ pub struct Row {
     pub mono: bool,
     /// Of a list.
     pub lines: Vec<Line>,
+    /// See [`draw::Row`].
+    pub head: bool,
+    pub fixed: bool,
+    pub opens: Option<Btn>,
 }
 
 impl Row {
@@ -89,6 +93,9 @@ impl Row {
             among: none(),
             mono: false,
             lines: Vec::new(),
+            head: false,
+            fixed: false,
+            opens: None,
         }
     }
     #[must_use]
@@ -145,7 +152,7 @@ impl Row {
             Shape::Keys => RowKind::Keys,
             Shape::Example => RowKind::Example,
         };
-        let mut row = Row { help: r.help.clone(), value: r.value.clone(), changed: r.changed, enabled: r.enabled, ..Row::new(kind, &r.id, &r.title) };
+        let mut row = Row { help: r.help.clone(), value: r.value.clone(), changed: r.changed, enabled: r.enabled, fixed: r.id == "key-store-folder", ..Row::new(kind, &r.id, &r.title) };
         match &r.kind {
             Shape::Switch => row.on = r.value == "true",
             Shape::Choice(all) => row.choices = all.clone(),
@@ -340,7 +347,7 @@ pub struct View {
 /// Where a menu opens: the place, and the other edge if there is no room.
 pub type At = (f32, f32);
 
-pub trait Sheet {
+pub trait Frame {
     /// Its size, see shellship-model's layout.rs.
     fn size(&self) -> &'static str;
     fn view(&self) -> View;
@@ -404,8 +411,8 @@ pub trait Sheet {
 /// One that is open, with what the interface adds to it.
 pub struct Open {
     pub id: u64,
-    pub sheet: Rc<dyn Sheet>,
-    /// It is a window of its own, or inside of one, or (None) inside the main window.
+    pub frame: Rc<dyn Frame>,
+    /// It is a window, or a part of one, or (None) of the main window.
     own: bool,
     over: Option<u64>,
     selected: Rc<RefCell<BTreeSet<usize>>>,
@@ -413,7 +420,7 @@ pub struct Open {
     anchor: Cell<usize>,
     lines: Rc<Rows<Line>>,
     count: Cell<usize>,
-    last: RefCell<Option<Rc<draw::Sheet>>>,
+    last: RefCell<Option<Rc<draw::Frame>>>,
     /// The button that Return presses.
     usual: RefCell<Option<String>>,
     /// The choices of the rows, as they are on the screen.
@@ -425,16 +432,20 @@ pub struct Open {
 }
 
 impl Open {
-    fn new(id: u64, sheet: Rc<dyn Sheet>, over: Option<u64>) -> Rc<Open> {
-        let own = (stand(&*sheet, "").is_beside() || sheet.passes() && Exception::QuestionsAreWindows.here()) && app().screen().has_windows();
+    fn new(id: u64, frame: Rc<dyn Frame>, over: Option<u64>) -> Rc<Open> {
+        let own = (stand(&*frame).kind() == FrameKind::Window || frame.passes()) && app().screen().has_windows();
         let (selected, current) = (Rc::new(RefCell::new(BTreeSet::new())), Rc::new(Cell::new(0)));
-        let (s, sel, cur) = (Rc::downgrade(&sheet), selected.clone(), current.clone());
+        let (s, sel, cur) = (Rc::downgrade(&frame), selected.clone(), current.clone());
         let lines = Rows::new(move |n| {
             let line = s.upgrade()?.line(n);
             let selected = sel.borrow();
             Some(Line { selected: selected.contains(&n), current: cur.get() == n && selected.len() > 1, ..line })
         });
-        Rc::new(Open { id, sheet, own, over: over.filter(|_| !own), selected, current, anchor: Cell::new(0), lines, count: Cell::new(0), last: RefCell::default(), usual: RefCell::default(), choices: RefCell::default(), recording: RefCell::default(), focus: RefCell::default(), scroll: Cell::default() })
+        Rc::new(Open { id, frame, own, over: over.filter(|_| !own), selected, current, anchor: Cell::new(0), lines, count: Cell::new(0), last: RefCell::default(), usual: RefCell::default(), choices: RefCell::default(), recording: RefCell::default(), focus: RefCell::default(), scroll: Cell::default() })
+    }
+
+    fn kind(&self) -> FrameKind {
+        if self.own { FrameKind::Window } else { FrameKind::Sheet }
     }
 
     /// A window of its own.
@@ -450,7 +461,7 @@ impl Open {
     pub fn focus(&self, id: &str) {
         let tick = self.focus.borrow().0 + 1;
         *self.focus.borrow_mut() = (tick, id.into());
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 
     pub fn select(&self, lines: impl IntoIterator<Item = usize>) {
@@ -461,21 +472,21 @@ impl Open {
             self.scroll.set(self.scroll.get() + 1);
         }
         // It may not have been drawn yet.
-        self.count.set(self.sheet.view().count);
+        self.count.set(self.frame.view().count);
         self.told();
     }
 
     fn told(&self) {
-        self.sheet.clone().selected(&self.chosen());
-        app().change(SHEETS);
+        self.frame.clone().selected(&self.chosen());
+        app().change(FRAMES);
     }
 
     /// A line was pressed.
     pub fn pressed(&self, n: usize, ctrl: bool, shift: bool) {
-        if self.sheet.line(n).header {
+        if self.frame.line(n).header {
             return;
         }
-        let many = self.sheet.many();
+        let many = self.frame.many();
         {
             let mut s = self.selected.borrow_mut();
             if many && shift {
@@ -503,7 +514,7 @@ impl Open {
         }
         let some = !self.selected.borrow().is_empty();
         let mut to = if some { self.current.get().saturating_add_signed(by).min(count - 1) } else { 0 };
-        while self.sheet.line(to).header {
+        while self.frame.line(to).header {
             let next = to.saturating_add_signed(by.signum());
             if next == to || next >= count {
                 return;
@@ -512,7 +523,7 @@ impl Open {
         }
         self.pressed(to, false, shift);
         self.scroll.set(self.scroll.get() + 1);
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 
     /// The menu of a line that is pressed with the right button (None: below them).
@@ -522,7 +533,7 @@ impl Open {
         {
             self.pressed(n, false, false);
         }
-        self.sheet.clone().menu(&self.chosen())
+        self.frame.clone().menu(&self.chosen())
     }
 
     pub fn has_table(&self) -> bool {
@@ -535,11 +546,11 @@ impl Open {
     }
 
     pub fn is_title(&self, n: usize) -> bool {
-        self.sheet.line(n).header
+        self.frame.line(n).header
     }
 
     pub fn select_all(&self) {
-        if self.sheet.many() {
+        if self.frame.many() {
             *self.selected.borrow_mut() = (0..self.count.get()).filter(|n| !self.is_title(*n)).collect();
             self.told();
         }
@@ -558,11 +569,11 @@ impl Open {
     }
 
     /// As it has to be drawn.
-    fn show(&self, room: (f32, f32)) -> Rc<draw::Sheet> {
+    fn show(&self, room: (f32, f32)) -> Rc<draw::Frame> {
         let room = if self.own { (f32::from(u16::MAX), f32::from(u16::MAX)) } else { room };
-        let mut v = self.sheet.view();
+        let mut v = self.frame.view();
         let m = app().screen().metrics();
-        let size = shellship_model::layout::window(self.sheet.size(), m.character as i32, m.line as i32, (room.0 as i32, room.1 as i32));
+        let size = shellship_model::layout::window(self.frame.size(), m.character as i32, m.line as i32, (room.0 as i32, room.1 as i32));
         let width = (size.0 as f32).min(room.0 - 4.0 * m.unit);
         let side_width = if v.side.is_some() { (v.side_width * m.character).min(width * 0.4) } else { 0.0 };
         let inner = width - side_width - 6.0 * m.unit;
@@ -576,15 +587,25 @@ impl Open {
             self.lines.refresh(v.count);
         }
         self.count.set(v.count);
-        let find = |f: Find| f.map(|(hint, text)| draw::Find { hint, text });
+        let find = |f: Find| f.map(|(hint, text)| draw::Find { hint, text, made: Made::new() });
         let focus = self.focus.borrow();
-        let strong = |b: &&Btn| matches!(b.kind, BtnKind::Primary | BtnKind::Danger);
-        self.usual.replace(v.right.iter().find(|b| b.usual).or_else(|| v.right.iter().find(strong)).filter(|b| b.enabled).map(|b| b.id.clone()));
-        let kind = stand(&*self.sheet, &v.icon);
-        let design = kind.design(&v, self.own, size.1 == 0);
-        let Buttons { bar, left, right } = kind.buttons(&mut v, self.own);
-        let s = Rc::new(draw::Sheet {
-            beside: self.own,
+        // Where something can be lost, Return takes the way out, which is the first one.
+        let danger = v.right.iter().any(|b| b.kind == BtnKind::Danger);
+        let usual = v.right.iter().find(|b| b.usual).or_else(|| if danger { v.right.first() } else { v.right.iter().find(|b| b.kind == BtnKind::Primary) });
+        let usual = usual.map(|b| b.id.clone());
+        v.right.iter_mut().for_each(|b| b.usual = usual.as_ref() == Some(&b.id));
+        self.usual.replace(v.right.iter().find(|b| b.usual && b.enabled).map(|b| b.id.clone()));
+        // Without a title bar only a button closes it.
+        debug_assert!(self.own || !v.right.is_empty(), "{} has no button to close it", v.title);
+        let kind = stand(&*self.frame);
+        let design = kind.design(&v, self.kind(), size.1 == 0);
+        let Buttons { bar, left, right } = kind.buttons(&mut v, self.kind());
+        let text = v.log || v.text.is_some();
+        // The first column has the picture where none asks for it.
+        let icons = v.columns.iter().any(|c| c.icon);
+        let cut = if design.lines == draw::LineLook::Found { Cut::End } else { Cut::Middle };
+        let s = Rc::new(draw::Frame {
+            kind: self.kind(),
             over: self.over.map(|o| o.to_string()).unwrap_or_default(),
             log: v.log,
             tabs: v.tabs,
@@ -600,13 +621,13 @@ impl Open {
             side_find: find(v.side_find),
             side_buttons: v.side_buttons,
             heading: v.heading,
-            rows: v.rows.into_iter().map(|r| row(r, recording.as_deref())).collect(),
+            rows: v.rows.into_iter().map(|r| row(r, recording.as_deref())).map(|r| draw::Row { at: kind.place(&r, table, text), ..r }).collect(),
             below: v.below.into_iter().map(|r| row(r, None)).collect(),
             form: v.form.unwrap_or(Form::Rows),
             halves: v.halves,
             find: find(v.find),
             heads: v.columns.iter().any(|c| !c.title.is_empty()),
-            columns: v.columns.into_iter().map(|c| Column { title: c.title, width: (there * c.part / all).floor(), right: c.right, mono: c.mono, icon: c.icon, ..Column::blank() }).collect(),
+            columns: v.columns.into_iter().enumerate().map(|(n, c)| Column { cut, title: c.title, width: (there * c.part / all).floor(), right: c.right, mono: c.mono, icon: c.icon || !icons && n == 0, ..Column::blank() }).collect(),
             empty: if v.count == 0 { v.empty } else { String::new() },
             lines: self.lines.clone(),
             line_height: if v.tall { 40.0 } else { 26.0 },
@@ -627,13 +648,14 @@ impl Open {
             scroll_line: self.current.get() as i32,
             focus_tick: focus.0,
             focus: focus.1.clone(),
+            made: Made::new(),
         });
         self.last.replace(Some(s.clone()));
         s
     }
 
     /// Something of what is on the screen.
-    fn of_last<T>(&self, f: impl FnOnce(&draw::Sheet) -> T) -> Option<T> {
+    fn of_last<T>(&self, f: impl FnOnce(&draw::Frame) -> T) -> Option<T> {
         self.last.borrow().as_deref().map(f)
     }
 }
@@ -679,6 +701,11 @@ fn row(r: Row, recording: Option<&str>) -> draw::Row {
         tip: r.tip,
         looks: r.looks,
         tools: r.tools,
+        at: RowAt::Body,
+        head: r.head,
+        fixed: r.fixed,
+        opens: r.opens,
+        made: Made::new(),
     }
 }
 
@@ -692,19 +719,20 @@ pub struct Stack {
 }
 
 impl Stack {
-    pub fn open(&self, sheet: Rc<dyn Sheet>) -> Rc<Open> {
-        if stand(&*sheet, "").is_beside() && !sheet.several() {
-            let before = self.open.borrow().iter().find(|o| o.sheet.size() == sheet.size()).cloned();
+    pub fn open(&self, frame: Rc<dyn Frame>) -> Rc<Open> {
+        let kind = stand(&*frame);
+        if kind.kind() == FrameKind::Window && !frame.several() {
+            let before = self.open.borrow().iter().find(|o| o.frame.size() == frame.size() && stand(&*o.frame) == kind).cloned();
             before.iter().for_each(|o| self.close(o));
         }
         self.next.set(self.next.get() + 1);
         // A question that stays beside the window goes by itself: nothing is inside it.
-        let over = self.active.get().filter(|id| self.open.borrow().iter().any(|o| o.id == *id && o.sheet.size() != "answer"));
-        let o = Open::new(self.next.get(), sheet, over);
+        let over = self.active.get().filter(|id| self.open.borrow().iter().any(|o| o.id == *id && !o.frame.passes()));
+        let o = Open::new(self.next.get(), frame, over);
         self.active.set(if o.own { Some(o.id) } else { o.over });
         self.open.borrow_mut().push(o.clone());
         app().screen().close_menus();
-        app().change(SHEETS);
+        app().change(FRAMES);
         o
     }
 
@@ -730,16 +758,16 @@ impl Stack {
 
     /// The window of its own with this size comes to the front, if there is one.
     pub fn raise(&self, size: &str) -> bool {
-        let own = self.open.borrow().iter().find(|o| o.own && o.sheet.size() == size).cloned();
+        let own = self.open.borrow().iter().find(|o| o.own && o.frame.size() == size).cloned();
         own.inspect(|o| {
             self.active.set(Some(o.id));
             o.focus("");
         }).is_some()
     }
 
-    /// The one that shows `sheet`.
-    pub fn of(&self, sheet: &Rc<impl Sheet + 'static>) -> Option<Rc<Open>> {
-        self.open.borrow().iter().find(|o| std::ptr::addr_eq(Rc::as_ptr(&o.sheet), Rc::as_ptr(sheet))).cloned()
+    /// The one that shows `frame`.
+    pub fn of(&self, frame: &Rc<impl Frame + 'static>) -> Option<Rc<Open>> {
+        self.open.borrow().iter().find(|o| std::ptr::addr_eq(Rc::as_ptr(&o.frame), Rc::as_ptr(frame))).cloned()
     }
 
     /// By its number, as the interface knows it.
@@ -760,17 +788,17 @@ impl Stack {
                 let inside: Vec<_> = self.open.borrow().iter().filter(|o| o.over == Some(gone.id)).cloned().collect();
                 inside.iter().for_each(|o| self.close(o));
             }
-            gone.sheet.closed();
+            gone.frame.closed();
             app().screen().close_menus();
             if self.top().is_none() {
                 app().focus();
             }
-            app().change(SHEETS);
+            app().change(FRAMES);
         }
     }
 
-    pub fn close_this(&self, sheet: &Rc<impl Sheet + 'static>) {
-        if let Some(o) = self.of(sheet) {
+    pub fn close_this(&self, frame: &Rc<impl Frame + 'static>) {
+        if let Some(o) = self.of(frame) {
             self.close(&o);
         }
     }
@@ -780,7 +808,7 @@ impl Stack {
         let all = self.open.borrow().clone();
         all.iter().filter(|o| o.own).all(|o| {
             self.active.set(Some(o.id));
-            let may = o.sheet.clone().may_close();
+            let may = o.frame.clone().may_close();
             if may {
                 self.active.set(None);
             } else {
@@ -794,14 +822,14 @@ impl Stack {
     pub fn close_top(&self) {
         if let Some(o) = self.top() {
             if o.recording.take().is_some() {
-                app().change(SHEETS);
-            } else if o.sheet.clone().may_close() {
+                app().change(FRAMES);
+            } else if o.frame.clone().may_close() {
                 self.close(&o);
             }
         }
     }
 
-    pub fn show(&self, room: (f32, f32)) -> Vec<Rc<draw::Sheet>> {
+    pub fn show(&self, room: (f32, f32)) -> Vec<Rc<draw::Frame>> {
         let all = self.open.borrow().clone();
         all.iter().map(|o| o.show(room)).collect()
     }

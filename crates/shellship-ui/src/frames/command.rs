@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use shellship_model::commands::{Draft, List};
 
-use crate::app::{SHEETS, app};
-use crate::sheet::{At, Row, Sheet, View, btn};
+use crate::app::{FRAMES, app};
+use crate::frame::{At, Row, Frame, View, btn};
 
 struct Window {
     draft: RefCell<Draft>,
@@ -20,7 +20,7 @@ pub fn open(list: List, id: Option<&str>) {
     super::show(Rc::new(Window { draft: RefCell::new(draft), problem: RefCell::default() }), &first);
 }
 
-impl Sheet for Window {
+impl Frame for Window {
     fn size(&self) -> &'static str {
         "command"
     }
@@ -32,7 +32,7 @@ impl Sheet for Window {
     fn set(self: Rc<Self>, id: &str, value: &str) {
         self.draft.borrow_mut().set(id, value);
         self.problem.borrow_mut().clear();
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn typed(self: Rc<Self>, id: &str, value: &str) {
         self.set(id, value);
@@ -46,12 +46,12 @@ impl Sheet for Window {
             let done = self.draft.borrow().save();
             if let Err(p) = done {
                 self.problem.replace(p.text);
-                if let Some(o) = app().sheets.of(&self) {
+                if let Some(o) = app().frames.of(&self) {
                     o.focus(p.id);
                 }
                 return;
             }
         }
-        app().sheets.close_this(&self);
+        app().frames.close_this(&self);
     }
 }

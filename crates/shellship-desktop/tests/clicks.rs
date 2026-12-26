@@ -71,7 +71,7 @@ fn everything_is_pressed_where_it_is() {
     assert!(!a.sidebar.get());
     on(&s, "Connections");
     on(&s, "Connect to Server…");
-    let title = || a.sheets.top().map(|o| o.sheet.view().title).unwrap_or_default();
+    let title = || a.frames.top().map(|o| o.frame.view().title).unwrap_or_default();
     assert_eq!(title(), "Connect to Server", "a small window");
     let _ = s.draw();
     on(&s, "More Options…");
@@ -82,7 +82,7 @@ fn everything_is_pressed_where_it_is() {
         on(&s, "Tools");
         assert!(window().menus.is_open(), "a menu of the bar");
         on(&s, "Settings…");
-        assert!(a.sheets.top().is_some(), "an entry of a menu");
+        assert!(a.frames.top().is_some(), "an entry of a menu");
         stage::clear();
         // The same without a menu bar: the menus are in one of the toolbar, one inside the other.
         let menu_bar = |on: bool| shellship_model::settings::update(shellship_model::settings::Change::Toolbar, |s| s.toolbar.menu_bar = on);
@@ -93,7 +93,7 @@ fn everything_is_pressed_where_it_is() {
             on(&s, "Menu");
             on(&s, "Tools");
             on(&s, entry);
-            assert_eq!(a.sheets.top().map(|o| o.sheet.view().title), Some(title.into()), "an entry of a menu in a menu");
+            assert_eq!(a.frames.top().map(|o| o.frame.view().title), Some(title.into()), "an entry of a menu in a menu");
             stage::clear();
         }
         // The highlight is where the pointer is, also beside an open menu. On the way into that one it stays.
@@ -132,19 +132,15 @@ fn everything_is_pressed_where_it_is() {
     }
     shellship_ui::inside::act::run("preferences");
     stage::settle();
-    // By its title it goes with the pointer, and not out of reach.
+    // A sheet is a part of the window that asked: nobody can move it.
     let place = |s: &Stage| {
         let _ = s.draw();
-        let w = ElementHandle::find_by_element_type_name(&window().ui, "SheetView").last().expect("a window");
-        (w.absolute_position().x, w.absolute_position().y, w.size().width)
+        let w = ElementHandle::find_by_element_type_name(&window().ui, "FrameView").last().expect("a sheet");
+        (w.absolute_position().x, w.absolute_position().y)
     };
-    let (x, y, _) = place(&s);
+    let (x, y) = place(&s);
     drag(&s, (x + 200.0, y + 14.0), (x + 140.0, y + 54.0));
-    let now = place(&s);
-    assert_eq!((now.0, now.1), (x - 60.0, y + 40.0), "a window inside the window");
-    drag(&s, (x + 140.0, y + 54.0), (-3000.0, -3000.0));
-    let (x, y, w) = place(&s);
-    assert!(x + w > 60.0 && y >= window().ui.get_title_height(), "{x} {y} {w}");
+    assert_eq!(place(&s), (x, y), "a sheet stays where it is");
     stage::clear();
     // The right button on the status bar hides it.
     let _ = s.draw();
@@ -257,7 +253,7 @@ fn everything_is_pressed_where_it_is() {
     let field = window().ui.root_element().query_descendants().match_accessible_role(AccessibleRole::TextInput).find_all();
     let field = field.into_iter().find(|e| e.accessible_label().is_some_and(|l| l == "Search")).expect("the search field");
     press(&s, field.absolute_position().x + 60.0, field.absolute_position().y + 12.0);
-    assert!(a.sheets.top().is_none(), "a click only puts the cursor there");
+    assert!(a.frames.top().is_none(), "a click only puts the cursor there");
     let keys = |all: &[&str]| {
         for key in all {
             s.window.dispatch_event(WindowEvent::KeyPressed { text: (*key).into() });
@@ -274,8 +270,8 @@ fn everything_is_pressed_where_it_is() {
     press(&s, field.absolute_position().x + 60.0, field.absolute_position().y + 12.0);
     keys(&["r", "e", "p", "\n"]);
     assert_eq!((narrowed().as_str(), field.accessible_value().as_deref()), ("", Some("")));
-    let o = a.sheets.top().expect("the search");
-    assert!(o.sheet.view().rows.iter().any(|r| r.value == "rep"), "for what was typed");
+    let o = a.frames.top().expect("the search");
+    assert!(o.frame.view().rows.iter().any(|r| r.value == "rep"), "for what was typed");
     stage::clear();
 
     // A favorite is removed in the menu of the star, which stays open.
@@ -286,7 +282,7 @@ fn everything_is_pressed_where_it_is() {
     stage::settle();
     let _ = s.draw();
     let first = shellship_model::places::places()[0].name.clone();
-    on(&s, &format!("Remove “{first}”"));
+    on(&s, &format!("{} “{first}”", shellship_ui::words::REMOVE_FAVORITE));
     assert!(window().menus.is_open() && folders() == before - 1);
     window().menus.close();
     stage::settle();
@@ -327,7 +323,7 @@ fn everything_is_pressed_where_it_is() {
     let _ = s.draw();
     on(&s, "Favorites");
     on(&s, "Add to Favorites…");
-    a.sheets.top().expect("a form").sheet.clone().set("name", "Both of them");
+    a.frames.top().expect("a form").frame.clone().set("name", "Both of them");
     let _ = s.draw();
     on(&s, "Add");
     l.tab().browser.navigate(at("Music"));
@@ -350,12 +346,12 @@ fn everything_is_pressed_where_it_is() {
             *s.toolbar.zone_mut(z) = all.into_iter().map(String::from).collect();
         }
     });
-    shellship_ui::inside::sheets::settings::open("toolbar");
+    shellship_ui::inside::frames::settings::open("toolbar");
     stage::settle();
     let _ = s.draw();
     let scroll = |to: &str| {
         // Down to the items
-        let e = ElementHandle::find_by_element_type_name(&window().ui, "SheetView").last().expect("a window");
+        let e = ElementHandle::find_by_element_type_name(&window().ui, "FrameView").last().expect("a window");
         let position = LogicalPosition::new(e.absolute_position().x + e.size().width * 0.6, e.absolute_position().y + e.size().height * 0.6);
         s.window.dispatch_event(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y: -2000.0 });
         let _ = s.draw();
@@ -394,7 +390,7 @@ fn everything_is_pressed_where_it_is() {
     let staging = line("Staging").expect("open again");
     press(&s, staging.0, staging.1);
     let _ = s.draw();
-    assert_eq!(a.sheets.top().map(|o| o.sheet.view().heading), Some("Staging".into()));
+    assert_eq!(a.frames.top().map(|o| o.frame.view().heading), Some("Staging".into()));
     // Its key is one of the menu.
     let (x, y, high) = scroll("SSH key");
     let all = window().ui.root_element().query_descendants().match_accessible_role(AccessibleRole::Button).find_all();
@@ -406,20 +402,20 @@ fn everything_is_pressed_where_it_is() {
     stage::clear();
 
     // A connection gets an icon, and goes back to the usual one.
-    shellship_ui::inside::sheets::connection::open(Some("web"));
+    shellship_ui::inside::frames::connection::open(Some("web"));
     stage::settle();
     let icon = || shellship_model::sites::value("web", "icon");
     for (choice, saved) in [("nas", "nas"), ("", "")] {
-        let form = a.sheets.top().expect("the form");
-        form.sheet.clone().press("icon", "choose", (0.0, 0.0));
+        let form = a.frames.top().expect("the form");
+        form.frame.clone().press("icon", "choose", (0.0, 0.0));
         stage::settle();
-        let window = a.sheets.top().expect("the icons");
-        assert_eq!(window.sheet.view().title, "Icon");
-        window.sheet.clone().find("storage");
-        assert_eq!(window.sheet.view().rows.len(), 2, "one group");
-        if choice.is_empty() { window.sheet.clone().button("default", (0.0, 0.0)) } else { window.sheet.clone().press("icons", choice, (0.0, 0.0)) }
+        let window = a.frames.top().expect("the icons");
+        assert_eq!(window.frame.view().title, "Icon");
+        window.frame.clone().find("storage");
+        assert_eq!(window.frame.view().rows.len(), 2, "one group");
+        if choice.is_empty() { window.frame.clone().button("default", (0.0, 0.0)) } else { window.frame.clone().press("icons", choice, (0.0, 0.0)) }
         stage::settle();
-        form.sheet.clone().button("save", (0.0, 0.0));
+        form.frame.clone().button("save", (0.0, 0.0));
         stage::settle();
         assert_eq!(icon(), saved);
     }
@@ -430,9 +426,9 @@ fn everything_is_pressed_where_it_is() {
     shellship_ui::inside::menu::open(keys.menu(Some(1)), (400.0, 300.0), 0.0, 0.0);
     stage::pick("Import…");
     let answer = |pass: &str| {
-        let o = a.sheets.top().expect("a question");
-        o.sheet.clone().set("pass", pass);
-        o.sheet.clone().button("ok", (0.0, 0.0));
+        let o = a.frames.top().expect("a question");
+        o.frame.clone().set("pass", pass);
+        o.frame.clone().button("ok", (0.0, 0.0));
         stage::settle();
     };
     // The passphrase takes a while.
@@ -446,27 +442,27 @@ fn everything_is_pressed_where_it_is() {
         false
     };
     answer("wrong");
-    assert!(wait(&|| a.sheets.top().is_some_and(|o| o.sheet.view().title == "Import office" && !o.sheet.view().status.is_empty())), "the same question");
+    assert!(wait(&|| a.frames.top().is_some_and(|o| o.frame.view().title == "Import office" && !o.frame.view().status.is_empty())), "the same question");
     answer("secret");
-    assert!(wait(&|| keys.sheet.view().count == 3 && !keys.sheet.view().busy), "a third key");
+    assert!(wait(&|| keys.frame.view().count == 3 && !keys.frame.view().busy), "a third key");
     let own = shellship_model::keystore::list();
     assert_eq!(own.iter().map(|k| (k.name(), k.encrypted)).collect::<Vec<_>>(), [("office".to_string(), Some(true))]);
     // For all connections, until the user keeps it for those that choose it.
     keys.select([0]);
-    assert_eq!(keys.sheet.line(0).cells[2], "All connections");
+    assert_eq!(keys.frame.line(0).cells[2], "All connections");
     let backup = |set: &str| {
         let mut d = shellship_model::sites::Draft::load(Some("admin@backup.example.org"));
         d.set("key-file", set);
         d.save(true).unwrap();
     };
     backup(&own[0].private.display().to_string());
-    let menu = keys.sheet.clone().menu(&[0]);
+    let menu = keys.frame.clone().menu(&[0]);
     assert!(menu[0].on == Some(true), "Offer to All Connections");
-    keys.sheet.clone().button("all", (0.0, 0.0));
-    assert!(wait(&|| !keys.sheet.view().busy && keys.sheet.line(0).cells[2] == "Only Backup"), "{}", keys.sheet.line(0).cells[2]);
+    keys.frame.clone().button("all", (0.0, 0.0));
+    assert!(wait(&|| !keys.frame.view().busy && keys.frame.line(0).cells[2] == "Only Backup"), "{}", keys.frame.line(0).cells[2]);
     backup("");
-    keys.sheet.clone().button("all", (0.0, 0.0));
-    assert!(wait(&|| !keys.sheet.view().busy && keys.sheet.line(0).cells[2] == "All connections"));
+    keys.frame.clone().button("all", (0.0, 0.0));
+    assert!(wait(&|| !keys.frame.view().busy && keys.frame.line(0).cells[2] == "All connections"));
     stage::clear();
     hover_texts(&s);
     double_clicks_on_the_title(&s);

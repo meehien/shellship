@@ -5,15 +5,18 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::glib;
-use shellship_ui::draw::{Row, RowKind};
+use shellship_ui::draw::{self, RowKind};
 
 use crate::layout;
-use crate::rows::{self, Ctx, Made};
+use crate::rows::{self, Ctx, Made, Row};
 use crate::tiles;
+
+/// What the rows of a group are made for.
+type Key = Vec<(String, RowKind, usize, bool)>;
 
 /// A group: its title, where that is, and its rows.
 struct Part {
-    key: Vec<(String, RowKind, usize)>,
+    key: Key,
     widget: gtk::Widget,
     title: Option<adw::PreferencesGroup>,
     rows: Vec<Made>,
@@ -25,7 +28,7 @@ pub struct Form {
     /// The rows stand in two columns, by turns.
     halves: bool,
     parts: RefCell<Vec<Part>>,
-    shown: RefCell<Vec<Row>>,
+    shown: RefCell<Vec<draw::Row>>,
 }
 
 impl Form {
@@ -35,10 +38,10 @@ impl Form {
     }
 
     pub fn show(&self, all: &[Row]) {
-        if *self.shown.borrow() == all {
+        if self.shown.borrow().iter().eq(all.iter().map(|r| r.given)) {
             return;
         }
-        self.shown.replace(all.to_vec());
+        self.shown.replace(all.iter().map(|r| r.given.clone()).collect());
         self.ctx.busy.set(true);
         let groups = groups(all, self.ctx.question);
         let mut parts = self.parts.borrow_mut();
@@ -47,7 +50,7 @@ impl Form {
             self.widget.remove(&old.widget);
         }
         for (n, group) in groups.iter().enumerate() {
-            let key: Vec<_> = group.iter().map(|r| (r.id.clone(), r.kind, if r.kind == RowKind::Buttons { r.buttons.len() } else { usize::from(rows::is_bare(r)) })).collect();
+            let key: Vec<_> = group.iter().map(|r| (r.id.clone(), r.kind, if r.kind == RowKind::Buttons { r.buttons.len() } else { usize::from(rows::is_bare(r)) }, r.opens.is_some())).collect();
             if parts.get(n).is_none_or(|p| p.key != key) {
                 let part = self.part(key, group);
                 self.widget.insert_child_after(&part.widget, n.checked_sub(1).map(|n| &parts[n].widget));
@@ -64,7 +67,7 @@ impl Form {
         self.ctx.busy.set(false);
     }
 
-    fn part(&self, key: Vec<(String, RowKind, usize)>, all: &[&Row]) -> Part {
+    fn part(&self, key: Key, all: &[Row]) -> Part {
         let ctx = &self.ctx;
         if ctx.question {
             let widget = layout::column(0);
@@ -94,7 +97,7 @@ impl Form {
         for (n, r) in all.iter().enumerate() {
             if alone {
                 if !r.help.is_empty() {
-                    end.append(&layout::hint(&r.help));
+                    end.append(&layout::hint(r.help));
                 }
                 for n in 0..r.buttons.len() {
                     let m = rows::link(ctx, r, n);
@@ -144,7 +147,7 @@ impl Form {
         }
         if let Some(h) = head {
             if !h.help.is_empty() {
-                end.append(&layout::hint(&h.help));
+                end.append(&layout::hint(h.help));
             }
             if !h.among.is_empty() {
                 rows::drop_on(&group, h);
@@ -168,7 +171,8 @@ impl Form {
     /// Put the cursor in a row, with the first `part` bytes of its text selected.
     pub fn focus(&self, id: &str) -> Option<gtk::Widget> {
         let parts = self.parts.borrow();
-        let row = self.shown.borrow().iter().find(|r| r.id == id).cloned()?;
+        let shown = self.shown.borrow();
+        let row = shown.iter().map(Row::of).find(|r| r.id == id)?;
         let field = parts.iter().find_map(|p| {
             let skip = usize::from(p.title.is_some() && p.key.first().is_some_and(|k| k.1 == RowKind::Heading));
             p.key.iter().skip(skip).position(|k| k.0 == id).and_then(|n| p.rows.get(n))
@@ -183,13 +187,13 @@ impl Form {
 }
 
 impl Part {
-    fn show(&self, all: &[&Row]) {
+    fn show(&self, all: &[Row]) {
         let Some(group) = &self.title else {
             return self.rows.iter().zip(all).for_each(|(m, r)| (m.show)(r));
         };
         let (head, all) = split(all);
         if let Some(h) = head {
-            group.set_title(&glib::markup_escape_text(&h.title));
+            group.set_title(&glib::markup_escape_text(h.title));
             group.set_description(Some(h.detail.as_str()).filter(|d| !d.is_empty()));
         }
         if all.iter().all(|r| r.kind == RowKind::Buttons) {
@@ -200,18 +204,18 @@ impl Part {
     }
 }
 
-fn split<'a, 'b>(all: &'b [&'a Row]) -> (Option<&'a Row>, &'b [&'a Row]) {
-    all.split_first().filter(|(h, _)| h.kind == RowKind::Heading).map_or((None, all), |(h, rest)| (Some(*h), rest))
+fn split<'a, 'b>(all: &'b [Row<'a>]) -> (Option<&'b Row<'a>>, &'b [Row<'a>]) {
+    all.split_first().filter(|(h, _)| h.kind == RowKind::Heading).map_or((None, all), |(h, rest)| (Some(h), rest))
 }
 
 /// A heading begins another one. A question has no groups.
-fn groups(all: &[Row], question: bool) -> Vec<Vec<&Row>> {
-    let mut out: Vec<Vec<&Row>> = Vec::new();
-    for r in all {
+fn groups<'a>(all: &[Row<'a>], question: bool) -> Vec<Vec<Row<'a>>> {
+    let mut out: Vec<Vec<Row<'a>>> = Vec::new();
+    for &r in all {
         // What belongs to the whole page stands below the lists in it.
         let own = r.kind == RowKind::Buttons && r.among.is_empty() && out.last().is_some_and(|g| g.iter().any(|x| !x.among.is_empty()));
         // Those outside the list of a group would stand below it.
-        let list = !loose(r) && r.among.is_empty() && out.last().is_some_and(|g| g.last().is_some_and(|x| loose(x)));
+        let list = !loose(&r) && r.among.is_empty() && out.last().is_some_and(|g| g.last().is_some_and(loose));
         let stays = question || (r.kind != RowKind::Heading && !own && !list);
         match out.last_mut().filter(|_| stays) {
             Some(g) => g.push(r),

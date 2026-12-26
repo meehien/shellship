@@ -8,6 +8,7 @@ use shellship_model::actions::{self, Entry};
 use crate::exceptions::Exception;
 use crate::app::app;
 use crate::draw::Colour;
+use crate::words;
 
 /// The entries of a menu, made each time it opens.
 pub type Source = Rc<dyn Fn() -> Vec<Item>>;
@@ -88,22 +89,23 @@ pub struct Item {
     /// A picture in front of it, and its colour if that is not the usual one.
     pub picture: Option<(String, Option<Colour>)>,
     pub what: What,
-    pub edits: Option<Edits>,
-    pub pin: Option<Pin>,
+    pub buttons: Vec<ItemBtn>,
     pub group: Option<Group>,
 }
 
-/// An entry that can be pinned: whether it is, and the way to change that.
+/// A button at the end of an entry, e.g. the one that pins it.
 #[derive(Clone)]
 #[non_exhaustive]
-pub struct Pin(pub bool, pub Rc<dyn Fn()>);
-
-/// The buttons of an entry that can be edited and removed.
-#[derive(Clone)]
-#[non_exhaustive]
-pub struct Edits {
-    pub edit: Rc<dyn Fn()>,
-    pub remove: Rc<dyn Fn()>,
+pub struct ItemBtn {
+    pub icon: &'static str,
+    pub tip: &'static str,
+    /// It is seen always, and not only on the entry under the pointer.
+    pub always: bool,
+    /// The key that presses it on the entry that has the keyboard, or "".
+    pub key: &'static str,
+    /// The menus close first; else the menu is filled again after it.
+    pub closes: bool,
+    pub press: Rc<dyn Fn()>,
 }
 
 impl Item {
@@ -111,7 +113,7 @@ impl Item {
         Item::with(label, What::Do(Rc::new(f)))
     }
     fn with(label: impl Into<String>, what: What) -> Item {
-        Item { id: "", label: label.into(), detail: String::new(), keys: String::new(), enabled: true, on: None, radio: false, dot: None, picture: None, what, edits: None, pin: None, group: None }
+        Item { id: "", label: label.into(), detail: String::new(), keys: String::new(), enabled: true, on: None, radio: false, dot: None, picture: None, what, buttons: Vec::new(), group: None }
     }
     pub(crate) fn sub(label: impl Into<String>, f: impl Fn() -> Vec<Item> + 'static) -> Item {
         Item::with(label, What::Sub(Rc::new(f)))
@@ -155,11 +157,12 @@ impl Item {
         self
     }
     pub(crate) fn edits(mut self, edit: impl Fn() + 'static, remove: impl Fn() + 'static) -> Item {
-        self.edits = Some(Edits { edit: Rc::new(edit), remove: Rc::new(remove) });
+        self.buttons.push(ItemBtn { icon: "edit", tip: words::EDIT_FAVORITE, always: false, key: "F2", closes: true, press: Rc::new(edit) });
+        self.buttons.push(ItemBtn { icon: "close", tip: words::REMOVE_FAVORITE, always: false, key: "Del", closes: false, press: Rc::new(remove) });
         self
     }
     pub(crate) fn pin(mut self, on: bool, change: impl Fn() + 'static) -> Item {
-        self.pin = Some(Pin(on, Rc::new(change)));
+        self.buttons.push(ItemBtn { icon: if on && Exception::KdePictures.here() { "pinned" } else { "pin" }, tip: if on { words::UNPIN } else { words::PIN }, always: on, key: "", closes: false, press: Rc::new(change) });
         self
     }
     pub(crate) fn keys(mut self, keys: &str) -> Item {
@@ -189,10 +192,10 @@ pub fn keys_of(action: &str) -> String {
     actions::keys(action).first().map(|k| keys(k)).unwrap_or_default()
 }
 
-/// No window is open inside the window: only then do the menus of the menu bar do something.
+/// No sheet holds up the main window: only then do the menus of the menu bar do something.
 #[must_use]
 pub fn is_free() -> bool {
-    app().sheets.is_empty()
+    app().frames.is_empty()
 }
 
 /// A menu that has to be shown.

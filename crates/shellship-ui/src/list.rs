@@ -567,6 +567,7 @@ impl Tab {
                     name: e.name.clone(),
                     icon: icon_of(e, Some(&loc)),
                     cells: columns.iter().map(|c| cell(e, c, Some(&loc))).collect(),
+                    made: crate::draw::Made::new(),
                     tags: e.tags.iter().map(|t| tag_colour(t)).collect(),
                     sign: mark.map_or("", Mark::sign).into(),
                     sign_colour: mark.and_then(mark_colour),

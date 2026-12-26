@@ -19,7 +19,7 @@
 #include "look.h"
 #include "pane.h"
 #include "rows.h"
-#include "sheet.h"
+#include "frame.h"
 #include "sidebar.h"
 #include "toolbar.h"
 #include "windowtop.h"
@@ -94,11 +94,11 @@ QSplitterHandle *Divided::createHandle() { return new Divider(this); }
 
 namespace {
 
-QToolButton *statusButton(QWidget *parent, const char *action) {
+QToolButton *statusButton(QWidget *parent) {
     auto *b = new QToolButton(parent);
     b->setAutoRaise(true);
     b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    QObject::connect(b, &QToolButton::clicked, b, [action] { bridge::user_run(QByteArray(action)); });
+    Button::tells(b, [](const QByteArray &id, bridge::At) { bridge::user_run(id); });
     return b;
 }
 
@@ -131,9 +131,8 @@ MainWindow::MainWindow() {
     menuBar()->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(menuBar(), &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) { bridge::user_bar_menu({}, at(menuBar(), pos)); });
 
-    m_kept = statusButton(this, "saved");
-    m_transfers = statusButton(this, "show-transfers");
-    m_transfers->setIcon(look::button(QStringLiteral("transfers")));
+    m_kept = statusButton(this);
+    m_transfers = statusButton(this);
     statusBar()->addPermanentWidget(m_kept);
     statusBar()->addPermanentWidget(m_transfers);
     connect(statusBar(), &QStatusBar::messageChanged, this, &MainWindow::showStatus);
@@ -141,7 +140,7 @@ MainWindow::MainWindow() {
     connect(statusBar(), &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) { bridge::user_status_menu(at(statusBar(), pos)); });
 
 
-    m_sheets = new Sheets(this);
+    m_frames = new Frames(this);
     // Keys come here before they go to what has the focus.
     qApp->installEventFilter(this);
 }
@@ -298,10 +297,11 @@ void MainWindow::showActions(const bridge::List<bridge::Action> &all) {
 // ---- the status bar -----------------------------------------------------------------------
 
 void MainWindow::showSummary(const bridge::Summary &s) {
+    Button::set(m_transfers, s.jobs);
     m_transfers->setText(s.summary);
-    m_kept->setIcon(look::button(s.keeping_bad ? QStringLiteral("warning") : QStringLiteral("sync")));
-    m_kept->setText(s.keeping);
-    m_kept->setVisible(!s.keeping.empty());
+    m_kept->setVisible(s.saved);
+    if (s.saved)
+        Button::set(m_kept, *s.saved);
     m_statusShown = s.shown;
     showStatus();
 }
@@ -355,7 +355,15 @@ void MainWindow::openMenuBar() {
 
 // ---- keys ---------------------------------------------------------------------------------
 
-bool MainWindow::key(const QKeyEvent *e, bool first) {
+void Field::keyPressEvent(QKeyEvent *event) {
+    const QByteArray now = text().toUtf8();
+    if (!MainWindow::tellKey(event, [&](bridge::Text key, bridge::Held held) { return m_tell(key, held, now); }))
+        QLineEdit::keyPressEvent(event);
+}
+
+bool MainWindow::key(const QKeyEvent *e, bool first) { return tellKey(e, first ? bridge::user_key_first : bridge::user_key); }
+
+bool MainWindow::tellKey(const QKeyEvent *e, const std::function<bool(bridge::Text, bridge::Held)> &tell) {
     QByteArray name;
     switch (e->key()) {
     case Qt::Key_Control:
@@ -386,8 +394,7 @@ bool MainWindow::key(const QKeyEvent *e, bool first) {
     }
     const auto on = e->modifiers();
     const bridge::Held held{on.testFlag(Qt::ControlModifier), on.testFlag(Qt::AltModifier), on.testFlag(Qt::ShiftModifier), on.testFlag(Qt::MetaModifier)};
-    const bridge::Text key = name.isEmpty() ? bridge::Text() : bridge::Text(name);
-    return first ? bridge::user_key_first(key, held) : bridge::user_key(key, held);
+    return tell(name.isEmpty() ? bridge::Text() : bridge::Text(name), held);
 }
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
@@ -398,10 +405,9 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
     return QMainWindow::eventFilter(watched, event);
 }
 
-// What has the focus had no use for it: only the shortcuts are left. The rest is for the list, when it has the focus.
+// What has the focus had no use for it.
 void MainWindow::keyPressEvent(QKeyEvent *event) {
-    const bool shortcut = (event->modifiers() & ~(Qt::ShiftModifier | Qt::KeypadModifier)) || (event->key() >= Qt::Key_F1 && event->key() <= Qt::Key_F35);
-    if (!shortcut || !key(event))
+    if (!tellKey(event, bridge::user_key_beside))
         QMainWindow::keyPressEvent(event);
 }
 
@@ -417,7 +423,7 @@ void MainWindow::give(bridge::Host &h) {
     h.places = [](bridge::List<bridge::Place> all) { the()->m_sidebar->show(all); };
     h.bottom = [](const bridge::Bottom *b) { the()->m_bottom->show(*b); };
     h.summary = [](const bridge::Summary *s) { the()->showSummary(*s); };
-    h.sheets = [](bridge::List<bridge::Sheet> all) { the()->m_sheets->show(all); };
+    h.frames = [](bridge::List<bridge::Frame> all) { the()->m_frames->show(all); };
     h.theme = [](const bridge::Theme *t) { the()->showTheme(*t); };
     h.caption = [](bridge::Text text) { the()->setWindowTitle(text); };
     h.toast = [](bridge::Text text) { the()->statusBar()->showMessage(text); };
@@ -438,7 +444,7 @@ void MainWindow::give(bridge::Host &h) {
     h.text_width = [](bridge::Text text, bridge::ListText of) { return the()->m_panes[0]->textWidth(text, of); };
     h.room = [] { return bridge::At{float(the()->width()), float(the()->height())}; };
     // A window of its own can be larger than this one.
-    h.sheet_room = [] {
+    h.frame_room = [] {
         const QSize room = the()->screen()->availableSize();
         return bridge::At{float(room.width()), float(bridge::layout_highest(room.height()))};
     };

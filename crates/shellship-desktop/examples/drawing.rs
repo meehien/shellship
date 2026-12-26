@@ -92,7 +92,7 @@ fn main() {
     b.many("over a menu", 40, &|_, n| window().menus.hover(0, n % 5, (60.0, 40.0 + 24.0 * (n % 5) as f32)));
     window().menus.close();
     b.one(&|_| {});
-    b.many("a window inside opens or closes", 20, &|_, n| if n % 2 == 0 { act::run("preferences") } else if let Some(o) = app().sheets.top() { app().sheets.close(&o) });
+    b.many("a window inside opens or closes", 20, &|_, n| if n % 2 == 0 { act::run("preferences") } else if let Some(o) = app().frames.top() { app().frames.close(&o) });
     b.many("another size of the window", 60, &|b, n| {
         let by = if n < 30 { n } else { 60 - n } as f32 * 6.0;
         b.s.window.set_size(slint::PhysicalSize::new(((w - by) * scale) as u32, ((h - by) * scale) as u32));

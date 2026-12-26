@@ -44,24 +44,6 @@ private:
     std::function<void()> m_moved;
 };
 
-// The filter: the keys that leave it are the list's.
-class Filter : public QLineEdit {
-public:
-    Filter(int side, QWidget *parent) : QLineEdit(parent), m_side(side) {}
-
-protected:
-    void keyPressEvent(QKeyEvent *e) override {
-        const bool keep = e->key() == Qt::Key_Down || e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter;
-        if (!keep && e->key() != Qt::Key_Escape)
-            return QLineEdit::keyPressEvent(e);
-        bridge::user_filter_close(m_side, keep);
-        MainWindow::the()->focusList();
-    }
-
-private:
-    const int m_side;
-};
-
 // The sign of a tab that is pinned.
 QPixmap pin(const QColor &colour, qreal ratio) {
     QPixmap pm(QSize(14, 14) * ratio);
@@ -148,7 +130,7 @@ void Pane::makeTabs() {
     });
     connect(m_tabs, &QTabBar::tabBarDoubleClicked, this, [this](int i) {
         if (i < 0)
-            bridge::user_tab_add(m_side, MainWindow::at(m_tabs, m_tabs->mapFromGlobal(QCursor::pos())));
+            bridge::user_tabs_twice(m_side, MainWindow::at(m_tabs, m_tabs->mapFromGlobal(QCursor::pos())));
     });
     m_tabs->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_tabs, &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) {
@@ -185,11 +167,13 @@ void Pane::showTabs(const bridge::List<bridge::Tab> &tabs) {
         m_tabs->setTabToolTip(i, t.tip);
         QObject *data = m_tabs->tabData(i).value<QObject *>();
         const QColor colour = look::colour(t.colour);
-        const QString drawn = t.icon + (t.pinned ? QStringLiteral("|") : QString()) + colour.name();
+        const QString drawn = t.icon + (t.pinned ? QStringLiteral("|") : QString()) + (t.off ? QStringLiteral("-") : QString()) + colour.name();
         if (data->property("drawn").toString() != drawn) {
             data->setProperty("drawn", drawn);
             data->setProperty("colour", colour);
-            m_tabs->setTabIcon(i, look::named(t.icon, colour));
+            const QIcon icon = look::named(t.icon, colour);
+            const int size = m_tabs->iconSize().width();
+            m_tabs->setTabIcon(i, t.off ? QIcon(icon.pixmap(QSize(size, size), devicePixelRatioF(), QIcon::Disabled)) : icon);
             QWidget *old = m_tabs->tabButton(i, other);
             QLabel *sign = nullptr;
             if (t.pinned) {
@@ -200,9 +184,9 @@ void Pane::showTabs(const bridge::List<bridge::Tab> &tabs) {
                 m_tabs->setTabButton(i, other, sign);
             delete old;
         }
-        // The only one can't be closed, nor one that is pinned.
+        m_tabs->setTabTextColor(i, t.off ? palette().color(QPalette::Disabled, QPalette::WindowText) : QColor());
         if (QWidget *button = closeButton(i))
-            button->setVisible(count > 1 && !t.pinned);
+            button->setVisible(t.closes);
         if (t.on)
             m_tabs->setCurrentIndex(i);
     }
@@ -232,7 +216,12 @@ bool Pane::tabsEvent(QEvent *event) {
     auto *e = static_cast<QMouseEvent *>(event);
     const QPoint pos = e->position().toPoint();
     if (type == QEvent::MouseButtonPress) {
-        m_tab = e->button() == Qt::LeftButton ? m_tabs->tabAt(pos) : -1;
+        const int tab = m_tabs->tabAt(pos);
+        m_tab = e->button() == Qt::LeftButton ? tab : -1;
+        if (e->button() == Qt::MiddleButton && tab >= 0) {
+            bridge::user_tab_middle(m_side, tab);
+            return true;
+        }
     } else if (type == QEvent::MouseMove && m_tab >= 0) {
         // Along the bar it only changes its place there.
         const int far = 2 * QApplication::startDragDistance();
@@ -296,18 +285,40 @@ void Pane::makePath() {
     auto *in = new QHBoxLayout(m_path);
     in->setContentsMargins(ui::unit(), ui::unit() / 3, ui::unit(), ui::unit() / 3);
     in->setSpacing(0);
-    auto *holder = new QWidget(m_path);
-    m_crumbs = new QHBoxLayout(holder);
-    m_crumbs->setContentsMargins(0, 0, 0, 0);
-    m_crumbs->setSpacing(0);
-    in->addWidget(holder);
-    in->addStretch(1);
+    m_above = new QToolButton(m_path);
+    m_above->setIcon(QIcon::fromTheme(QStringLiteral("arrow-left-double")));
+    m_above->setToolTip(word::FOLDERS_ABOVE);
+    m_above->setAutoRaise(true);
+    connect(m_above, &QToolButton::pressed, this, [this] {
+        MainWindow::the()->press(m_above, [this](bridge::At at) { bridge::user_crumbs(m_side, at); });
+    });
+    in->addWidget(m_above);
+    m_names = new QWidget(m_path);
+    // It does not make the pane as wide as the path.
+    m_names->setMinimumWidth(1);
+    m_names->installEventFilter(this);
+    auto *names = new QHBoxLayout(m_names);
+    names->setContentsMargins(0, 0, 0, 0);
+    names->setSpacing(0);
+    names->addStretch(1);
+    in->addWidget(m_names, 1);
+    m_editPath = new QToolButton(m_path);
+    m_editPath->setIcon(look::button(QStringLiteral("edit")));
+    m_editPath->setToolTip(word::EDIT_PATH);
+    m_editPath->setAutoRaise(true);
+    connect(m_editPath, &QToolButton::clicked, this, [this] { bridge::user_path_edit(m_side, true); });
+    in->addWidget(m_editPath);
+    m_pathField = new Field(m_path, [this](bridge::Text key, bridge::Held held, bridge::Text text) { return bridge::user_path_key(m_side, key, held, text); });
+    m_pathField->setAccessibleName(word::PATH);
+    m_pathField->installEventFilter(this);
+    m_pathField->hide();
+    in->addWidget(m_pathField, 1);
     layout()->addWidget(m_path);
 
     m_filterBar = new QWidget(this);
     auto *row = new QHBoxLayout(m_filterBar);
     row->setContentsMargins(ui::unit(), ui::unit() / 3, ui::unit(), ui::unit() / 3);
-    m_filter = new Filter(m_side, m_filterBar);
+    m_filter = new Field(m_filterBar, [this](bridge::Text key, bridge::Held held, bridge::Text) { return bridge::user_filter_key(m_side, key, held); });
     m_filter->setPlaceholderText(word::FILTER_HINT);
     m_filter->addAction(look::button(QStringLiteral("filter")), QLineEdit::LeadingPosition);
     m_filter->installEventFilter(this);
@@ -317,10 +328,7 @@ void Pane::makePath() {
     close->setIcon(QIcon::fromTheme(QStringLiteral("dialog-close")));
     close->setToolTip(word::SHOW_EVERYTHING);
     close->setAutoRaise(true);
-    connect(close, &QToolButton::clicked, this, [this] {
-        bridge::user_filter_close(m_side, false);
-        focusList();
-    });
+    connect(close, &QToolButton::clicked, this, [this] { bridge::user_filter_close(m_side, false); });
     row->addWidget(close);
     m_filterBar->hide();
     layout()->addWidget(m_filterBar);
@@ -335,24 +343,26 @@ void Pane::drawPath() {
 void Pane::showCrumbs(const bridge::List<bridge::Crumb> &crumbs) {
     QStringList now;
     for (const bridge::Crumb &c : crumbs)
-        now << c.text << c.tip;
+        now << c.text << c.tip << (c.sign ? QStringLiteral("›") : QString());
     if (now == m_shownCrumbs)
         return;
     m_shownCrumbs = now;
-    while (QLayoutItem *item = m_crumbs->takeAt(0)) {
+    for (const Name &c : std::as_const(m_crumbs)) {
         // One of them may have been clicked.
-        item->widget()->hide();
-        item->widget()->deleteLater();
-        delete item;
+        c.button->hide();
+        c.button->deleteLater();
+        delete c.sign;
     }
-    int n = 0;
+    m_crumbs.clear();
+    auto *in = static_cast<QHBoxLayout *>(m_names->layout());
     for (const bridge::Crumb &c : crumbs) {
-        if (n > 1) {
-            auto *sign = new QLabel(QStringLiteral("›"));
+        QLabel *sign = nullptr;
+        if (c.sign) {
+            sign = new QLabel(QStringLiteral("›"), m_names);
             sign->setEnabled(false);
-            m_crumbs->addWidget(sign);
+            in->insertWidget(in->count() - 1, sign);
         }
-        auto *b = new QToolButton();
+        auto *b = new QToolButton(m_names);
         b->setText(c.text);
         b->setAutoRaise(true);
         b->setToolTip(c.tip);
@@ -365,11 +375,56 @@ void Pane::showCrumbs(const bridge::List<bridge::Crumb> &crumbs) {
             pale.setColor(QPalette::ButtonText, palette().color(QPalette::Disabled, QPalette::WindowText));
             b->setPalette(pale);
         }
-        connect(b, &QToolButton::clicked, this, [this, n] { bridge::user_crumb(m_side, n); });
+        connect(b, &QToolButton::clicked, this, [this, n = m_crumbs.size()] { bridge::user_crumb(m_side, n); });
+        in->insertWidget(in->count() - 1, b);
+        m_crumbs.append({sign, b, c.text});
+    }
+    fitCrumbs();
+}
+
+void Pane::fitCrumbs() {
+    const int room = m_names->width();
+    int used = 0;
+    bool fits = true;
+    for (qsizetype n = m_crumbs.size() - 1; n >= 0; --n) {
+        const Name &c = m_crumbs[n];
+        const bool last = n == m_crumbs.size() - 1;
+        c.button->setText(c.text);
         // “/” alone would be a narrow one.
-        b->setMinimumWidth(b->sizeHint().height());
-        m_crumbs->addWidget(b);
-        ++n;
+        c.button->setMinimumWidth(c.button->sizeHint().height());
+        int width = qMax(c.button->sizeHint().width(), c.button->minimumWidth());
+        if (last && width > room) {
+            const QFontMetrics f(c.button->font());
+            c.button->setText(f.elidedText(c.text, Qt::ElideMiddle, room - (width - f.horizontalAdvance(c.text))));
+            width = room;
+        }
+        used += width;
+        fits = fits && (last || used <= room);
+        c.button->setVisible(fits);
+        if (c.sign) {
+            // The first that is seen has nothing before it.
+            used += c.sign->sizeHint().width();
+            c.sign->setVisible(fits && used <= room);
+        }
+    }
+    m_above->setVisible(!m_editing && !fits);
+}
+
+void Pane::showPath(const bridge::Pane &p) {
+    showCrumbs(p.crumbs);
+    if (std::exchange(m_editing, p.editing) == p.editing)
+        return;
+    const bool keys = m_pathField->hasFocus();
+    m_names->setVisible(!m_editing);
+    m_editPath->setVisible(!m_editing);
+    m_pathField->setVisible(m_editing);
+    fitCrumbs();
+    if (m_editing) {
+        m_pathField->setText(p.path);
+        m_pathField->selectAll();
+        m_pathField->setFocus();
+    } else if (keys) {
+        focusList();
     }
 }
 
@@ -385,18 +440,41 @@ void Pane::setUp(QAbstractItemView *view, RowsModel *model) {
     view->viewport()->installEventFilter(this);
 }
 
-QListView *Pane::beside(bool after, QWidget *parent) {
+QListView *Pane::beside(QWidget *parent) {
     auto *view = new QListView(parent);
-    auto *model = new RowsModel(RowsModel::Of::Files, view);
-    (after ? m_after : m_before) = model;
-    view->setModel(model);
+    view->setModel(new RowsModel(RowsModel::Of::Files, view));
     view->setItemDelegate(m_delegate);
     RowDelegate::selects(view);
     view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     view->setFrameShape(QFrame::NoFrame);
-    connect(view, &QAbstractItemView::clicked, this, [this, after](const QModelIndex &i) { bridge::user_side_row(m_side, after, i.row(), false); });
-    connect(view, &QAbstractItemView::doubleClicked, this, [this, after](const QModelIndex &i) { bridge::user_side_row(m_side, after, i.row(), true); });
+    connect(view, &QAbstractItemView::clicked, this, [this](const QModelIndex &i) { tellBeside(i, false); });
+    connect(view, &QAbstractItemView::doubleClicked, this, [this](const QModelIndex &i) { tellBeside(i, true); });
     return view;
+}
+
+void Pane::tellBeside(const QModelIndex &row, bool twice) {
+    // -1: the one that is selected.
+    bridge::user_side_row(m_side, m_before.indexOf(static_cast<QListView *>(sender())), row.row(), twice);
+}
+
+void Pane::showBeside(const bridge::Pane &p) {
+    const auto files = [](QListView *view) { return static_cast<RowsModel *>(view->model()); };
+    const qsizetype count = p.before.size;
+    const bool changed = m_before.size() != count;
+    while (m_before.size() > count)
+        m_before.takeLast()->deleteLater();
+    while (m_before.size() < count) {
+        QListView *view = beside(m_columns);
+        view->setFont(m_middle->font());
+        m_columns->insertWidget(int(m_before.size()), view);
+        view->show();
+        m_before << view;
+    }
+    for (qsizetype n = 0; n < count; ++n)
+        files(m_before[n])->setFiles(p.before[n]);
+    files(m_after)->setFiles(p.after);
+    if (changed)
+        m_columns->setSizes(QList<int>(m_columns->count(), 1));
 }
 
 void Pane::makeViews() {
@@ -446,14 +524,11 @@ void Pane::makeViews() {
     m_icons->setWordWrap(true);
     m_views->addWidget(m_icons);
 
-    // The folder above this one, this one, and the one that is selected.
-    auto *columns = new QSplitter(Qt::Horizontal, m_views);
-    beside(false, columns);
-    m_middle = new QListView(columns);
+    m_columns = new QSplitter(Qt::Horizontal, m_views);
+    m_middle = new QListView(m_columns);
     setUp(m_middle, m_rows);
-    beside(true, columns);
-    columns->setSizes({1, 1, 1});
-    m_views->addWidget(columns);
+    m_after = beside(m_columns);
+    m_views->addWidget(m_columns);
     m_pages->addWidget(m_views);
 
     // Over the list, which still takes drops and its menu.
@@ -466,14 +541,18 @@ void Pane::makeViews() {
     auto *page = new QWidget(m_pages);
     auto *in = new QVBoxLayout(page);
     in->addStretch(1);
+    m_messageIcon = new QLabel(page);
+    m_messageIcon->setAlignment(Qt::AlignCenter);
+    in->addWidget(m_messageIcon);
     m_message = new QLabel(page);
     m_message->setWordWrap(true);
     m_message->setAlignment(Qt::AlignCenter);
     m_message->setTextInteractionFlags(Qt::TextSelectableByMouse);
     in->addWidget(m_message);
-    auto *again = new QPushButton(look::button(QStringLiteral("reload")), word::TRY_AGAIN, page);
-    connect(again, &QPushButton::clicked, this, [this] { bridge::user_retry(m_side); });
-    in->addWidget(again, 0, Qt::AlignHCenter);
+    m_ways = new QHBoxLayout;
+    m_ways->addStretch(1);
+    m_ways->addStretch(1);
+    in->addLayout(m_ways);
     in->addStretch(1);
     m_pages->addWidget(page);
     static_cast<QVBoxLayout *>(layout())->addWidget(m_pages, 1);
@@ -483,6 +562,28 @@ QAbstractItemView *Pane::view() const {
     if (m_views->currentWidget() == m_list)
         return m_list;
     return m_views->currentWidget() == m_icons ? m_icons : m_middle;
+}
+
+void Pane::showWays(const bridge::List<bridge::Btn> &ways) {
+    QStringList now;
+    for (const bridge::Btn &b : ways)
+        now << b.id << b.label << b.icon << b.tip << QString::number(b.enabled);
+    if (std::exchange(m_shownWays, now) == now)
+        return;
+    while (m_ways->count() > 2) {
+        QLayoutItem *item = m_ways->takeAt(1);
+        // One of them may have been clicked.
+        item->widget()->hide();
+        item->widget()->deleteLater();
+        delete item;
+    }
+    for (const bridge::Btn &b : ways) {
+        auto *w = new QPushButton(look::button(b.icon), b.label);
+        w->setToolTip(b.tip);
+        w->setEnabled(b.enabled);
+        connect(w, &QPushButton::clicked, this, [this, id = b.id.bytes()] { bridge::user_way(m_side, id); });
+        m_ways->insertWidget(m_ways->count() - 1, w);
+    }
 }
 
 void Pane::focusList() { view()->setFocus(); }
@@ -519,7 +620,11 @@ void Pane::show(const bridge::Pane &p, const bridge::Spot &s) {
         m_tabs->setProperty("used", p.active);
         m_tabs->update();
     }
-    showCrumbs(p.crumbs);
+    showPath(p);
+    if (m_drop->isVisible() != p.drop) {
+        m_drop->setGeometry(rect());
+        m_drop->setVisible(p.drop);
+    }
 
     if (m_filter->text() != QString(p.filter))
         m_filter->setText(p.filter);
@@ -539,9 +644,8 @@ void Pane::show(const bridge::Pane &p, const bridge::Spot &s) {
         m_views->setCurrentWidget(m_icons);
         break;
     case bridge::ViewMode::Columns:
-        m_views->setCurrentWidget(m_middle->parentWidget());
-        m_before->setFiles(p.before.size ? p.before[p.before.size - 1] : bridge::List<bridge::Entry>{});
-        m_after->setFiles(p.after);
+        m_views->setCurrentWidget(m_columns);
+        showBeside(p);
         break;
     }
     if (keys && before != m_views->currentWidget())
@@ -574,6 +678,9 @@ void Pane::show(const bridge::Pane &p, const bridge::Spot &s) {
         break;
     }
     m_message->setText(p.message);
+    m_messageIcon->setPixmap(look::named(p.message_icon).pixmap(48, 48));
+    m_messageIcon->setVisible(!p.message_icon.empty());
+    showWays(p.ways);
     m_empty->setText(p.empty);
     m_empty->setVisible(!p.empty.empty());
     m_empty->raise();
@@ -709,7 +816,7 @@ bool Pane::sideButton(QMouseEvent *event) {
 void Pane::menuAt(QAbstractItemView *view) {
     const QRect all = view->viewport()->rect(), row = view->visualRect(m_rows->index(m_current, 0));
     const QPoint at(qBound(all.left(), row.left() + 40, all.right()), qBound(all.top(), row.bottom(), all.bottom()));
-    bridge::user_menu(m_side, m_current < m_rows->rowCount() ? m_current : -1, MainWindow::at(view->viewport(), at));
+    bridge::user_keys_menu(m_side, MainWindow::at(view->viewport(), at));
 }
 
 bool Pane::listEvent(QAbstractItemView *view, QEvent *event) {
@@ -798,7 +905,7 @@ bool Pane::listEvent(QAbstractItemView *view, QEvent *event) {
 
 bool Pane::eventFilter(QObject *watched, QEvent *event) {
     const auto type = event->type();
-    if (watched == m_list->header()->viewport())
+    if (m_list && watched == m_list->header()->viewport())
         return headerEvent(event);
     if (watched == m_views) {
         if (type == QEvent::Resize) {
@@ -806,6 +913,23 @@ bool Pane::eventFilter(QObject *watched, QEvent *event) {
             QMetaObject::invokeMethod(this, &Pane::tellSize, Qt::QueuedConnection);
         }
         return false;
+    }
+    if (watched == m_names) {
+        if (type == QEvent::Resize)
+            QMetaObject::invokeMethod(this, &Pane::fitCrumbs, Qt::QueuedConnection);
+        else if (type == QEvent::MouseButtonPress && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton)
+            bridge::user_path_edit(m_side, true);
+        else if (type == QEvent::ContextMenu)
+            bridge::user_crumbs(m_side, MainWindow::at(m_names, static_cast<QContextMenuEvent *>(event)->pos()));
+        else
+            return false;
+        return type != QEvent::Resize;
+    }
+    if (watched == m_pathField && type == QEvent::FocusOut) {
+        // Its own menu and another window leave it as it is.
+        const auto why = static_cast<QFocusEvent *>(event)->reason();
+        if (m_editing && why != Qt::PopupFocusReason && why != Qt::ActiveWindowFocusReason)
+            bridge::user_path_edit(m_side, false);
     }
     if (type == QEvent::FocusIn)
         bridge::user_focused(m_side);
@@ -831,7 +955,7 @@ bool Pane::eventFilter(QObject *watched, QEvent *event) {
         if (type == QEvent::Resize || type == QEvent::LayoutRequest || type == QEvent::Show || type == QEvent::StyleChange || type == QEvent::FontChange)
             QMetaObject::invokeMethod(this, &Pane::placeAdd, Qt::QueuedConnection);
     }
-    if (watched == m_filter)
+    if (watched == m_filter || watched == m_pathField)
         return false;
     if (type == QEvent::MouseButtonPress)
         bridge::user_touch(m_side);
@@ -900,23 +1024,21 @@ void Pane::drag(bridge::List<bridge::Text> files) {
 
 void Pane::dragEnterEvent(QDragEnterEvent *event) { dragMoveEvent(event); }
 
-void Pane::dragLeaveEvent(QDragLeaveEvent *) { m_drop->hide(); }
+void Pane::dragLeaveEvent(QDragLeaveEvent *) { bridge::user_over(dragged.from ? dragged.from->m_side : -1, nullptr); }
 
 void Pane::dragMoveEvent(QDragMoveEvent *event) {
-    // Not onto the pane that it came from.
-    if (event->source() ? !dragged.from || dragged.from == this : files(event->mimeData()).isEmpty())
+    const bridge::At at = MainWindow::at(this, event->position().toPoint());
+    if (event->source() ? !dragged.from : files(event->mimeData()).isEmpty())
         return event->ignore();
-    if (dragged.tab >= 0) {
-        m_drop->setGeometry(rect());
-        m_drop->show();
-    }
+    if (!bridge::user_over(dragged.from ? dragged.from->m_side : -1, &at))
+        return event->ignore();
     event->setDropAction(event->modifiers() & Qt::ShiftModifier ? Qt::MoveAction : Qt::CopyAction);
     event->accept();
 }
 
 void Pane::dropEvent(QDropEvent *event) {
-    m_drop->hide();
     event->acceptProposedAction();
+    bridge::user_over(-1, nullptr);
     const QPoint pos = event->position().toPoint();
     const bridge::At at = MainWindow::at(this, pos);
     const bool shift = event->modifiers() & Qt::ShiftModifier;

@@ -10,8 +10,8 @@ use shellship_model::properties::{self, COLUMNS, Form, MODE_HELP, ROWS, Sheet as
 use shellship_model::vfs::{FileEntry, Location};
 
 use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
-use crate::sheet::{At, Row, RowKind, Sheet, View, btn};
+use crate::app::{FRAMES, app};
+use crate::frame::{At, Row, RowKind, Frame, View, btn};
 use crate::draw::{Cell as Tick, Form as Layout};
 
 struct Window {
@@ -57,18 +57,18 @@ impl Window {
         spawn_local(async move {
             let total = shellship_model::fileops::total_size(items).await;
             me.size.replace(total.map_or_else(|| "Unknown (the server has no du)".into(), |t| format!("{} ({t} bytes)", fmt::human_size(t))));
-            app().change(SHEETS);
+            app().change(FRAMES);
         });
         if cfg!(windows) && dir.server().is_none() {
             // No Unix owner and permissions there.
             return;
         }
         self.rights.set(true);
-        app().change(SHEETS);
+        app().change(FRAMES);
         spawn_local(async move {
             let found = Properties::load(&dir, &entries).await;
             self.found.replace(Some(found.map(Rc::new)));
-            app().change(SHEETS);
+            app().change(FRAMES);
         });
     }
 
@@ -80,7 +80,7 @@ impl Window {
         let Some(p) = self.properties() else { return };
         let form = self.form.borrow().clone();
         self.applying.set(true);
-        app().change(SHEETS);
+        app().change(FRAMES);
         spawn_local(async move {
             let result = p.apply(&form).await;
             self.applying.set(false);
@@ -94,22 +94,22 @@ impl Window {
             };
             app().tab().browser.reload();
             if errors.is_empty() {
-                app().sheets.close_this(&self);
+                app().frames.close_this(&self);
             } else {
                 super::small::errors(&errors);
             }
-            app().change(SHEETS);
+            app().change(FRAMES);
         });
     }
 }
 
 fn tick(label: &str, on: bool, part: bool, tip: &str) -> Tick {
-    Tick { label: label.into(), on, part, tip: tip.into(), enabled: true }
+    Tick { label: label.into(), on, part, tip: tip.into(), enabled: true, made: crate::draw::Made::new() }
 }
 
 /// The boxes of the permissions, with the heads of their columns.
 fn grid(v: &properties::View) -> Vec<Row> {
-    let mut head = Row::new(RowKind::Cells, "head", "");
+    let mut head = Row { head: true, ..Row::new(RowKind::Cells, "head", "") };
     head.cells = COLUMNS.iter().map(|c| tick(c, false, false, "")).chain([tick("", false, false, "")]).collect();
     let mut rows = vec![head];
     for (who, bits, special, meaning) in ROWS {
@@ -127,7 +127,7 @@ fn grid(v: &properties::View) -> Vec<Row> {
     rows
 }
 
-impl Sheet for Window {
+impl Frame for Window {
     fn size(&self) -> &'static str {
         "info"
     }
@@ -215,7 +215,7 @@ impl Sheet for Window {
                 _ => {}
             }
         }
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn typed(self: Rc<Self>, id: &str, value: &str) {
         self.set(id, value);
@@ -232,7 +232,7 @@ impl Sheet for Window {
     fn button(self: Rc<Self>, id: &str, _at: At) {
         match id {
             "apply" => self.apply(),
-            _ => app().sheets.close_this(&self),
+            _ => app().frames.close_this(&self),
         }
     }
 }

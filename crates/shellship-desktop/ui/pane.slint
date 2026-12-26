@@ -11,13 +11,11 @@ component TabHead inherits Rectangle {
     in property <int> count;
     // Of the pane that is used: the bar above it says so.
     in property <bool> active;
-    // A pane keeps one tab: the only one has no button.
-    property <bool> closes: !t.pinned && count > 1;
     property <length> bar: t.coloured && M.tab-bar ? 4px : 0px;
     // No room for a picture, a button and some of the text: then the button is only in the tab in front, and takes all of it.
     property <bool> tight: root.width < 2 * M.control + 2 * M.unit;
     property <color> tone: t.coloured ? t.colour : t.on ? C.text : C.icon;
-    property <bool> at-end: t.pinned || (root.closes && !M.mac);
+    property <bool> at-end: t.pinned || (t.closes && !M.mac);
     // It gives way when the tabs do not fit.
     horizontal-stretch: M.wide-tabs ? 1 : 0;
     min-width: root.least;
@@ -50,7 +48,7 @@ component TabHead inherits Rectangle {
                 if (e.button == PointerEventButton.left) { Act.tab(pane, n); }
                 if (e.button == PointerEventButton.right) { Act.tab-menu(pane, n, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
             }
-            if (e.kind == PointerEventKind.up && e.button == PointerEventButton.middle) { Act.tab-close(pane, n); }
+            if (e.kind == PointerEventKind.up && e.button == PointerEventButton.middle) { Act.tab-middle(pane, n); }
             if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.drags) {
                 self.drags = false;
                 if (Act.tab-drop(pane, n, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y)) { return; }
@@ -67,8 +65,8 @@ component TabHead inherits Rectangle {
         spacing: M.unit;
         VerticalLayout {
             alignment: center;
-            if !M.mac || !root.closes: Picture { name: t.icon; size: 14px; tone: root.tone; }
-            if M.mac && root.closes: Rectangle {
+            if !M.mac || !t.closes: Picture { name: t.icon; size: 14px; tone: root.tone; }
+            if M.mac && t.closes: Rectangle {
                 width: 14px;
                 height: M.control;
                 Picture { visible: button.opacity == 0; name: t.icon; size: 14px; tone: root.tone; }
@@ -78,7 +76,7 @@ component TabHead inherits Rectangle {
         Label { text: t.title; color: t.off ? C.faint : t.on ? C.text : C.secondary; overflow: elide; may-elide: true; horizontal-stretch: 1; min-width: 0; }
     }
     // Not in the layout: it stays whole when the tab is narrower than its content.
-    if root.closes && !M.mac: LineButton {
+    if t.closes && !M.mac: LineButton {
         x: parent.width - self.width;
         visible: t.on || !root.tight;
         tip: W.close;
@@ -150,6 +148,8 @@ component FileRow inherits Rectangle {
     accessible-label: e.name;
     accessible-item-selected: e.selected;
     accessible-item-index: n;
+    accessible-expandable: e.header;
+    accessible-expanded: e.open;
     accessible-action-default => { Act.open(pane, n); }
     // The keyboard is here.
     if e.current && active && !e.selected: Rectangle { border-width: 1px; border-color: C.accent-text; }
@@ -266,7 +266,8 @@ component Heads inherits Rectangle {
 component SideList inherits Rectangle {
     in property <[Entry]> rows;
     in property <int> pane;
-    in property <bool> after;
+    // -1: behind the list of the pane
+    in property <int> column;
     in property <length> row-height;
     background: C.list;
     ListView {
@@ -277,18 +278,22 @@ component SideList inherits Rectangle {
             accessible-label: e.name;
             accessible-item-selected: e.selected;
             accessible-item-index: i;
-            accessible-action-default => { Act.side-row(pane, after, i, false); }
+            accessible-action-default => { Act.side-row(pane, column, i, false); }
             HorizontalLayout {
                 padding-left: 1.5 * M.unit;
                 padding-right: M.unit;
                 spacing: M.unit;
                 VerticalLayout { alignment: center; Picture { name: e.icon; } }
-                Label { text: e.name; font-size: M.font * M.list; overflow: elide; may-elide: true; horizontal-stretch: 1; min-width: 0; }
+                Label { text: e.name; font-size: M.font * M.list; color: e.sign != "" ? e.sign-colour : e.dim ? C.secondary : C.text; font-weight: e.header ? 600 : 400; overflow: elide; may-elide: true; min-width: 0; }
+                if e.sign != "": Label { text: e.sign; font-size: M.font * M.list; color: e.sign-colour; horizontal-stretch: 0; }
+                if e.tags.length > 0: Tags { colours: e.tags; horizontal-stretch: 0; }
+                Rectangle { horizontal-stretch: 1; min-width: 0; }
             }
             ta := TouchArea {
-                clicked => { Act.side-row(pane, after, i, false); }
-                double-clicked => { Act.side-row(pane, after, i, true); }
+                clicked => { Act.side-row(pane, column, i, false); }
+                double-clicked => { Act.side-row(pane, column, i, true); }
             }
+            TipOn { text: e.tip; hover: ta.has-hover; place: ta.absolute-position; place-width: ta.width; place-height: ta.height; mouse-x: ta.mouse-x; }
         }
     }
 }
@@ -310,7 +315,7 @@ export component PaneView inherits Rectangle {
             TouchArea {
                 // Beside the tabs: the pane becomes the active one with the tab it shows.
                 pointer-event(e) => { if (e.kind == PointerEventKind.down) { Act.touch(root.n); } }
-                double-clicked => { Act.tab-add(n, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+                double-clicked => { Act.tabs-twice(root.n, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
             }
             HorizontalLayout {
                 padding: M.unit / 2;
@@ -366,7 +371,7 @@ export component PaneView inherits Rectangle {
                             function begin() { if (self.end >= 0) { way.from = self.end; } }
                             init => { self.begin(); }
                             changed end => { self.begin(); }
-                            if i > 1: Label { text: "›"; color: C.faint; }
+                            if c.sign: Label { text: "›"; color: C.faint; }
                             Rectangle {
                                 min-width: 24px;
                                 border-radius: 4px;
@@ -383,6 +388,7 @@ export component PaneView inherits Rectangle {
                                     clicked => { Act.crumb(root.n, i); }
                                     double-clicked => { Act.path-edit(root.n, true); }
                                 }
+                                TipOn { text: c.tip; hover: ct.has-hover; place: ct.absolute-position; place-width: ct.width; place-height: ct.height; mouse-x: ct.mouse-x; }
                             }
                         }
                     }
@@ -398,11 +404,7 @@ export component PaneView inherits Rectangle {
                 value: p.path;
                 label: W.path;
                 init => { self.take(); }
-                accepted(t) => { Act.path-go(root.n, t); }
-                key(e) => {
-                    if (e.text == Key.Escape) { Act.touch(root.n); return accept; }
-                    reject
-                }
+                key(e) => { Act.path-key(root.n, e.text, e.modifiers.control, e.modifiers.alt, e.modifiers.shift, e.modifiers.meta, self.text) ? accept : reject }
                 changed has-focus => { if (!self.has-focus) { Act.path-edit(root.n, false); } }
             }
         }
@@ -423,8 +425,11 @@ export component PaneView inherits Rectangle {
             if p.state == "": VerticalLayout {
                 if p.mode == "list": Heads { columns: p.columns; pane: root.n; name-width: p.name-width; }
                 if p.mode != "icons": HorizontalLayout {
-                    if p.mode == "columns": SideList { width: root.width / 4; rows: p.before; pane: root.n; row-height: p.row-height; }
-                    if p.mode == "columns": Rectangle { width: 1px; background: C.border; }
+                    for rows[i] in p.mode == "columns" ? p.before : []: HorizontalLayout {
+                        width: root.width / 4 / p.before.length;
+                        SideList { rows: rows; pane: root.n; column: i; row-height: p.row-height; }
+                        Rectangle { width: 1px; background: C.border; }
+                    }
                     list := ListView {
                         horizontal-stretch: 1;
                         property <int> tick: spot.scroll-tick;
@@ -448,11 +453,13 @@ export component PaneView inherits Rectangle {
                         }
                     }
                     if p.mode == "columns": Rectangle { width: 1px; background: C.border; }
-                    if p.mode == "columns": SideList { width: root.width / 4; rows: p.after; pane: root.n; after: true; row-height: p.row-height; }
+                    if p.mode == "columns": SideList { width: root.width / 4; rows: p.after; pane: root.n; column: -1; row-height: p.row-height; }
                 }
                 if p.mode == "icons": grid := ListView {
                     property <int> per: max(1, floor((root.width - 14px) / 116px));
                     property <int> tick: spot.scroll-tick;
+                    property <int> top: spot.top-tick;
+                    changed top => { self.content-y = 0; }
                     function show() {
                         if (floor(spot.scroll-row / self.per) * 96px + self.content-y < 0) { self.content-y = -floor(spot.scroll-row / self.per) * 96px; }
                         else if ((floor(spot.scroll-row / self.per) + 1) * 96px + self.content-y > self.visible-height) { self.content-y = min(0px, self.visible-height - (floor(spot.scroll-row / self.per) + 1) * 96px); }
@@ -478,6 +485,8 @@ export component PaneView inherits Rectangle {
                                     accessible-label: e.name;
                                     accessible-item-selected: e.selected;
                                     accessible-item-index: i;
+                                    accessible-expandable: e.header;
+                                    accessible-expanded: e.open;
                                     accessible-action-default => { Act.open(root.n, i); }
                                     border-width: e.current && p.active && !e.selected ? 1px : 0;
                                     border-color: C.accent-text;
@@ -493,9 +502,13 @@ export component PaneView inherits Rectangle {
                                         overflow: elide;
                                         may-elide: true;
                                         horizontal-alignment: center;
-                                        vertical-alignment: top;
-                                        color: e.selected && p.active ? C.on-accent : e.sign != "" ? e.sign-colour : C.text;
+                                        vertical-alignment: TextVerticalAlignment.top;
+                                        font-weight: e.header ? 600 : 400;
+                                        color: e.selected && p.active ? C.on-accent : e.sign != "" ? e.sign-colour : e.dim ? C.secondary : C.text;
                                     }
+                                    // In the corners at both sides of the picture.
+                                    if e.sign != "": Label { x: parent.width - self.width - M.unit; y: 4px; text: e.sign; color: e.selected && p.active ? C.on-accent : e.sign-colour; }
+                                    if e.tags.length > 0: Tags { x: M.unit; y: 4px; height: 14px; colours: e.tags; }
                                     gt := RowTouch { pane: root.n; at: i; }
                                     TipOn { text: e.tip != "" ? e.tip : e.name; hover: gt.has-hover; place: gt.absolute-position; place-width: gt.width; place-height: gt.height; mouse-x: gt.mouse-x; }
                                 }
@@ -509,13 +522,14 @@ export component PaneView inherits Rectangle {
                 padding: 4 * M.unit;
                 Label { text: p.empty; color: C.secondary; horizontal-alignment: center; wrap: word-wrap; }
             }
-            if p.state == "loading": VerticalLayout { alignment: center; Rectangle { height: 28px; Spinner { size: 24px; } } }
+            if p.state == "loading": VerticalLayout { alignment: center; Rectangle { height: 28px; accessible-role: image; accessible-label: W.loading; Spinner { size: 24px; } } }
             if p.state == "message": VerticalLayout {
                 alignment: center;
                 padding: 4 * M.unit;
                 spacing: 2 * M.unit;
+                if p.message-icon != "": HorizontalLayout { alignment: center; Picture { name: p.message-icon; size: 48px; } }
                 Label { text: p.message; horizontal-alignment: center; wrap: word-wrap; }
-                HorizontalLayout { alignment: center; Button { text: W.try-again; icon: "reload"; enabled: true; clicked => { Act.retry(root.n); } } }
+                for b in p.ways: HorizontalLayout { alignment: center; Button { b: b; clicked => { Act.way(root.n, b.id); } } }
             }
             // Dropping puts the files here.
             if p.drop: Rectangle { border-width: 2px; border-color: C.accent-text; background: C.accent.transparentize(0.88); }
@@ -533,12 +547,7 @@ export component PaneView inherits Rectangle {
                     clear: true;
                     init => { self.take-end(); }
                     edited(t) => { Act.filter(root.n, t); }
-                    accepted(t) => { Act.filter-close(root.n, true); }
-                    key(e) => {
-                        if (e.text == Key.Escape) { Act.filter-close(root.n, false); return accept; }
-                        if (e.text == Key.DownArrow) { Act.filter-close(root.n, true); return accept; }
-                        reject
-                    }
+                    key(e) => { Act.filter-key(root.n, e.text, e.modifiers.control, e.modifiers.alt, e.modifiers.shift, e.modifiers.meta) ? accept : reject }
                 }
             }
         }

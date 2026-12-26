@@ -7,7 +7,7 @@ use std::rc::Rc;
 use crate::exceptions::Exception;
 use crate::app::app;
 use crate::host::Printed;
-use crate::sheet::{At, Line, Sheet, View, btn, sign};
+use crate::frame::{At, Line, Frame, View, btn, sign};
 use crate::files;
 
 struct Output {
@@ -19,7 +19,7 @@ pub fn open(p: &Rc<Printed>) {
     super::show(Rc::new(Output { of: p.clone(), lines: RefCell::default() }), "");
 }
 
-impl Sheet for Output {
+impl Frame for Output {
     fn size(&self) -> &'static str {
         "output"
     }
@@ -49,7 +49,7 @@ impl Sheet for Output {
         match id {
             "copy" => files::copy_text(&self.of.text.borrow()),
             "stop" => self.of.end(),
-            _ => app().sheets.close_this(&self),
+            _ => app().frames.close_this(&self),
         }
     }
     /// Nobody can stop it once the window is gone.

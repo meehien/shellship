@@ -11,11 +11,11 @@ use shellship_model::settings;
 use shellship_model::tool::{Mark, News, Tell, Tool};
 
 use crate::exceptions::Exception;
-use crate::app::{JOBS, SHEETS, app};
+use crate::app::{JOBS, FRAMES, app};
 use crate::draw;
 use crate::menu::Item;
-use crate::sheet::{At, Line, Open, Row, Sheet, View, btn, col};
-use crate::sheets::ask::{Ask, Field, ask};
+use crate::frame::{At, Line, Open, Row, Frame, View, btn, col};
+use crate::frames::ask::{Ask, Field, ask};
 
 struct Window {
     tool: Rc<dyn Tool>,
@@ -31,7 +31,7 @@ pub fn open(tool: Rc<dyn Tool>) {
         }
     });
     w.tell.replace(Some(tell.clone()));
-    let opened = app().sheets.open(w);
+    let opened = app().frames.open(w);
     match tool.rows().iter().find(|r| r.kind != Shape::Example) {
         Some(r) if matches!(r.kind, Shape::Text { .. } | Shape::File { .. }) => opened.focus(&r.id),
         Some(_) => {}
@@ -39,7 +39,7 @@ pub fn open(tool: Rc<dyn Tool>) {
         None => opened.select([0]),
     }
     tool.begin(tell);
-    app().change(SHEETS);
+    app().change(FRAMES);
 }
 
 impl Window {
@@ -48,17 +48,17 @@ impl Window {
     }
 
     fn lines(self: &Rc<Self>) -> Vec<usize> {
-        app().sheets.of(self).map(|o: Rc<Open>| o.chosen()).unwrap_or_default()
+        app().frames.of(self).map(|o: Rc<Open>| o.chosen()).unwrap_or_default()
     }
 
     fn close(self: &Rc<Self>) {
-        app().sheets.close_this(self);
+        app().frames.close_this(self);
     }
 
     fn hear(self: Rc<Self>, news: News) {
         let a = app();
         match news {
-            News::Changed | News::Options => a.change(SHEETS),
+            News::Changed | News::Options => a.change(FRAMES),
             News::Close => self.close(),
             News::Started => {
                 self.close();
@@ -98,7 +98,7 @@ impl Window {
                     }
                 }
             }
-            News::Failed(errors) => crate::sheets::small::errors(&errors),
+            News::Failed(errors) => crate::frames::small::errors(&errors),
             News::Show(dir, name) => {
                 self.close();
                 a.tab().browser.navigate_selecting(dir, &name);
@@ -111,7 +111,7 @@ fn open_files(files: Vec<shellship_model::vfs::Location>, with: With) {
     crate::files::open_with(files, with);
 }
 
-impl Sheet for Window {
+impl Frame for Window {
     fn size(&self) -> &'static str {
         self.tool.window()
     }
@@ -160,7 +160,7 @@ impl Sheet for Window {
 
     fn set(self: Rc<Self>, id: &str, value: &str) {
         self.tool.set(id, value);
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
     fn typed(self: Rc<Self>, id: &str, value: &str) {
         self.set(id, value);

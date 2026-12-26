@@ -30,6 +30,14 @@ pub extern "C" fn user_tab_close(p: usize, i: usize) {
     user::tab_close(p, i);
 }
 #[unsafe(no_mangle)]
+pub extern "C" fn user_tab_middle(p: usize, i: usize) {
+    user::tab_middle(p, i);
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn user_tabs_twice(p: usize, at: At) {
+    user::tabs_twice(p, at.into());
+}
+#[unsafe(no_mangle)]
 pub extern "C" fn user_tab_menu(p: usize, i: usize, at: At) {
     user::tab_menu(p, i, at.into());
 }
@@ -50,6 +58,22 @@ pub extern "C" fn user_crumb(p: usize, i: usize) {
     user::crumb(p, i);
 }
 #[unsafe(no_mangle)]
+pub extern "C" fn user_crumbs(p: usize, at: At) {
+    user::crumbs(p, at.into());
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn user_path_edit(p: usize, on: bool) {
+    user::path_edit(p, on);
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn user_path_key(p: usize, key: Text, held: Held, text: Text) -> bool {
+    user::path_key(p, key.some().as_deref(), held.into(), &text.str())
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn user_filter_key(p: usize, key: Text, held: Held) -> bool {
+    user::filter_key(p, key.some().as_deref(), held.into())
+}
+#[unsafe(no_mangle)]
 pub extern "C" fn user_filter(p: usize, text: Text) {
     user::filter(p, &text.str());
 }
@@ -58,8 +82,8 @@ pub extern "C" fn user_filter_close(p: usize, keep: bool) {
     user::filter_close(p, keep);
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn user_retry(p: usize) {
-    user::retry(p);
+pub extern "C" fn user_way(p: usize, id: Text) {
+    user::way(p, &id.str());
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn user_head(p: usize, id: Text) {
@@ -106,12 +130,23 @@ pub extern "C" fn user_menu(p: usize, row: isize, at: At) {
     user::menu(p, some(row), at.into());
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn user_side_row(p: usize, after: bool, row: usize, twice: bool) {
-    user::side_row(p, (!after).then_some(0), row, twice);
+pub extern "C" fn user_keys_menu(p: usize, at: At) {
+    user::keys_menu(p, at.into());
+}
+/// `column`: which of `Pane::before`, or below 0 for `Pane::after`.
+#[unsafe(no_mangle)]
+pub extern "C" fn user_side_row(p: usize, column: isize, row: usize, twice: bool) {
+    user::side_row(p, some(column), row, twice);
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn user_lift(p: usize, row: usize) {
     user::lift(p, row);
+}
+/// `from`: the pane that it is of, or below 0. `at` is null for what has left the pane.
+#[unsafe(no_mangle)]
+pub extern "C" fn user_over(from: isize, at: *const At) -> bool {
+    // SAFETY: C++ gives a place that lives during the call, or null.
+    user::over(some(from), unsafe { at.as_ref() }.map(|a| (*a).into()))
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn user_drop(at: At, shift: bool) {
@@ -139,12 +174,8 @@ pub extern "C" fn user_narrow(text: Text) {
     user::narrow(&text.str());
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn user_search(text: Text) {
-    user::search(&text.str());
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn user_search_leave() {
-    user::search_leave();
+pub extern "C" fn user_search_key(key: Text, held: Held, text: Text) -> bool {
+    user::search_key(key.some().as_deref(), held.into(), &text.str())
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn user_bar_menu(place: Text, at: At) {
@@ -155,8 +186,8 @@ pub extern "C" fn user_status_menu(at: At) {
     user::status_menu(at.into());
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn user_place(i: usize, new_tab: bool) {
-    user::place(i, new_tab);
+pub extern "C" fn user_place(i: usize, held: Held, middle: bool) {
+    user::place(i, held.into(), middle);
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn user_place_menu(i: usize, at: At) {
@@ -183,6 +214,10 @@ pub extern "C" fn user_panel_button(id: Text, at: At) {
     user::panel_button(&id.str(), at.into());
 }
 #[unsafe(no_mangle)]
+pub extern "C" fn user_then(n: usize) {
+    user::then(n);
+}
+#[unsafe(no_mangle)]
 pub extern "C" fn user_job(i: usize, id: Text, at: At) {
     user::job(i, &id.str(), at.into());
 }
@@ -191,8 +226,8 @@ pub extern "C" fn user_quit() {
     user::quit();
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn user_row(sheet: Text, id: Text, value: Text) {
-    user::row(&sheet.str(), &id.str(), &value.str());
+pub extern "C" fn user_row(frame: Text, id: Text, value: Text) {
+    user::row(&frame.str(), &id.str(), &value.str());
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn user_row_typed(id: Text, value: Text) {
@@ -203,8 +238,8 @@ pub extern "C" fn user_row_pick(id: Text, n: usize) {
     user::row_pick(&id.str(), n);
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn user_front(sheet: Text) {
-    user::front(&sheet.str());
+pub extern "C" fn user_front(frame: Text) {
+    user::front(&frame.str());
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn user_row_default(id: Text) {
@@ -215,8 +250,8 @@ pub extern "C" fn user_row_button(id: Text, button: Text, at: At) {
     user::row_button(&id.str(), &button.str(), at.into());
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn user_row_moved(row: Text, to: Text, behind: bool) {
-    user::row_moved(&row.str(), &to.str(), behind);
+pub extern "C" fn user_row_moved(row: Text, to: Text, lower: bool) {
+    user::row_moved(&row.str(), &to.str(), lower);
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn user_side(i: usize) {
@@ -287,4 +322,8 @@ pub extern "C" fn user_key_first(key: Text, held: Held) -> bool {
 #[unsafe(no_mangle)]
 pub extern "C" fn user_key(key: Text, held: Held) -> bool {
     user::key(key.some().as_deref(), held.into())
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn user_key_beside(key: Text, held: Held) -> bool {
+    user::key_beside(key.some().as_deref(), held.into())
 }

@@ -1,9 +1,8 @@
 import { ListView, ScrollView } from "std-widgets.slint";
 import { C, M, W, Label, Picture, TipOn } from "theme.slint";
 import { Press, LineButton, Button, Switch, Check, Select, Field, Info, Spinner, Tick } from "widgets.slint";
-import { Sheet, Row, Line, Side, Column, Btn } from "types.slint";
+import { Frame, Row, Line, Side, Column, Btn, Badge, Look } from "types.slint";
 import { Act } from "act.slint";
-import { MacButtons } from "top.slint";
 
 // The row that is moved with the pointer, which is at x and y of the window, and the one before or behind which it goes.
 global Moving {
@@ -20,33 +19,237 @@ global Moving {
     public function end() { self.id = ""; self.among = ""; self.to = ""; }
 }
 
+// A little window in the colours of a theme.
+component LookPicture inherits Rectangle {
+    in property <Look> k;
+    background: k.window;
+    Rectangle { x: 0; y: 0; width: 100%; height: 12px; background: k.toolbar; }
+    Rectangle { x: 5px; y: 3px; width: 12px; height: 6px; border-radius: 2px; background: k.accent; }
+    Rectangle { x: 21px; y: 5px; width: 30px; height: 2px; background: k.text; }
+    Rectangle { x: 0; y: 12px; width: 20px; height: parent.height - 12px; background: k.bars; }
+    for i in 4: Rectangle { x: 4px; y: 18px + i * 9px; width: 12px; height: 2px; background: k.secondary; }
+    // Two lists, the first one with the keyboard
+    for n in 2: Rectangle {
+        x: 20px + n * self.width;
+        y: 12px;
+        width: (parent.width - 20px) / 2;
+        height: parent.height - 12px;
+        background: k.list;
+        for i in 5: Rectangle {
+            x: 0;
+            y: i * 10px;
+            width: 100%;
+            height: 10px;
+            background: i == 1 + n ? (n == 0 ? k.accent : k.inactive-selection) : mod(i, 2) == 1 ? k.alternate : transparent;
+            Rectangle { x: 4px; width: 6px; height: 5px; border-radius: 1px; background: k.folder; }
+            Rectangle { x: 13px; width: 20px - i * 2px; height: 2px; background: k.text; }
+        }
+        Rectangle { x: 0; width: 1px; height: 100%; background: k.lines; }
+    }
+    Rectangle { y: 12px; height: 1px; background: k.lines; }
+}
+
+// One of the choices of a row that have such pictures. Two are one beside the other.
+component LookCard inherits Rectangle {
+    in property <[Look]> looks;
+    in property <string> name;
+    in property <bool> on;
+    in property <bool> enabled;
+    callback clicked;
+    width: 104px;
+    height: 86px;
+    opacity: enabled ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: name;
+    accessible-enabled: enabled;
+    accessible-checkable: true;
+    accessible-checked: on;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    Rectangle {
+        x: 2px;
+        y: 2px;
+        width: 100px;
+        height: 62px;
+        border-radius: 4px;
+        clip: true;
+        for k[i] in looks: Rectangle {
+            x: i * self.width;
+            width: parent.width / looks.length;
+            clip: true;
+            LookPicture { x: -parent.x; y: 0; width: 100px; height: 62px; k: k; }
+        }
+    }
+    Rectangle { y: 0; width: 104px; height: 66px; border-radius: M.radius; border-width: root.on ? 2px : 1px; border-color: root.on ? C.accent-text : p.hover ? C.faint : C.border; }
+    Label { y: 66px; width: 104px; height: 20px; text: root.name; font-size: M.small; horizontal-alignment: center; overflow: elide; may-elide: true; }
+    p := Press { enabled: root.enabled; clicked => { root.clicked(); } }
+}
+
+component LookCards inherits VerticalLayout {
+    in property <Row> r;
+    in property <length> room;
+    property <int> each: max(1, floor((room + M.unit) / (104px + M.unit)));
+    padding-top: 3px;
+    padding-bottom: 3px;
+    spacing: M.unit;
+    for line in ceil(r.choices.length / each): HorizontalLayout {
+        alignment: start;
+        spacing: M.unit;
+        for n in min(each, r.choices.length - line * each): LookCard {
+            property <int> at: line * each + n;
+            looks: r.looks[self.at];
+            name: r.choices[self.at];
+            on: r.choices[self.at] == r.choice;
+            enabled: r.enabled;
+            clicked => { Act.row-pick(r.id, self.at); }
+        }
+    }
+}
+
+// A word about a row.
+component BadgeBox inherits Rectangle {
+    in property <Badge> b;
+    height: 20px;
+    width: word.preferred-width + 2 * M.unit;
+    border-radius: 10px;
+    background: C.tint-strong;
+    word := Label { text: b.label; font-size: M.small; color: b.tone == 1 ? C.good : b.tone == 2 ? C.warning : C.secondary; }
+    ta := TouchArea { }
+    TipOn { text: b.tip; hover: ta.has-hover; place: ta.absolute-position; place-width: ta.width; place-height: ta.height; mouse-x: ta.mouse-x; }
+}
+
+// The title of an option, and at its end the button that sets it back.
+component TitleLine inherits HorizontalLayout {
+    in property <Row> r;
+    in property <bool> resets;
+    spacing: 2 * M.unit;
+    HorizontalLayout {
+        horizontal-stretch: 1;
+        spacing: 2px;
+        Label { text: r.title; wrap: word-wrap; color: r.enabled ? C.text : C.faint; horizontal-stretch: r.help == "" ? 1 : 0; }
+        if r.help != "": VerticalLayout { alignment: center; Info { text: r.help; } }
+        if r.help != "": Rectangle { horizontal-stretch: 1; }
+    }
+    // Before the control, so that all controls end at the same edge.
+    if resets: VerticalLayout {
+        alignment: center;
+        Button { icon: "reset"; kind: "flat"; enabled: r.changed; opacity: r.changed ? 1 : 0; tip: W.back-to-default; clicked => { Act.row-default(r.id); } }
+    }
+}
+
+// What an option is set to and changed with.
+component Control inherits HorizontalLayout {
+    in property <string> frame;
+    in property <Row> r;
+    in property <int> focus-tick;
+    in property <string> focus-row;
+    spacing: M.unit;
+    if r.kind == "choice": VerticalLayout {
+        alignment: center;
+        Select { text: r.choice; enabled: r.enabled; label: r.title; opened(x, y, w) => { Act.row-choose(r.id, x, y, w); } }
+    }
+    if r.kind == "text" || r.kind == "password" || r.kind == "file" || r.kind == "combo" || r.kind == "number": VerticalLayout {
+        alignment: center;
+        f := Field {
+            value: r.value;
+            hint: r.hint;
+            enabled: r.enabled;
+            bad: r.bad;
+            password: r.kind == "password";
+            fixed: r.fixed;
+            mono: r.mono;
+            label: r.title;
+            align: r.kind == "number" ? right : left;
+            property <int> tick: root.focus-tick;
+            function look() { if (root.focus-row == r.id) { self.take(); } }
+            init => { self.look(); }
+            changed tick => { self.look(); }
+            edited(t) => { Act.row-typed(r.id, t); }
+            commit(t) => { Act.row(root.frame, r.id, t); }
+            accepted(t) => { Act.enter(); }
+        }
+    }
+    if r.kind == "number" && r.unit != "": Label { text: r.unit; color: C.secondary; }
+    if r.kind == "number": VerticalLayout { alignment: center; Button { icon: "minus"; enabled: r.enabled && (r.most == 0 || r.value.to-float() > r.least); tip: W.less; clicked => { Act.row-button(r.id, "less", 0, 0); } } }
+    if r.kind == "number": VerticalLayout { alignment: center; Button { icon: "add"; enabled: r.enabled && (r.most == 0 || r.value.to-float() < r.most); tip: W.more; clicked => { Act.row-button(r.id, "more", 0, 0); } } }
+    if r.kind == "file": VerticalLayout { alignment: center; Button { text: W.choose; tip: r.tip; enabled: r.enabled; opened(x, y) => { Act.row-button(r.id, "choose", x, y); } } }
+    if r.kind == "combo": VerticalLayout { alignment: center; Button { icon: "down"; enabled: r.enabled; tip: W.choices; opened(x, y) => { Act.row-choose(r.id, x, y, 200px); } } }
+    if r.kind == "keys": VerticalLayout {
+        alignment: center;
+        Button { text: r.on ? W.press-keys : r.value == "" ? W.none : r.value; enabled: r.enabled; on: r.on; clicked => { Act.row-button(r.id, "keys", 0, 0); } }
+    }
+    if r.kind == "keys" && r.value != "" && !r.on: VerticalLayout { alignment: center; Button { icon: "close"; kind: "flat"; enabled: r.enabled; tip: W.no-keys; clicked => { Act.row(root.frame, r.id, ""); } } }
+    if r.kind == "icon": VerticalLayout {
+        alignment: center;
+        Button { icon: r.icon; text: r.hint; enabled: r.enabled; opened(x, y) => { Act.row-button(r.id, "choose", x, y); } }
+    }
+    for b in r.buttons: VerticalLayout { alignment: center; Button { b: b; opened(x, y) => { Act.row-button(r.id, b.id, x, y); } } }
+    if r.kind == "keys" || r.kind == "icon": Rectangle { }
+    if r.kind == "colour": VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: M.control;
+            height: M.control;
+            border-radius: M.radius;
+            border-width: 1px;
+            border-color: C.border;
+            background: r.colour;
+            accessible-role: button;
+            accessible-label: W.choose-what + r.title;
+            accessible-enabled: r.enabled;
+            accessible-action-default => { self.choose(); }
+            function choose() { Act.row-choose(r.id, self.absolute-position.x, self.absolute-position.y + self.height + 2px, 200px); }
+            Press { enabled: r.enabled; tip: W.choose-color; clicked => { parent.choose(); } }
+        }
+    }
+    if r.kind == "colour": VerticalLayout { alignment: center; Field { value: r.value; hint: r.hint; enabled: r.enabled; mono: true; label: r.title; commit(t) => { Act.row(root.frame, r.id, t); } } }
+    if r.kind == "example" || r.kind == "value": TextInput {
+        // Read only, so that it can be selected and copied.
+        read-only: true;
+        text: r.value;
+        color: r.bad ? C.bad : r.kind == "value" ? C.text : C.secondary;
+        font-size: M.font;
+        font-family: r.kind == "example" || r.mono ? M.mono : "";
+        wrap: word-wrap;
+        single-line: false;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        selection-background-color: C.accent;
+        selection-foreground-color: C.on-accent;
+        accessible-label: r.title;
+    }
+}
+
 // One option. The title is on the left, the control on the right; under it what needs the whole width.
 component FormRow inherits Rectangle {
-    in property <string> sheet;
+    in property <string> frame;
     in property <Row> r;
     in property <int> focus-tick;
     in property <string> focus-row;
     in property <bool> resets;
     // One column for the controls of all rows.
     in property <length> control-width;
-    property <bool> wide: r.kind == "note" || r.kind == "area" || r.kind == "item" || r.kind == "buttons" || r.kind == "cells" || r.kind == "heading" || r.kind == "line" || r.kind == "secret" || r.kind == "tick" || r.kind == "code" || r.kind == "signs";
+    // As wide as the row
+    in property <length> room;
+    // It has a form of its own.
+    property <bool> special: r.kind == "note" || r.kind == "item" || r.kind == "buttons" || r.kind == "cells" || r.kind == "heading" || r.kind == "line" || r.kind == "secret" || r.kind == "tick" || r.kind == "code" || r.kind == "signs";
+    // The control is below the title.
+    property <bool> below: (r.wide && r.kind != "switch") || r.looks.length > 0;
     accessible-role: groupbox;
     accessible-label: r.title;
     property <length> pointer: Moving.y - self.absolute-position.y;
     property <bool> aim: Moving.id != "" && r.among == Moving.among && pointer >= 0 && pointer < self.height;
-    // At the edge of a list only one side is in it.
-    property <bool> lower: r.kind == "heading" || (r.kind == "item" && pointer > self.height / 2);
+    property <bool> lower: pointer > self.height / 2;
     function aimed() { if (self.aim) { Moving.to = r.id; Moving.behind = self.lower; } }
     changed aim => { self.aimed(); }
     changed lower => { self.aimed(); }
-    if r.among != "" && Moving.to == r.id && Moving.id != r.id: Rectangle { y: Moving.behind ? parent.height - 3px : -3px; height: 2px; border-radius: 1px; background: C.accent-text; }
+    if r.among != "" && Moving.to == r.id && Moving.id != r.id: Rectangle { y: Moving.behind || r.kind == "heading" ? parent.height - 3px : -3px; height: 2px; border-radius: 1px; background: C.accent-text; }
     lay := VerticalLayout {
         if r.kind == "heading": VerticalLayout {
             padding-top: 2 * M.unit;
             padding-bottom: M.unit;
             Label { text: r.title; font-weight: 600; color: C.secondary; font-size: M.small; }
         }
-        if r.kind == "note": Label { text: r.value; wrap: word-wrap; color: r.bad ? C.bad : C.text; }
+        if r.kind == "note": Label { text: r.value; wrap: word-wrap; color: r.bad ? C.bad : r.warns ? C.warning : C.text; }
         if r.kind == "line" || r.kind == "secret": VerticalLayout {
             padding-top: 3px;
             padding-bottom: 3px;
@@ -56,19 +259,21 @@ component FormRow inherits Rectangle {
                 enabled: r.enabled;
                 bad: r.bad;
                 password: r.kind == "secret";
+                fixed: r.fixed;
+                mono: r.mono;
                 label: r.title;
                 property <int> tick: focus-tick;
                 function look() { if (root.focus-row == r.id) { if (r.part > 0) { self.take-part(r.part); } else { self.take(); } } }
                 init => { self.look(); }
                 changed tick => { self.look(); }
                 edited(t) => { Act.row-typed(r.id, t); }
-                commit(t) => { Act.row(sheet, r.id, t); }
+                commit(t) => { Act.row(frame, r.id, t); }
                 accepted(t) => { Act.enter(); }
             }
         }
         if r.kind == "tick": HorizontalLayout {
             alignment: start;
-            Check { on: r.on; text: r.title; enabled: r.enabled; toggled => { Act.row(sheet, r.id, r.on ? "false" : "true"); } }
+            Check { on: r.on; text: r.title; enabled: r.enabled; toggled => { Act.row(frame, r.id, r.on ? "false" : "true"); } }
         }
         if r.kind == "code": TextInput {
             read-only: true;
@@ -82,98 +287,21 @@ component FormRow inherits Rectangle {
             selection-foreground-color: C.on-accent;
             accessible-label: r.title;
         }
-        if !wide: HorizontalLayout {
+        if !special && !below: HorizontalLayout {
             padding-top: 3px;
             padding-bottom: 3px;
             spacing: 2 * M.unit;
-            HorizontalLayout {
-                horizontal-stretch: 1;
-                spacing: 2px;
-                title := Label { text: r.title; wrap: word-wrap; color: r.enabled ? C.text : C.faint; horizontal-stretch: r.help == "" ? 1 : 0; }
-                if r.help != "": VerticalLayout { alignment: center; Info { text: r.help; } }
-                if r.help != "": Rectangle { horizontal-stretch: 1; }
-            }
-            // Before the control, so that all controls end at the same edge.
-            if resets: VerticalLayout {
-                alignment: center;
-                Button { icon: "reset"; kind: "flat"; enabled: r.changed; opacity: r.changed ? 1 : 0; tip: W.back-to-default; clicked => { Act.row-default(r.id); } }
-            }
-            if r.kind != "switch": HorizontalLayout {
-                width: control-width;
-                spacing: M.unit;
-                if r.kind == "choice": VerticalLayout {
-                    alignment: center;
-                    Select { text: r.choice; enabled: r.enabled; label: r.title; opened(x, y, w) => { Act.row-choose(r.id, x, y, w); } }
-                }
-                if r.kind == "text" || r.kind == "password" || r.kind == "file" || r.kind == "combo" || r.kind == "number": VerticalLayout {
-                    alignment: center;
-                    f := Field {
-                        value: r.value;
-                        hint: r.hint;
-                        enabled: r.enabled;
-                        bad: r.bad;
-                        password: r.kind == "password";
-                        label: r.title;
-                        align: r.kind == "number" ? right : left;
-                        property <int> tick: focus-tick;
-                        function look() { if (root.focus-row == r.id) { self.take(); } }
-                        init => { self.look(); }
-                        changed tick => { self.look(); }
-                        edited(t) => { Act.row-typed(r.id, t); }
-                        commit(t) => { Act.row(sheet, r.id, t); }
-                        accepted(t) => { Act.enter(); }
-                    }
-                }
-                if r.kind == "number" && r.unit != "": Label { text: r.unit; color: C.secondary; }
-                if r.kind == "number": VerticalLayout { alignment: center; Button { icon: "minus"; enabled: r.enabled; tip: W.less; clicked => { Act.row-button(r.id, "less", 0, 0); } } }
-                if r.kind == "number": VerticalLayout { alignment: center; Button { icon: "add"; enabled: r.enabled; tip: W.more; clicked => { Act.row-button(r.id, "more", 0, 0); } } }
-                if r.kind == "file": VerticalLayout { alignment: center; Button { text: W.choose; enabled: r.enabled; opened(x, y) => { Act.row-button(r.id, "choose", x, y); } } }
-                if r.kind == "combo": VerticalLayout { alignment: center; Button { icon: "down"; enabled: r.enabled; tip: W.choices; opened(x, y) => { Act.row-choose(r.id, x, y, 200px); } } }
-                if r.kind == "keys": VerticalLayout {
-                    alignment: center;
-                    Button { text: r.on ? W.press-keys : r.value == "" ? W.none : r.value; enabled: r.enabled; on: r.on; clicked => { Act.row-button(r.id, "keys", 0, 0); } }
-                }
-                if r.kind == "keys" && r.value != "" && !r.on: VerticalLayout { alignment: center; Button { icon: "close"; kind: "flat"; enabled: r.enabled; tip: W.no-keys; clicked => { Act.row(sheet, r.id, ""); } } }
-                if r.kind == "icon": VerticalLayout {
-                    alignment: center;
-                    Button { icon: r.icon; text: r.hint; enabled: r.enabled; opened(x, y) => { Act.row-button(r.id, "choose", x, y); } }
-                }
-                if r.kind == "keys" || r.kind == "icon": Rectangle { }
-                if r.kind == "colour": VerticalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: M.control;
-                        height: M.control;
-                        border-radius: M.radius;
-                        border-width: 1px;
-                        border-color: C.border;
-                        background: r.colour;
-                        accessible-role: button;
-                        accessible-label: W.choose-what + r.title;
-                        accessible-enabled: r.enabled;
-                        accessible-action-default => { self.choose(); }
-                        function choose() { Act.row-choose(r.id, self.absolute-position.x, self.absolute-position.y + self.height + 2px, 200px); }
-                        Press { enabled: r.enabled; tip: W.choose-color; clicked => { parent.choose(); } }
-                    }
-                }
-                if r.kind == "colour": VerticalLayout { alignment: center; Field { value: r.value; hint: "#rrggbb"; enabled: r.enabled; mono: true; label: r.title; commit(t) => { Act.row(sheet, r.id, t); } } }
-                if r.kind == "example" || r.kind == "value": TextInput {
-                    // Read only, so that it can be selected and copied.
-                    read-only: true;
-                    text: r.value;
-                    color: r.bad ? C.bad : r.kind == "value" ? C.text : C.secondary;
-                    font-size: M.font;
-                    font-family: r.kind == "example" ? M.mono : "";
-                    wrap: word-wrap;
-                    single-line: false;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                    selection-background-color: C.accent;
-                    selection-foreground-color: C.on-accent;
-                    accessible-label: r.title;
-                }
-            }
-            if r.kind == "switch": Switch { on: r.on; enabled: r.enabled; label: r.title; toggled => { Act.row(sheet, r.id, r.on ? "false" : "true"); } }
+            TitleLine { r: r; resets: root.resets; horizontal-stretch: 1; }
+            if r.kind != "switch": Control { width: root.control-width; frame: root.frame; r: r; focus-tick: root.focus-tick; focus-row: root.focus-row; }
+            if r.kind == "switch": Switch { on: r.on; enabled: r.enabled; label: r.title; toggled => { Act.row(frame, r.id, r.on ? "false" : "true"); } }
+        }
+        if !special && below: VerticalLayout {
+            padding-top: 3px;
+            padding-bottom: 3px;
+            spacing: 4px;
+            TitleLine { r: r; resets: root.resets; }
+            if r.looks.length == 0: Control { frame: root.frame; r: r; focus-tick: root.focus-tick; focus-row: root.focus-row; }
+            if r.looks.length > 0: LookCards { r: r; room: root.room; }
         }
         if r.kind == "cells": HorizontalLayout {
             min-height: M.control;
@@ -181,10 +309,10 @@ component FormRow inherits Rectangle {
             for c[i] in r.cells: Rectangle {
                 horizontal-stretch: i == 3 ? 0 : 1;
                 preferred-width: i == 3 ? 150px : 60px;
-                if c.label != "" && r.id == "head": Label { text: c.label; color: C.secondary; }
-                if r.id != "head": HorizontalLayout {
+                if c.label != "" && r.head: Label { text: c.label; color: C.secondary; }
+                if !r.head: HorizontalLayout {
                     alignment: i == 3 ? start : center;
-                    Check { on: c.on; part: c.part; text: i == 3 ? c.label : ""; label: r.title + ": " + c.label; tip: c.tip; enabled: r.enabled; toggled => { Act.row-button(r.id, i, 0, 0); } }
+                    Check { on: c.on; part: c.part; text: i == 3 ? c.label : ""; label: r.title + ": " + c.label; tip: c.tip; enabled: r.enabled && c.enabled; toggled => { Act.row-button(r.id, i, 0, 0); } }
                 }
             }
         }
@@ -222,6 +350,7 @@ component FormRow inherits Rectangle {
                 Label { text: r.title; wrap: word-wrap; horizontal-stretch: r.detail == "" ? 1 : 0; }
                 if r.detail != "": Label { text: r.detail; color: C.secondary; font-family: M.mono; font-size: M.small; overflow: elide; may-elide: true; horizontal-stretch: 1; min-width: 0; }
                 if r.value != "": Label { text: r.value; color: C.secondary; }
+                for b in r.badges: VerticalLayout { alignment: center; BadgeBox { b: b; } }
                 for b in r.buttons: VerticalLayout { alignment: center; Button { b: b; kind: "flat"; opened(x, y) => { Act.row-button(r.id, b.id, x, y); } } }
             }
         }
@@ -251,43 +380,6 @@ component FormRow inherits Rectangle {
             for b in r.buttons: Button { b: b; opened(x, y) => { Act.row-button(r.id, b.id, x, y); } }
             if r.help != "": VerticalLayout { alignment: center; Info { text: r.help; } }
         }
-        if r.kind == "area": VerticalLayout {
-            padding-top: 3px;
-            padding-bottom: 3px;
-            spacing: 4px;
-            HorizontalLayout { alignment: start; Label { text: r.title; } if r.help != "": Info { text: r.help; } }
-            Rectangle {
-                height: 78px;
-                border-radius: M.radius;
-                border-width: area.has-focus ? 2px : 1px;
-                border-color: r.bad ? C.bad : area.has-focus ? C.accent-text : C.border;
-                background: C.list;
-                Flickable {
-                    x: M.unit;
-                    y: 5px;
-                    width: parent.width - 2 * M.unit;
-                    height: parent.height - 10px;
-                    content-height: max(self.height, area.preferred-height);
-                    mouse-drag-pan-enabled: false;
-                    area := TextInput {
-                        width: parent.width;
-                        property <string> value: r.value;
-                        text: r.value;
-                        changed value => { if (!self.has-focus) { self.text = self.value; } }
-                        single-line: false;
-                        wrap: word-wrap;
-                        color: C.text;
-                        font-size: M.font;
-                        accessible-label: r.title;
-                        selection-background-color: C.accent;
-                        selection-foreground-color: C.on-accent;
-                        edited => { Act.row-typed(r.id, self.text); }
-                        changed has-focus => { if (!self.has-focus) { Act.row(sheet, r.id, self.text); } }
-                    }
-                }
-                if r.hint != "" && area.text == "": Label { x: M.unit; y: 5px; text: r.hint; color: C.faint; vertical-alignment: top; }
-            }
-        }
     }
 }
 
@@ -295,8 +387,9 @@ component LineRow inherits Rectangle {
     in property <Line> l;
     in property <[Column]> columns;
     in property <int> n;
+    in property <bool> zebra;
     property <color> fg: l.current || l.selected ? (l.selected ? C.on-accent : C.text) : l.mark == 2 ? C.bad : l.mark == 1 ? C.faint : C.text;
-    background: l.selected ? C.accent : l.header ? C.window : mod(n, 2) == 1 ? C.zebra : transparent;
+    background: l.selected ? C.accent : l.header ? C.window : zebra && mod(n, 2) == 1 ? C.zebra : transparent;
     accessible-role: list-item;
     accessible-label: l.cells[0];
     accessible-enabled: !l.header;
@@ -323,8 +416,8 @@ component LineRow inherits Rectangle {
                 padding-right: M.unit;
                 spacing: M.unit;
                 if i == 0 && l.check > 0: VerticalLayout { alignment: center; Tick { on: l.check == 2; } }
-                if i == 0 && l.icon != "": VerticalLayout { alignment: center; Picture { name: l.icon; tone: l.selected ? C.on-accent : C.icon; } }
-                if i == 0 && l.coloured: VerticalLayout { alignment: center; Rectangle { width: 10px; height: 10px; border-radius: 5px; background: l.colour; } }
+                if c.icon && l.icon != "": VerticalLayout { alignment: center; Picture { name: l.icon; tone: l.selected ? C.on-accent : C.icon; } }
+                if c.icon && l.coloured: VerticalLayout { alignment: center; Rectangle { width: 10px; height: 10px; border-radius: 5px; background: l.colour; } }
                 VerticalLayout {
                     alignment: center;
                     horizontal-stretch: 1;
@@ -346,8 +439,18 @@ component LineRow inherits Rectangle {
     TipOn { text: l.tip; hover: ta.has-hover; place: ta.absolute-position; place-width: ta.width; place-height: ta.height; mouse-x: ta.mouse-x; }
 }
 
+// Said where nothing is.
+component EmptyNote inherits VerticalLayout {
+    in property <Frame> s;
+    alignment: center;
+    spacing: M.unit;
+    if s.icon != "": HorizontalLayout { alignment: center; Picture { name: s.icon; size: 32px; tone: s.warns ? C.warning : C.accent-text; } }
+    if s.empty-name != "": Label { text: s.empty-name; font-weight: 600; horizontal-alignment: center; wrap: word-wrap; }
+    Label { text: s.empty; color: C.secondary; horizontal-alignment: center; wrap: word-wrap; }
+}
+
 component Table inherits Rectangle {
-    in property <Sheet> s;
+    in property <Frame> s;
     border-width: 1px;
     border-color: C.border;
     border-radius: M.radius;
@@ -374,16 +477,17 @@ component Table inherits Rectangle {
                 else if ((s.scroll-line + 1) * s.line-height + self.content-y > self.visible-height) { self.content-y = min(0px, self.visible-height - (s.scroll-line + 1) * s.line-height); }
             }
             changed tick => { self.show(); }
-            for l[i] in s.lines: LineRow { height: s.line-height; l: l; columns: s.columns; n: i; }
+            for l[i] in s.lines: LineRow { height: s.line-height; l: l; columns: s.columns; n: i; zebra: s.zebra; }
         }
     }
+    if s.empty != "": EmptyNote { x: 3 * M.unit; width: parent.width - 6 * M.unit; s: s; }
 }
 
-export component SheetView inherits Rectangle {
-    in property <Sheet> s;
+export component FrameView inherits Rectangle {
+    in property <Frame> s;
     in property <length> room-width;
     in property <length> room-height;
-    // It fills a window of its own, which has the title and the button to close it.
+    // It fills a window, which has the title and the buttons. Else it waits for an answer, and only its own buttons close it.
     in property <bool> whole;
     property <length> head-height: whole ? 0 : 42px;
     out property <length> needed-height: head-height + 2 * M.unit + top-part.preferred-height + form-height + bottom-part.preferred-height + foot.height;
@@ -395,13 +499,9 @@ export component SheetView inherits Rectangle {
     property <length> form-height: s.rows.length > 0 ? form-size : 0;
     property <length> form-size;
     property <length> bar: 12px;
-    // Where the user has moved it, from the middle. Enough of its title stays to take it back.
-    property <length> dx;
-    property <length> dy;
-    property <length> most-x: (room-width + self.width) / 2 - 90px;
-    property <length> free-y: (room-height - self.height) / 2;
-    x: whole ? 0 : round((min(max(dx, -most-x), most-x) + (room-width - self.width) / 2) / 1px) * 1px;
-    y: whole ? 0 : round((min(max(dy, -free-y), room-height - free-y - head.height) + free-y) / 1px) * 1px;
+    // A part of the window that asks: it stays in its middle.
+    x: whole ? 0 : round((room-width - self.width) / 2 / 1px) * 1px;
+    y: whole ? 0 : round((room-height - self.height) / 2 / 1px) * 1px;
 
     width: whole ? room-width : min(max(s.width, side-width + buttons.preferred-width), room-width - 4 * M.unit);
     height: whole ? room-height : min(s.height > 0 ? s.height : needed-height, room-height - 4 * M.unit);
@@ -420,25 +520,14 @@ export component SheetView inherits Rectangle {
         y: 0;
         height: root.head-height;
         visible: !root.whole;
-        TouchArea {
-            // It goes with the pointer, so that this is always what is left to go.
-            moved => {
-                if (self.pressed) {
-                    root.dx = min(max(root.dx + self.mouse-x - self.pressed-x, -root.most-x), root.most-x);
-                    root.dy = min(max(root.dy + self.mouse-y - self.pressed-y, -root.free-y), root.room-height - root.free-y - root.head-height);
-                }
-            }
-            double-clicked => { root.dx = 0; root.dy = 0; }
-        }
         HorizontalLayout {
-            padding-left: M.mac ? 0 : root.pad;
+            padding-left: root.pad;
+            padding-right: root.pad;
             spacing: 2px;
-            if M.mac: MacButtons { clicked => { Act.close(); } }
             Label { text: s.title; font-size: 15px; font-weight: 600; overflow: elide; may-elide: true; min-width: 0; }
             if s.info != "": VerticalLayout { alignment: center; Info { text: s.info; } }
             Rectangle { horizontal-stretch: 1; }
             if s.busy: VerticalLayout { alignment: center; Spinner { } }
-            if !M.mac: VerticalLayout { alignment: center; LineButton { line: head.height; size: M.control; tip: W.close-with-key; clicked => { Act.close(); } } }
         }
         Rectangle { y: parent.height - 1px; height: 1px; background: C.border; }
     }
@@ -490,8 +579,8 @@ export component SheetView inherits Rectangle {
                             Label { text: e.title; color: e.on ? C.on-accent : e.header ? C.secondary : C.text; font-weight: e.header ? 600 : 400; font-size: e.header ? 11px : M.font; overflow: elide; may-elide: true; min-width: 0; }
                             if e.detail != "" && !e.header: Label { text: e.detail; color: e.on ? C.on-accent : C.secondary; font-size: 11px; overflow: elide; may-elide: true; min-width: 0; }
                         }
-                        if e.pinned: VerticalLayout { alignment: center; Picture { name: "pin-full"; size: 11px; tone: e.on ? C.on-accent : C.secondary; } }
-                        if e.sign != "": VerticalLayout { alignment: center; Picture { name: e.sign; size: 12px; tone: e.on ? C.on-accent : C.good; } }
+                        if e.pinned: VerticalLayout { alignment: center; Picture { name: "pinned"; size: 11px; tone: e.on ? C.on-accent : C.secondary; } }
+                        if e.sign != "": VerticalLayout { alignment: center; Picture { name: e.sign; size: 12px; tone: e.on ? C.on-accent : e.link == 3 ? C.good : e.link == 2 ? C.warning : C.secondary; } }
                     }
                     TipOn { text: e.tip; hover: st.has-hover; place: st.absolute-position; place-width: st.width; place-height: st.height; mouse-x: st.mouse-x; }
                 }
@@ -516,12 +605,12 @@ export component SheetView inherits Rectangle {
             top-part := VerticalLayout {
                 padding-right: bar;
                 if s.heading != "": VerticalLayout { padding-top: M.unit; padding-bottom: M.unit; Label { text: s.heading; font-size: 16px; font-weight: 600; overflow: elide; may-elide: true; } }
-                if s.icon != "" || (s.has-text && s.height == 0): HorizontalLayout {
+                if (s.icon != "" && s.empty == "") || (s.has-text && !s.long): HorizontalLayout {
                     padding-top: M.unit;
                     padding-bottom: M.unit;
                     spacing: 2.5 * M.unit;
-                    if s.icon != "": VerticalLayout { alignment: start; Picture { name: s.icon; size: 32px; tone: s.icon == "warning" ? C.warning : C.accent-text; } }
-                    Label { text: s.text; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: top; font-family: s.mono ? M.mono : ""; }
+                    if s.icon != "": VerticalLayout { alignment: start; Picture { name: s.icon; size: 32px; tone: s.warns ? C.warning : C.accent-text; } }
+                    Label { text: s.long ? "" : s.text; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: top; font-family: s.mono ? M.mono : ""; }
                 }
                 if s.find: VerticalLayout {
                     padding-top: M.unit;
@@ -558,15 +647,15 @@ export component SheetView inherits Rectangle {
                     changed h => { root.form-size = self.h; }
                     init => { root.form-size = self.h; }
                     if !s.halves: VerticalLayout {
-                        for r in s.rows: FormRow { sheet: s.id; resets: s.resets; r: r; focus-tick: s.focus-tick; focus-row: s.focus; control-width: min(360px, root.inner * 0.52); }
+                        for r in s.rows: FormRow { frame: s.id; resets: s.resets; r: r; focus-tick: s.focus-tick; focus-row: s.focus; room: root.inner; control-width: min(360px, root.inner * 0.52); }
                     }
                     if s.halves: VerticalLayout {
                         for k in ceil(s.rows.length / 2): HorizontalLayout {
                             spacing: 4 * M.unit;
-                            FormRow { sheet: s.id; resets: s.resets; width: (root.inner - 4 * M.unit) / 2; r: s.rows[2 * k]; focus-tick: s.focus-tick; focus-row: s.focus; control-width: self.width * 0.5; }
+                            FormRow { frame: s.id; resets: s.resets; width: (root.inner - 4 * M.unit) / 2; r: s.rows[2 * k]; focus-tick: s.focus-tick; focus-row: s.focus; room: (root.inner - 4 * M.unit) / 2; control-width: self.width * 0.5; }
                             VerticalLayout {
                                 width: (root.inner - 4 * M.unit) / 2;
-                                if 2 * k + 1 < s.rows.length: FormRow { sheet: s.id; resets: s.resets; r: s.rows[2 * k + 1]; focus-tick: s.focus-tick; focus-row: s.focus; control-width: self.width * 0.5; }
+                                if 2 * k + 1 < s.rows.length: FormRow { frame: s.id; resets: s.resets; r: s.rows[2 * k + 1]; focus-tick: s.focus-tick; focus-row: s.focus; room: (root.inner - 4 * M.unit) / 2; control-width: self.width * 0.5; }
                             }
                         }
                     }
@@ -589,7 +678,8 @@ export component SheetView inherits Rectangle {
                     image-fit: contain;
                 }
             } }
-            if s.has-text && s.height > 0: VerticalLayout { padding-right: bar; vertical-stretch: 1; Rectangle {
+            if s.empty != "" && !s.table: EmptyNote { vertical-stretch: 1; padding-right: bar; s: s; }
+            if s.has-text && s.long: VerticalLayout { padding-right: bar; vertical-stretch: 1; Rectangle {
                 vertical-stretch: 1;
                 border-width: 1px;
                 border-color: C.border;

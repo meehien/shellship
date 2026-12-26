@@ -67,7 +67,7 @@ pub fn layers(ui: &impl ElementRoot) -> Vec<ElementHandle> {
     if !menus.is_empty() {
         return menus;
     }
-    if let Some(top) = of("SheetView").pop() {
+    if let Some(top) = of("FrameView").pop() {
         return vec![top];
     }
     let mut all = of("MenuBar");
@@ -75,6 +75,7 @@ pub fn layers(ui: &impl ElementRoot) -> Vec<ElementHandle> {
     all.extend(of("Toolbar"));
     all.extend(of("Sidebar"));
     all.extend(of("Bottom"));
+    all.extend(of("SummaryButton"));
     let panes = of("PaneView");
     let one = shellship_model::settings::peek(|s| s.panes == "one");
     all.extend(panes.into_iter().enumerate().filter(|(i, _)| !one || *i == window().ui.get_active() as usize).map(|(_, p)| p));

@@ -5,9 +5,8 @@ use std::rc::Rc;
 
 use shellship_model::signs;
 
-use crate::exceptions::Exception;
-use crate::app::{SHEETS, app};
-use crate::sheet::{At, Row, RowKind, Sheet, View, btn, sign};
+use crate::app::{FRAMES, app};
+use crate::frame::{At, Row, RowKind, Frame, View, btn, sign};
 
 struct Window {
     title: String,
@@ -20,7 +19,7 @@ pub fn open(title: &str, now: &str, set: impl Fn(&str) + 'static) {
     super::show(Rc::new(Window { title: title.into(), now: now.into(), search: RefCell::default(), set: Box::new(set) }), "");
 }
 
-impl Sheet for Window {
+impl Frame for Window {
     fn size(&self) -> &'static str {
         "icons"
     }
@@ -39,24 +38,23 @@ impl Sheet for Window {
             rows,
             find: Some(("Search icons".into(), search)),
             left: vec![btn("default", "Use Default Icon").when(!self.now.is_empty())],
-            // GTK: a click beside it closes it.
-            right: Exception::IconsAtButton.or(Vec::new(), vec![btn("close", "Cancel")]),
+            right: vec![btn("close", "Cancel")],
             ..View::default()
         }
     }
 
     fn find(self: Rc<Self>, text: &str) {
         self.search.replace(text.into());
-        app().change(SHEETS);
+        app().change(FRAMES);
     }
 
     fn press(self: Rc<Self>, _row: &str, icon: &str, _at: At) {
-        app().sheets.close_this(&self);
+        app().frames.close_this(&self);
         (self.set)(icon);
     }
 
     fn button(self: Rc<Self>, id: &str, _at: At) {
-        app().sheets.close_this(&self);
+        app().frames.close_this(&self);
         if id == "default" {
             (self.set)("");
         }

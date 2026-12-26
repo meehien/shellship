@@ -21,8 +21,8 @@ private:
     void showJob(QTreeWidgetItem *row, const bridge::Job &j);
 
     QBoxLayout *m_buttons;
-    QLabel *m_title, *m_empty, *m_thenLabel;
+    QLabel *m_title, *m_about, *m_empty, *m_foot, *m_thenLabel;
     QComboBox *m_then;
     QTreeWidget *m_list;
-    QStringList m_ids;
+    QStringList m_ids, m_choices;
 };

@@ -15,11 +15,21 @@ const ROWS: i32 = 27;
 thread_local! {
     static PROVIDER: gtk::CssProvider = added(1);
     static COLOURS: gtk::CssProvider = added(1);
-    static THEME: RefCell<Option<Theme>> = const { RefCell::new(None) };
+    static THEME: RefCell<Option<Now>> = const { RefCell::new(None) };
     /// The colours that have a class.
     static SEEN: RefCell<BTreeSet<String>> = const { RefCell::new(BTreeSet::new()) };
     static ROW: Cell<i32> = const { Cell::new(0) };
     static FOLDER: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+/// What the style sheet has no variable for.
+struct Now {
+    text: Option<Colour>,
+    list_text: f32,
+    wide_tabs: bool,
+    tab_bar: bool,
+    tab_tint: bool,
+    desktop_icons: bool,
 }
 
 fn added(above: u32) -> gtk::CssProvider {
@@ -70,7 +80,7 @@ fn colours() {
 }
 
 /// The colours of the tabs, as chosen in Settings. In the pane that is used the line of the tab in front begins after the bar.
-fn of_colours(t: &Theme, colours: &BTreeSet<String>) -> String {
+fn of_colours(t: &Now, colours: &BTreeSet<String>) -> String {
     let mut text = String::new();
     let out = &mut text;
     let full = |colour: &str| format!("linear-gradient({colour}, {colour})");
@@ -101,6 +111,16 @@ fn of_colours(t: &Theme, colours: &BTreeSet<String>) -> String {
     text
 }
 
+/// The colour of the text in the tabs, and whether they fill the bar.
+pub fn tabs() -> (Option<Colour>, bool) {
+    THEME.with_borrow(|t| t.as_ref().map_or((None, false), |t| (t.text, t.wide_tabs)))
+}
+
+/// The buttons of the toolbar have the pictures of the desktop.
+pub fn desktop_icons() -> bool {
+    THEME.with_borrow(|t| t.as_ref().is_some_and(|t| t.desktop_icons))
+}
+
 /// The picture of a folder in the present theme.
 pub fn folder_icon() -> String {
     FOLDER.with_borrow(Clone::clone)
@@ -126,12 +146,17 @@ fn write() {
 
 /// The colour scheme, the variables and the picture of folders.
 pub fn apply(t: &Theme) {
-    let (system, dark) = (adw::ColorScheme::Default, if t.dark { adw::ColorScheme::ForceDark } else { adw::ColorScheme::ForceLight });
+    let Theme {
+        dark, window: _, text, list: _, toolbar: _, sidebar: _, popover: _, card: _, accent: _, accent_text: _, on_accent: _, border: _, zebra: _,
+        secondary: _, faint: _, bar: _, line: _, other_selection: _, icon: _, hover: _, tint: _, tint_strong: _, tab: _, panel: _, trough: _,
+        folder: _, font: _, small: _, list_text, mono: _, wide_tabs, tab_bar, tab_tint, desktop_icons, made: _,
+    } = t;
+    let (system, dark) = (adw::ColorScheme::Default, if *dark { adw::ColorScheme::ForceDark } else { adw::ColorScheme::ForceLight });
     let scheme = if look::follows_system() { system } else { dark };
     if adw::StyleManager::default().color_scheme() != scheme {
         adw::StyleManager::default().set_color_scheme(scheme);
     }
-    THEME.set(Some(t.clone()));
+    THEME.set(Some(Now { text: *text, list_text: *list_text, wide_tabs: *wide_tabs, tab_bar: *tab_bar, tab_tint: *tab_tint, desktop_icons: *desktop_icons }));
     write();
     colours();
     FOLDER.set(folder());

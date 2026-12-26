@@ -20,12 +20,12 @@ use shellship_model::{places, tags};
 use crate::exceptions::Exception;
 use crate::act;
 use crate::app::{JOBS, LAYOUT, SIDE, TOOLS, app};
-use crate::draw::{self, Btn, Colour, Line, Mark, Place, Stage, Tool, ToolKind, ToolsAt};
+use crate::draw::{self, Btn, Colour, Line, Link, Made, Mark, PanelKind, Place, Stage, Tool, ToolKind, ToolsAt};
 use crate::host::Printed;
 use crate::look;
 use crate::menu::{self, Item, keys};
 use crate::rows::Rows;
-use crate::sheet::{btn, sign};
+use crate::frame::{btn, sign};
 use crate::system::system;
 
 // ---- the toolbar -------------------------------------------------------------------------------
@@ -68,7 +68,7 @@ pub fn search(text: &str) {
     app().focus();
     if !text.trim().is_empty() {
         t.end_filter();
-        crate::sheets::tool::open(shellship_model::finder::Finder::named(&t.loc(), text.trim()));
+        crate::frames::tool::open(shellship_model::finder::Finder::named(&t.loc(), text.trim()));
     }
 }
 
@@ -133,7 +133,7 @@ pub fn favorites() -> Vec<Item> {
 
 pub fn edit_favorite(id: &str) {
     if let Some(f) = Favorite::edit(id) {
-        crate::sheets::tool::open(f);
+        crate::frames::tool::open(f);
     }
 }
 
@@ -159,6 +159,15 @@ fn picture(p: &places::Place) -> (String, Option<Colour>) {
 
 pub(crate) fn home_of(s: &Server) -> Location {
     Location::Remote { server: s.clone(), path: String::new() }
+}
+
+/// How a server's line shows that it is connected.
+pub(crate) fn link(status: Status) -> Link {
+    match status {
+        Status::Online => Link::On,
+        Status::Connecting => Link::Connecting,
+        _ => Link::Off,
+    }
 }
 
 // ---- the sidebar --------------------------------------------------------------------------------
@@ -194,8 +203,9 @@ impl Bars {
             tools_under: l.style == ToolbarStyle::TextUnderIcons,
             tools_pictures: l.style != ToolbarStyle::TextOnly,
             // One of the two always has every menu. The menu bar of macOS is at the top of the screen, often far away.
-            tools_more: true,
+            menu: Some(Tool { opens: true, ..tool("menu", crate::words::MENU, "menu", crate::words::MENU) }).map(|t| Tool { enabled: true, on: false, ..t }),
             narrowed: app().tab().narrow.borrow().text.clone(),
+            made: Made::new(),
         }
     }
 
@@ -220,7 +230,7 @@ impl Bars {
             let sign = signs::of_server(&s);
             let tint = tint(&sign);
             let status = conn::status(&s);
-            rows.push(Place { title: shellship_model::sites::title(&s), detail: s.label(), icon: sign.icon, tint, server: true, connected: status == Status::Online, connecting: status == Status::Connecting, ..Place::blank() });
+            rows.push(Place { title: shellship_model::sites::title(&s), detail: s.label(), icon: sign.icon, tint, link: link(status), ..Place::blank() });
             spots.push(Spot::Server(s));
         }
         title(&mut spots, &mut rows, "Devices");
@@ -278,7 +288,7 @@ impl Bars {
             Some(Spot::Place(..)) => vec![],
             Some(Spot::Server(s)) => {
                 let (label, off) = (s.label(), s.clone());
-                let mut m = vec![Item::new("Edit Connection…", move || crate::sheets::connection::open(Some(&label))).pictured("document-edit")];
+                let mut m = vec![Item::new("Edit Connection…", move || crate::frames::connection::open(Some(&label))).pictured("document-edit")];
                 if conn::status(&s) == Status::Online {
                     m.push(Item::new("Disconnect", move || app().disconnect(&off)).pictured("network-disconnect"));
                 }
@@ -464,7 +474,7 @@ impl Bottom {
     pub fn job(&self, n: usize, id: &str, at: (f32, f32)) {
         let Some(j) = self.shown_jobs.borrow().get(n).cloned() else { return };
         match id {
-            "errors" => crate::sheets::small::errors(&j.errors.borrow()),
+            "errors" => crate::frames::small::errors(&j.errors.borrow()),
             "start" => jobs::start_now(&j),
             "pause" => jobs::pause(&j),
             "resume" => jobs::resume(&j),
@@ -498,11 +508,11 @@ impl Bottom {
         if !self.shown.get() {
             return (summary, None);
         }
-        let mut panels = vec![panel("Transfers", false)];
+        let mut panels = vec![panel("Transfers", false, PanelKind::Jobs)];
         if self.has_log() {
-            panels.push(panel("Log", false));
+            panels.push(panel("Log", false, PanelKind::Log));
         }
-        panels.extend(self.outputs.borrow().iter().map(|o| panel(&o.title, true)));
+        panels.extend(self.outputs.borrow().iter().map(|o| panel(&o.title, true, PanelKind::Log)));
         let none = match self.at.get() {
             0 if all.is_empty() => "No transfers",
             1 if self.text.borrow().is_empty() => self.kind.get().empty(),
@@ -517,6 +527,7 @@ impl Bottom {
                 choices: Then::ALL.map(|t| t.label().to_string()).into(),
                 chosen: Then::ALL.iter().position(|t| *t == afterwards::next()).unwrap_or(0),
                 tip: "For this time only".into(),
+                made: Made::new(),
             }),
             jobs: all.iter().map(job).collect(),
             log: self.lines.clone(),
@@ -524,6 +535,7 @@ impl Bottom {
             about: if self.at.get() == 0 { about(&all) } else { String::new() },
             foot: if self.at.get() == 0 { foot() } else { String::new() },
             log_tick: self.tick.get(),
+            made: Made::new(),
         };
         self.shown_jobs.replace(all);
         (summary, Some(bottom))
@@ -636,7 +648,8 @@ fn summary(all: &[Rc<Job>]) -> draw::Summary {
     // Hidden by the user it still says what runs and what went wrong.
     let shown = settings::peek(|s| s.status_bar) || !text.is_empty() || !keeping.is_empty();
     let part = part.map(|p| p as f32);
-    let mut s = draw::Summary { shown, summary: text.join(", "), summary_part: part, keeping, keeping_bad, icon: String::new(), status: String::new(), queue: String::new(), busy: part.is_some(), pause: None };
+    let saved = (!keeping.is_empty()).then(|| Btn { label: keeping, ..sign("saved", if keeping_bad { "warning" } else { "sync" }, crate::words::SAVED) });
+    let mut s = draw::Summary { shown, summary: text.join(", "), summary_part: part, jobs: sign("show-transfers", "transfers", &menu::tip(crate::words::TRANSFERS, "show-transfers")), saved, bad: keeping_bad, icon: String::new(), status: String::new(), queue: String::new(), busy: part.is_some(), pause: None, made: Made::new() };
     // GTK shows the first job with its buttons, Qt how many there are and how far; Windows and macOS have only the text above.
     if Exception::FirstJobInStatusBar.here() {
         first(all, &mut s);
@@ -663,8 +676,8 @@ fn left(all: &[Rc<Job>], paused: usize) -> String {
     text
 }
 
-fn panel(title: &str, closes: bool) -> draw::Panel {
-    draw::Panel { title: title.into(), closes }
+fn panel(title: &str, closes: bool, kind: PanelKind) -> draw::Panel {
+    draw::Panel { title: title.into(), closes, kind, made: Made::new() }
 }
 
 fn job(j: &Rc<Job>) -> draw::Job {
@@ -728,6 +741,7 @@ fn job(j: &Rc<Job>) -> draw::Job {
         bar: (Exception::FullBarWhenDone.here() || matches!(state, State::Running | State::Paused)) && !waits,
         bad: matches!(state, State::Failed(_)),
         buttons: b,
+        made: Made::new(),
     }
 }
 

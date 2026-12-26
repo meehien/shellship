@@ -114,6 +114,7 @@ macro_rules! text {
 pub static OPTIONS: LazyLock<Vec<Opt>> = LazyLock::new(|| {
     vec![
         switch!("restore-session", "general", "general" / "Startup", "Reopen the last tabs", "", Session, restore_session),
+        text!("local-folder", ("general", "local-folder"), "general" / "Startup", "Local folder", "", Kind::Folder(|| crate::places::tilde(&crate::places::home())), Session, local_folder),
         text!("front-end", ("general", "front-end"), "general" / "Startup", "Interface", "Takes effect when ShellShip starts again",
               Kind::Choice(|| pairs(&[("auto", "Match the desktop"), ("gtk", "GTK"), ("qt", "Qt")])), Session, front_end),
         switch!("confirm-quit", "general", "general" / "Confirmations", "Before quitting during transfers", "", Session, confirm_quit),
@@ -336,6 +337,9 @@ pub fn set(id: &str, value: &str) -> Result<(), String> {
     }
     if id == "key-store-folder" {
         return crate::keystore::move_to(&v);
+    }
+    if id == "local-folder" && !v.is_empty() && !crate::places::expand(&v).is_dir() {
+        return Err(format!("There is no folder {v}"));
     }
     settings::update(o.change, |s| (o.set)(s, &v));
     Ok(())
@@ -684,7 +688,8 @@ pub(crate) mod tests {
                     set("terminal", "custom").unwrap();
                 }
                 assert!(!row(o).changed, "{}", o.id);
-                let v = other(o);
+                // This one has to be there.
+                let v = if o.id == "local-folder" { std::env::temp_dir().display().to_string() } else { other(o) };
                 set(o.id, &v).unwrap();
                 settings::forget();
                 assert_eq!(get(o.id).as_deref(), Some(v.as_str()), "{} was read back", o.id);

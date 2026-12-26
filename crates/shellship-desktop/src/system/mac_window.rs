@@ -31,7 +31,7 @@ use crate::top::Bar;
 
 struct Work {
     run: Rc<dyn Fn()>,
-    /// Not while a window is open inside the window.
+    /// Not while a sheet holds up the main window.
     alone: bool,
 }
 
@@ -96,12 +96,14 @@ define_class!(
             menu.removeAllItems();
             for i in (self.ivars())() {
                 menu.addItem(&entry(&i, self.mtm()));
-                // With the Option key the entry of a connection pins it.
-                if let Some(p) = &i.pin {
-                    let e = own(&format!("{} “{}”", if p.0 { "Unpin" } else { "Pin" }, i.label), "", p.1.clone(), true, self.mtm());
-                    e.setKeyEquivalentModifierMask(NSEventModifierFlags::Option);
+                // With the Option key the entry is its button, and with one more key each it is the next ones.
+                let mut keys = NSEventModifierFlags::Option;
+                for (b, more) in i.buttons.iter().zip([NSEventModifierFlags::Shift, NSEventModifierFlags::Control, NSEventModifierFlags::Command]) {
+                    let e = own(&format!("{} “{}”", b.tip, i.label), "", b.press.clone(), true, self.mtm());
+                    e.setKeyEquivalentModifierMask(keys);
                     e.setAlternate(true);
                     menu.addItem(&e);
+                    keys |= more;
                 }
             }
         }
@@ -163,6 +165,9 @@ fn entry(i: &Item, mtm: MainThreadMarker) -> Retained<NSMenuItem> {
     }
     if let Some(c) = i.dot {
         e.setImage(Some(&dot(c, mtm)));
+    }
+    if !i.detail.is_empty() {
+        e.setToolTip(Some(&NSString::from_str(&i.detail)));
     }
     e
 }

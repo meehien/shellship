@@ -1,5 +1,5 @@
 //! What a window shows and what the C++ half does, as C has it. `build.rs` makes the C++ header of this. The values are
-//! those of `shellship_ui::draw` with the same names; a field that is missing here does not compile. Everything a pointer
+//! those of `shellship_ui::draw` with the same names; a field that `same!` does not name does not compile. Everything a pointer
 //! leads to lives until the call returns.
 
 use std::any::Any;
@@ -8,7 +8,7 @@ use std::ffi::c_void;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use shellship_ui::draw::{self, BtnKind, Colour, Design, Fold, Form, Line as DrawnLine, Mark, PaneState, Panes, RowKind, Rows, Sort, ToolKind, ToolsAt, ViewMode};
+use shellship_ui::draw::{self, BtnKind, Colour, Cut, Design, Fold, Form, FrameKind, Line as DrawnLine, Link, Mark, PaneState, Panes, RowKind, Rows, Sort, ToolKind, ToolsAt, ViewMode};
 use shellship_ui::menu::Group;
 
 use crate::lists::{self, RowsChange};
@@ -105,6 +105,8 @@ pub struct Tab {
     pub pinned: bool,
     pub colour: *const Colour,
     pub on: bool,
+    pub off: bool,
+    pub closes: bool,
 }
 
 #[repr(C)]
@@ -112,6 +114,7 @@ pub struct Crumb {
     pub text: Text,
     pub tip: Text,
     pub last: bool,
+    pub sign: bool,
 }
 
 #[repr(C)]
@@ -124,6 +127,7 @@ pub struct Column {
     pub tags: bool,
     pub sort: Sort,
     pub icon: bool,
+    pub cut: Cut,
 }
 
 #[repr(C)]
@@ -157,12 +161,16 @@ pub struct Pane {
     pub status_bar: bool,
     pub state: PaneState,
     pub message: Text,
+    pub message_icon: Text,
+    pub ways: List<Btn>,
     pub empty: Text,
+    pub editing: bool,
     pub path: Text,
     pub filtering: bool,
     pub filter: Text,
     pub before: List<List<Entry>>,
     pub after: List<Entry>,
+    pub drop: bool,
 }
 
 #[repr(C)]
@@ -179,6 +187,22 @@ pub struct Cell {
     pub on: bool,
     pub part: bool,
     pub tip: Text,
+    pub enabled: bool,
+}
+
+#[repr(C)]
+pub struct Look {
+    pub accent: Colour,
+    pub window: Colour,
+    pub toolbar: Colour,
+    pub text: Colour,
+    pub secondary: Colour,
+    pub list: Colour,
+    pub alternate: Colour,
+    pub inactive_selection: Colour,
+    pub bars: Colour,
+    pub lines: Colour,
+    pub folder: Colour,
 }
 
 #[repr(C)]
@@ -201,6 +225,7 @@ pub struct Row {
     pub colour: *const Colour,
     pub cells: List<Cell>,
     pub buttons: List<Btn>,
+    pub looks: List<List<Look>>,
     pub part: usize,
     pub among: Text,
     pub range: Range,
@@ -209,6 +234,9 @@ pub struct Row {
     pub wide: bool,
     pub lines: List<Line>,
     pub tools: List<Tool>,
+    pub tip: Text,
+    pub head: bool,
+    pub fixed: bool,
 }
 
 #[repr(C)]
@@ -245,6 +273,7 @@ pub struct Side {
     pub depth: i32,
     pub fold: Fold,
     pub pinned: bool,
+    pub link: Link,
 }
 
 #[repr(C)]
@@ -255,9 +284,10 @@ pub struct Find {
 
 /// `lines` is the number of a list, see `line()`.
 #[repr(C)]
-pub struct Sheet {
+pub struct Frame {
     pub design: Design,
-    pub beside: bool,
+    pub kind: FrameKind,
+    pub over: Text,
     pub id: Text,
     pub title: Text,
     pub width: f32,
@@ -326,7 +356,7 @@ pub struct Bars {
     pub tools_end: List<Tool>,
     pub tools_under: bool,
     pub tools_pictures: bool,
-    pub tools_more: bool,
+    pub menu: *const Tool,
     pub narrowed: Text,
 }
 
@@ -334,13 +364,13 @@ pub struct Bars {
 pub struct Place {
     pub title: Text,
     pub detail: Text,
+    pub aside: Text,
     pub icon: Text,
     pub header: bool,
     pub colour: *const Colour,
     pub tint: *const Colour,
     pub on: bool,
-    pub connected: bool,
-    pub connecting: bool,
+    pub link: Link,
 }
 
 #[repr(C)]
@@ -376,16 +406,17 @@ pub struct Bottom {
     pub panel_buttons: List<Btn>,
     pub then: *const Then,
     pub jobs: List<Job>,
-    pub log: u64,
     pub panel_empty: Text,
+    pub about: Text,
+    pub foot: Text,
 }
 
 #[repr(C)]
 pub struct Summary {
     pub shown: bool,
     pub summary: Text,
-    pub keeping: Text,
-    pub keeping_bad: bool,
+    pub jobs: Btn,
+    pub saved: *const Btn,
 }
 
 #[repr(C)]
@@ -463,7 +494,7 @@ macro_rules! itself {
         }
     )*};
 }
-itself!(bool, i32, usize, f32, BtnKind, Colour, Design, Fold, Form, Mark, PaneState, Panes, RowKind, Sort, ToolKind, ToolsAt, ViewMode);
+itself!(FrameKind, bool, i32, usize, f32, BtnKind, Colour, Cut, Design, Fold, Form, Link, Mark, PaneState, Panes, RowKind, Sort, ToolKind, ToolsAt, ViewMode);
 
 impl Give for (u32, u32, u32) {
     type C = Range;
@@ -493,19 +524,18 @@ impl Give for Option<Colour> {
     }
 }
 
-impl Give for Option<draw::Find> {
-    type C = *const Find;
-    fn give(&self, h: &Hold) -> *const Find {
-        self.as_ref().map_or(std::ptr::null(), |f| h.one(f.give(h)))
-    }
+/// Null: there is none.
+macro_rules! perhaps {
+    ($($name:ident),*) => {$(
+        impl Give for Option<draw::$name> {
+            type C = *const $name;
+            fn give(&self, h: &Hold) -> *const $name {
+                self.as_ref().map_or(std::ptr::null(), |v| h.one(v.give(h)))
+            }
+        }
+    )*};
 }
-
-impl Give for Option<draw::Then> {
-    type C = *const Then;
-    fn give(&self, h: &Hold) -> *const Then {
-        self.as_ref().map_or(std::ptr::null(), |t| h.one(t.give(h)))
-    }
-}
+perhaps!(Btn, Find, Then, Tool);
 
 impl Give for Option<Vec<draw::Side>> {
     type C = List<Side>;
@@ -567,49 +597,69 @@ impl Give for Option<Group> {
     }
 }
 
+/// Each value is taken apart whole. `field: _` stays here: exceptions.rs says why (`NOT_DRAWN`).
 macro_rules! same {
-    ($($name:ident { $($field:ident),* $(,)? })*) => {$(
+    ($($name:ident { $($field:ident $(: $out:tt)?),* $(,)? })*) => {$(
         impl Give for draw::$name {
             type C = $name;
             fn give(&self, h: &Hold) -> $name {
-                $name { $($field: self.$field.give(h)),* }
+                let draw::$name { $($field $(: $out)?),* } = self;
+                given!(h $name {} $($field $(: $out)?,)*)
             }
         }
     )*};
 }
 
+/// The value for C of those fields that are not left out.
+macro_rules! given {
+    ($h:ident $name:ident { $($done:tt)* }) => { $name { $($done)* } };
+    ($h:ident $name:ident { $($done:tt)* } $field:ident: _, $($rest:tt)*) => { given!($h $name { $($done)* } $($rest)*) };
+    ($h:ident $name:ident { $($done:tt)* } $field:ident, $($rest:tt)*) => { given!($h $name { $($done)* $field: $field.give($h), } $($rest)*) };
+}
+
 same! {
-    Btn { id, label, icon, enabled, kind, tip, on, opens, usual }
-    Tab { title, icon, tip, pinned, colour, on }
-    Crumb { text, tip, last }
-    Column { id, title, width, right, mono, tags, sort, icon }
-    Entry { name, icon, cells, tags, sign, sign_colour, tip, header, open, selected, current, dim }
+    Btn { id, label, icon, enabled, kind, tip, on, opens, usual, made: _ }
+    Tab { title, icon, tip, pinned, colour, on, off, closes, made: _ }
+    Crumb { text, tip, last, sign, made: _ }
+    Column { id, title, width, right, mono, tags, sort, icon, cut, made: _ }
+    Entry { name, icon, cells, tags, sign, sign_colour, tip, header, open, selected, current, dim, made: _ }
     Pane {
-        tabs, crumbs, columns, rows, active, mode, row_height, icon_size, zebra, status_bar, state, message, empty, path,
-        filtering, filter, before, after,
+        tabs, crumbs, columns, rows, active, mode, row_height, icon_size, zebra, status_bar, name_width: _, state, message,
+        message_icon, ways, empty, editing, path, filtering, filter, before, after, drop, made: _
     }
-    Spot { status, scroll_tick, scroll_row, top_tick }
-    Cell { label, on, part, tip }
-    Row { id, kind, title, help, value, hint, detail, icon, choices, choice, on, enabled, changed, bad, unit, colour, cells, buttons, part, among, range, mono, colours, wide, lines, tools }
-    Line { cells, detail, icon, colour, mark, check, tip, selected, current, header }
-    Side { title, detail, icon, header, colour, on, sign, tip, depth, fold, pinned }
-    Find { hint, text }
-    Sheet {
-        design, beside, log, tabs, id, title, width, height, info, side, side_width, side_tree, side_find, side_buttons, heading, rows, below, form, halves, find, columns, lines, line_height, zebra,
-        table, heads, empty, resets, text, mono, icon, picture, status, bad, busy, left, right, scroll_tick, scroll_line, focus_tick, focus,
+    Spot { status, scroll_tick, scroll_row, top_tick, made: _ }
+    Cell { label, on, part, tip, enabled, made: _ }
+    Look { accent, window, toolbar, text, secondary, list, alternate, inactive_selection, bars, lines, folder, made: _ }
+    Row {
+        id, kind, title, help, value, hint, detail, icon, choices, choice, on, enabled, changed, bad, warns: _, unit, range, colour,
+        cells, buttons, badges: _, looks, tools, part, among, mono, colours, wide, lines, tip, at: _, head, fixed, opens: _, made: _
     }
-    Tool { id, label, icon, tip, shown, on, enabled, switches, opens, kind, place }
-    Bars { blend, menu_bar, menu_titles, tools, tools_at, tools_start, tools_center, tools_end, tools_under, tools_pictures, tools_more, narrowed }
-    Place { title, detail, icon, header, colour, tint, on, connected, connecting }
-    Job { title, route, icon, status, fraction, busy, bar, bad, buttons }
-    Panel { title }
-    Then { label, choices, chosen, tip }
-    Bottom { panels, panel, panel_buttons, then, jobs, log, panel_empty }
-    Summary { shown, summary, keeping, keeping_bad }
-    Layout { sidebar, sidebar_width, panes, active, share, bottom, bottom_height }
+    Line { cells, detail, icon, colour, mark, check, tip, selected, current, header, made: _ }
+    Side { title, detail, icon, header, colour, on, sign, tip, depth, fold, pinned, link, made: _ }
+    Find { hint, text, made: _ }
+    Frame {
+        design, kind, over, id, title, width, height, info, side, side_width, side_tree, tabs, side_find, side_buttons, heading,
+        rows, below, form, halves, find, columns, lines, line_height, zebra, table, log, heads, empty, resets, text, mono, icon,
+        picture, status, bad, busy, bar: _, left, right, scroll_tick, scroll_line, focus_tick, focus, made: _
+    }
+    Tool { id, label, icon, tip, shown, on, enabled, switches, opens, kind, place, made: _ }
+    Bars {
+        blend, menu_bar, menu_titles, tools, tools_at, tools_start, tools_center, tools_end, tools_under, tools_pictures, menu,
+        narrowed, made: _
+    }
+    Place { title, detail, aside, icon, header, colour, tint, on, link, made: _ }
+    Job { title, route, icon, status, stage: _, fraction, busy, bar, bad, buttons, made: _ }
+    Panel { title, closes: _, kind: _, made: _ }
+    Then { label, choices, chosen, tip, made: _ }
+    Bottom { panels, panel, panel_buttons, then, jobs, log: _, panel_empty, about, foot, log_tick: _, made: _ }
+    Summary {
+        summary, summary_part: _, jobs, saved, bad: _, icon: _, status: _, queue: _, busy: _, pause: _, shown, made: _
+    }
+    Layout { sidebar, sidebar_width, panes, active, share, bottom, bottom_height, made: _ }
     Theme {
-        window, text, list, toolbar, sidebar, popover, accent, accent_text, on_accent, zebra, secondary, bar, line,
-        other_selection, icon, tint, tab, panel, folder, font, list_text, mono, wide_tabs, tab_bar, tab_tint, desktop_icons,
+        dark: _, window, text, list, toolbar, sidebar, popover, card: _, accent, accent_text, on_accent, border: _, zebra,
+        secondary, faint: _, bar, line, other_selection, icon, hover: _, tint, tint_strong: _, tab, panel, trough: _, folder,
+        font, small: _, list_text, mono, wide_tabs, tab_bar, tab_tint, desktop_icons, made: _
     }
 }
 
@@ -647,7 +697,7 @@ pub struct Area {
     pub height: f32,
 }
 
-/// `items` is for `menu_items`. 
+/// `items` is for `menu_items`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MenuRequest {
@@ -695,7 +745,7 @@ pub struct Host {
     pub places: extern "C" fn(all: List<Place>),
     pub bottom: extern "C" fn(b: *const Bottom),
     pub summary: extern "C" fn(s: *const Summary),
-    pub sheets: extern "C" fn(all: List<Sheet>),
+    pub frames: extern "C" fn(all: List<Frame>),
     pub theme: extern "C" fn(t: *const Theme),
     pub caption: extern "C" fn(text: Text),
     pub toast: extern "C" fn(text: Text),
@@ -710,8 +760,8 @@ pub struct Host {
     pub text_width: extern "C" fn(text: Text, of: ListText) -> f32,
     /// The size of the window.
     pub room: extern "C" fn() -> At,
-    /// The size that a sheet can have.
-    pub sheet_room: extern "C" fn() -> At,
+    /// The size that a frame can have.
+    pub frame_room: extern "C" fn() -> At,
     /// Where the two panes are in it.
     pub area: extern "C" fn() -> Area,
     pub is_maximized: extern "C" fn() -> bool,

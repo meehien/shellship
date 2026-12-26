@@ -8,6 +8,9 @@
 namespace bridge {
 struct Colour;
 struct Theme;
+struct Look;
+template <class T> struct List;
+enum class Link;
 } // namespace bridge
 
 namespace look {
@@ -29,6 +32,10 @@ QIcon folder();
 QIcon named(const QString &name, const QColor &colour = QColor());
 // A spot of this colour.
 QIcon dot(const QColor &colour);
+// A small picture of the window in these colours; two themes are one beside the other.
+QIcon window(const bridge::List<bridge::Look> &looks);
+// How a server is connected, null for what is not one.
+QIcon link(bridge::Link link);
 // What an action does (its name, or that of what a menu opens): the desktop's icon for it.
 QIcon action(const QString &id);
 // What a button does: the desktop's icon for it.

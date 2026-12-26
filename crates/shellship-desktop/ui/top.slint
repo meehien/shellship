@@ -28,24 +28,6 @@ component WindowButton inherits Rectangle {
     ta := TouchArea { clicked => { root.clicked(); } }
 }
 
-// Of a window inside the window, at the place where macOS has them. It can only be closed.
-export component MacButtons inherits Rectangle {
-    callback clicked;
-    width: 76px;
-    Rectangle {
-        x: 8px;
-        width: 24px;
-        height: 24px;
-        accessible-role: button;
-        accessible-label: W.close-with-key;
-        accessible-action-default => { root.clicked(); }
-        Rectangle { width: 12px; height: 12px; border-radius: 6px; background: ta.pressed ? C.mac-close-pressed : C.mac-close; }
-        if ta.has-hover: Picture { name: "close"; size: 10px; tone: C.on-mac-close; }
-        ta := TouchArea { clicked => { root.clicked(); } }
-    }
-    for i in 2: Rectangle { x: 34px + i * 20px; width: 12px; height: 12px; border-radius: 6px; background: C.tint-strong; }
-}
-
 // As Windows has them: at the end, as high as the bar.
 export component WindowButtons inherits Rectangle {
     in property <bool> filled;
@@ -53,7 +35,7 @@ export component WindowButtons inherits Rectangle {
     width: 3 * 46px;
     HorizontalLayout {
         WindowButton { sign: "window-minimize"; label: W.minimize; clicked => { Act.window-button(0); } }
-        WindowButton { sign: root.filled ? "window-restore" : "window-maximize"; label: root.filled ? "Restore" : "Maximize"; under-pointer: root.zoom-hover; clicked => { Act.window-button(1); } }
+        WindowButton { sign: root.filled ? "window-restore" : "window-maximize"; label: root.filled ? W.restore : W.maximize; under-pointer: root.zoom-hover; clicked => { Act.window-button(1); } }
         WindowButton { sign: "window-close"; label: W.close-window; closes: true; clicked => { Act.window-button(2); } }
     }
 }

@@ -268,7 +268,7 @@ impl<T: Clone + PartialEq + 'static> List<T> {
             match g.current_button() {
                 // GTK can draw a frame from there.
                 gtk::gdk::BUTTON_PRIMARY if n.is_none() => return (h.press)(n, ctrl, shift),
-                gtk::gdk::BUTTON_PRIMARY if times == 2 && !ctrl && !shift => n.into_iter().for_each(|n| (h.open)(n)),
+                gtk::gdk::BUTTON_PRIMARY if times == 2 => n.into_iter().for_each(|n| (h.open)(n)),
                 gtk::gdk::BUTTON_PRIMARY => (h.press)(n, ctrl, shift),
                 gtk::gdk::BUTTON_SECONDARY => (h.menu)(n, crate::layout::at(&v, x, y)),
                 _ => return,

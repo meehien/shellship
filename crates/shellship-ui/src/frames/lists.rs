@@ -8,7 +8,7 @@ use shellship_model::commands::{self, List};
 use shellship_model::settings::{self, ColumnLayout};
 
 use super::settings::change_columns;
-use crate::sheet::{Btn, Line, Row, RowKind, btn};
+use crate::frame::{Btn, Line, Row, RowKind, btn};
 
 /// The chosen line of each list.
 #[derive(Default)]

@@ -23,6 +23,8 @@ component ToolButton inherits Rectangle {
     in property <bool> pictures: true;
     // Only the icon, where there is no room for more.
     in property <bool> compact;
+    // There is room for the sign of a button that opens a menu.
+    in property <bool> signs;
     in property <bool> grips;
     // Only to measure
     in property <bool> shadow;
@@ -37,6 +39,9 @@ component ToolButton inherits Rectangle {
         accessible-role: button;
         accessible-label: t.label;
         accessible-enabled: t.enabled;
+        accessible-checkable: t.switches;
+        accessible-checked: t.on;
+        accessible-expandable: t.opens;
         accessible-action-default => { if (t.enabled) { Act.tool(t.id, self.absolute-position.x, self.absolute-position.y + self.height); } }
     }
     if t.kind == "separator": Rectangle { width: 1px; height: parent.height - 2 * M.unit; background: C.border; }
@@ -49,10 +54,8 @@ component ToolButton inherits Rectangle {
         icon: t.icon;
         clear: true;
         edited(text) => { Act.narrow(text); }
-        accepted(text) => { self.text = ""; Act.search(text); }
         key(e) => {
-            if (e.text == Key.Escape) { self.text = ""; Act.narrow(""); Act.search-leave(); return accept; }
-            if (e.text == Key.DownArrow) { Act.search-leave(); return accept; }
+            if (Act.search-key(e.text, e.modifiers.control, e.modifiers.alt, e.modifiers.shift, e.modifiers.meta, self.text)) { self.settle(); return accept; }
             reject
         }
         menu(x, y) => { Act.bar-menu(t.place, x, y); }
@@ -62,7 +65,12 @@ component ToolButton inherits Rectangle {
         spacing: 2px;
         alignment: center;
         Rectangle { height: M.tool; Picture { name: t.icon; size: M.tool; tone: t.on ? C.accent-text : C.icon; } }
-        Label { text: t.label; font-size: 11px; horizontal-alignment: center; }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 2px;
+            Label { text: t.label; font-size: 11px; }
+            if t.opens && root.signs: VerticalLayout { alignment: center; Picture { name: "down"; size: 10px; } }
+        }
     }
     lay := HorizontalLayout {
         visible: item && (!under || compact);
@@ -71,11 +79,13 @@ component ToolButton inherits Rectangle {
         spacing: M.unit;
         if item && (compact || (!under && root.pictures)): VerticalLayout { alignment: center; Picture { name: t.icon; size: M.tool; tone: t.on ? C.accent-text : C.icon; } }
         if item && !compact && (t.shown || under || !root.pictures): Label { text: t.label; color: t.on ? C.accent-text : C.text; font-size: under ? 11px : M.font; }
+        // It opens a menu.
+        if item && !compact && t.opens && root.signs: VerticalLayout { alignment: center; Picture { name: "down"; size: 10px; } }
     }
     p := Press {
         enabled: item && t.enabled;
         keys: false;
-        tip: t.tip != "" ? t.tip : t.label;
+        tip: t.tip;
         clicked => { Act.tool(t.id, root.absolute-position.x, root.absolute-position.y + root.height); }
         menu(x, y) => { Act.bar-menu(t.place, x, y); }
     }
@@ -87,10 +97,11 @@ component Slot inherits VerticalLayout {
     in property <bool> under;
     in property <bool> pictures;
     in property <bool> compact;
+    in property <bool> signs;
     in property <bool> grips;
     alignment: center;
     padding-right: shown ? 2px : 0;
-    if shown && t.kind != "flexible": ToolButton { t: t; under: root.under; pictures: root.pictures; compact: root.compact; grips: root.grips; }
+    if shown && t.kind != "flexible": ToolButton { t: t; under: root.under; pictures: root.pictures; compact: root.compact; signs: root.signs; grips: root.grips; }
     if shown && t.kind == "flexible": Between { t: t; grips: root.grips; min-width: 2 * M.unit; horizontal-stretch: 1; height: 28px; }
 }
 
@@ -100,6 +111,8 @@ export component Toolbar inherits Rectangle {
     in property <[Tool]> last;
     in property <bool> under;
     in property <bool> pictures: true;
+    // The button with every menu, the last thing on the bar.
+    in property <Tool> menu;
     in property <bool> more;
     // It is the title bar, with this much room for the buttons of the window.
     in property <bool> blend;
@@ -129,9 +142,18 @@ export component Toolbar inherits Rectangle {
             for t in middle: ToolButton { t: t; under: root.under; pictures: root.pictures; shadow: true; }
             for t in last: ToolButton { t: t; under: root.under; pictures: root.pictures; shadow: true; }
         }
+        // The signs of those that open a menu
+        downs := HorizontalLayout {
+            for t in first: Rectangle { width: t.opens ? 10px + M.unit : 0; }
+            for t in middle: Rectangle { width: t.opens ? 10px + M.unit : 0; }
+            for t in last: Rectangle { width: t.opens ? 10px + M.unit : 0; }
+        }
     }
     property <int> count: first.length + middle.length + last.length;
-    property <bool> compact: full.preferred-width + root.count * 2px + (more ? 38px : 0) > room;
+    property <length> all: full.preferred-width + root.count * 2px + (more ? 38px : 0);
+    property <bool> compact: all > room;
+    // The texts say more than the signs, so these go first.
+    property <bool> signs: all + downs.preferred-width <= room;
     // Without room for all icons, the last ones are in a menu.
     property <int> slots: floor(room / 38px) - (more ? 1 : 0);
     property <int> fit: !compact || count <= slots ? count : slots - 1;
@@ -149,23 +171,23 @@ export component Toolbar inherits Rectangle {
             horizontal-stretch: 1;
             preferred-width: 0;
             if signed: Rectangle { width: 28px; Picture { x: 4px; name: "shellship"; size: M.tool; } }
-            for t[i] in first: Slot { t: t; shown: i < root.fit; under: root.under; pictures: root.pictures; compact: root.compact; grips: root.blend; }
+            for t[i] in first: Slot { t: t; shown: i < root.fit; under: root.under; pictures: root.pictures; compact: root.compact; signs: root.signs; grips: root.blend; }
             // What a flexible space does not take
             Rectangle { horizontal-stretch: 0.001; }
         }
         HorizontalLayout {
-            for t[i] in middle: Slot { t: t; shown: first.length + i < root.fit; under: root.under; pictures: root.pictures; compact: root.compact; grips: root.blend; }
+            for t[i] in middle: Slot { t: t; shown: first.length + i < root.fit; under: root.under; pictures: root.pictures; compact: root.compact; signs: root.signs; grips: root.blend; }
         }
         HorizontalLayout {
             horizontal-stretch: 1;
             preferred-width: 0;
             Rectangle { horizontal-stretch: 0.001; }
-            for t[i] in last: Slot { t: t; shown: first.length + middle.length + i < root.fit; under: root.under; pictures: root.pictures; compact: root.compact; grips: root.blend; }
+            for t[i] in last: Slot { t: t; shown: first.length + middle.length + i < root.fit; under: root.under; pictures: root.pictures; compact: root.compact; signs: root.signs; grips: root.blend; }
             if fit < count: VerticalLayout {
                 alignment: center;
                 Button { icon: "more"; kind: "flat"; enabled: true; keys: false; tip: W.more-buttons; opened(x, y) => { Act.tools-rest(root.fit, x, y); } }
             }
-            if more: VerticalLayout { alignment: center; ToolButton { t: { id: "menu", label: W.menu, icon: "menu", tip: W.menu, enabled: true }; } }
+            if more: VerticalLayout { alignment: center; ToolButton { t: root.menu; compact: true; } }
         }
     }
     if !root.blend: Rectangle { y: root.line-above ? 0 : parent.height - 1px; height: 1px; background: C.line; }
@@ -187,6 +209,7 @@ export component SideTools inherits Rectangle {
     in property <[Tool]> first;
     in property <[Tool]> middle;
     in property <[Tool]> last;
+    in property <Tool> menu;
     in property <bool> more;
     in property <bool> line-at-end;
     property <int> count: first.length + middle.length + last.length;
@@ -222,7 +245,7 @@ export component SideTools inherits Rectangle {
                 alignment: center;
                 Button { icon: "more"; kind: "flat"; enabled: true; keys: false; tip: W.more-buttons; opened(x, y) => { Act.tools-rest(root.fit, x, y); } }
             }
-            if more: HorizontalLayout { alignment: center; ToolButton { t: { id: "menu", label: W.menu, icon: "menu", tip: W.menu, enabled: true }; } }
+            if more: HorizontalLayout { alignment: center; ToolButton { t: root.menu; compact: true; } }
         }
     }
     Rectangle { x: root.line-at-end ? parent.width - 1px : 0; width: 1px; background: C.line; }
@@ -244,7 +267,7 @@ export component Sidebar inherits Rectangle {
             if !p.header: Rectangle {
                 accessible-role: button;
                 accessible-label: p.title;
-                accessible-action-default => { Act.place(i, false); }
+                accessible-action-default => { Act.place(i, false, false, false, false, false); }
             }
             HorizontalLayout {
                 padding-left: M.unit;
@@ -266,21 +289,25 @@ export component Sidebar inherits Rectangle {
                     overflow: elide;
                     may-elide: true;
                 }
-                if p.connected: VerticalLayout { alignment: center; Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: C.good; } }
+                if p.aside != "": Label { text: p.aside; color: C.secondary; font-size: M.small; overflow: elide; may-elide: true; min-width: 0; horizontal-stretch: 0; }
+                // Connected, or on its way there
+                if p.link > 1: VerticalLayout { alignment: center; Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: p.link == 3 ? C.good : C.warning; } }
             }
             if !p.header: Rectangle {
                 accessible-role: list-item;
                 accessible-label: p.title;
                 accessible-description: p.detail;
-                accessible-action-default => { Act.place(i, false); }
+                accessible-action-default => { Act.place(i, false, false, false, false, false); }
             }
             ta := TouchArea {
+                property <KeyboardModifiers> held;
                 enabled: !p.header;
                 pointer-event(e) => {
+                    self.held = e.modifiers;
                     if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) { Act.place-menu(i, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
-                    if (e.kind == PointerEventKind.up && e.button == PointerEventButton.middle) { Act.place(i, true); }
+                    if (e.kind == PointerEventKind.up && e.button == PointerEventButton.middle) { Act.place(i, self.held.control, self.held.alt, self.held.shift, self.held.meta, true); }
                 }
-                clicked => { Act.place(i, false); }
+                clicked => { Act.place(i, self.held.control, self.held.alt, self.held.shift, self.held.meta, false); }
             }
             TipOn { text: p.header ? "" : p.detail; hover: ta.has-hover; place: ta.absolute-position; place-width: ta.width; place-height: ta.height; mouse-x: ta.mouse-x; }
         }
@@ -339,8 +366,12 @@ export component Bottom inherits Rectangle {
     in property <[Job]> jobs;
     in property <[Line]> lines;
     in property <string> empty;
+    // How many there are of each kind, and below the list how they are done.
+    in property <string> about;
+    in property <string> foot;
     in property <int> tick;
     in property <int> last;
+    property <bool> log-shown: current >= 0 && current < panels.length && panels[current].log;
     background: C.panel;
     VerticalLayout {
         Rectangle {
@@ -367,7 +398,7 @@ export component Bottom inherits Rectangle {
                         if p.closes && !M.mac: VerticalLayout { alignment: center; LineButton { tip: W.close; clicked => { Act.panel-close(i); } } }
                     }
                 }
-                Rectangle { horizontal-stretch: 1; }
+                Label { text: root.about; font-size: M.small; color: C.secondary; overflow: elide; may-elide: true; min-width: 0; horizontal-stretch: 1; }
                 for b in buttons: VerticalLayout {
                     alignment: center;
                     Button { b: b; kind: "flat"; opened(x, y) => { Act.panel-button(b.id, x, y); } }
@@ -376,14 +407,28 @@ export component Bottom inherits Rectangle {
             Rectangle { y: parent.height - 1px; height: 1px; background: C.border; }
         }
         Rectangle {
-            if current == 0: ListView {
+            if !log-shown: ListView {
                 for j[i] in jobs: JobRow { j: j; n: i; }
             }
-            if current > 0: log := ListView {
+            if log-shown: log := ListView {
                 property <int> tick: root.tick;
-                function down() { if (self.content-height > self.visible-height) { self.content-y = self.visible-height - self.content-height; } }
+                property <int> which: root.current;
+                property <length> end: min(0px, self.visible-height - self.content-height);
+                // It follows its end until the user goes up in it, and again once it is back there.
+                property <bool> follows: true;
+                property <length> before;
+                property <length> size;
+                function down() { if (self.follows) { self.content-y = self.end; } }
                 changed tick => { self.down(); }
-                changed content-height => { self.down(); }
+                changed end => { self.down(); }
+                changed which => { self.follows = true; self.down(); }
+                changed content-y => {
+                    if (self.content-y <= self.end + 20px) { self.follows = true; }
+                    // The list goes there itself when it learns how high its lines are.
+                    else if (self.content-y > self.before && self.content-height == self.size) { self.follows = false; }
+                    self.before = self.content-y;
+                    self.size = self.content-height;
+                }
                 for l in lines: Rectangle {
                     height: max(20px, one.preferred-height + 4px);
                     one := HorizontalLayout {
@@ -394,6 +439,12 @@ export component Bottom inherits Rectangle {
                 }
             }
             if empty != "": Label { text: empty; color: C.secondary; }
+        }
+        if foot != "": HorizontalLayout {
+            height: 20px;
+            padding-left: 2 * M.unit;
+            padding-right: 2 * M.unit;
+            Label { text: root.foot; font-size: M.small; color: C.secondary; overflow: elide; may-elide: true; }
         }
     }
 }

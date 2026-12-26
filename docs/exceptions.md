@@ -27,6 +27,7 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | `PicturesOnButtons` | Qt | KDE's buttons have a picture beside their words. |
 | `WordsOnButtons` | Qt | KDE's buttons have words where the others have only a picture with a tip. |
 | `LargeIcons` | Qt | KDE's lists have larger icons where the rows are higher. |
+| `SizesOfPictures` | GTK | GTK's lists have the sizes of pictures that GNOME's file manager has, in each of its three views. |
 | `PictureOfPair` | Qt | KDE has a picture for two folders beside each other. |
 
 ## Colors and sizes
@@ -47,7 +48,7 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 
 | Exception | For | Reason |
 |---|---|---|
-| `QuestionsAreWindows` | Qt | A question is a window with a name, a picture and a heading. |
+| `QuestionsHaveNames` | Qt | A question has a name and a picture beside its heading. |
 | `QuestionsWithFields` | GTK | GNOME asks for a name or a password in the same window as yes or no; the message box of Qt has no fields. |
 | `QuestionWithoutHeading` | Windows, macOS | Windows and macOS have the question as the text, and what is done as the title. |
 | `YesInQuestions` | Qt | KDE answers a short question with Yes. |
@@ -65,9 +66,9 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 
 | Exception | For | Reason |
 |---|---|---|
+| `ActionFirst` | Qt, Windows, macOS | KDE and Windows have the button that does something first and Cancel last; GNOME and macOS have them the other way round. |
 | `NoCloseButton` | GTK | The title bar has the button that closes a window, so there is none at the bottom. |
-| `IconsAtButton` | GTK | The icons to choose from open at the button that asks for them. |
-| `WideCommandForm` | GTK | The form for a command is as wide as the settings. |
+| `ChoicesInBars` | GTK | A choice about a table is in the title bar, and one about a text at the bottom. |
 | `SignsInTitleBar` | GTK | The title bar of a list has pictures as buttons. |
 | `NamesBesideFields` | Qt | KDE's forms have the names in a column beside the fields. |
 | `NamesInFields` | GTK | The name of a field is in it while it is empty. |
@@ -76,7 +77,7 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | `StatusKeepsLine` | GTK | The line below the fields has its place while it is empty. |
 | `DotsInHints` | Qt | KDE ends a hint in a field with dots. |
 | `ShortNames` | Qt | A name of a button has no dots where its picture says enough. |
-| `TabsForPages` | Qt | KDE has tabs for two pages; the others have a list at the side. |
+| `TabsForPages` | GTK, Qt | Two pages have tabs; Windows and macOS have a list at the side. |
 | `HeadingAtSide` | Qt | The name of a page is only in the list at the side. |
 | `PagesBelowEachOther` | Qt | The pages that a search finds are below each other. |
 | `PagesForMessages` | GTK | GNOME has a page with a picture, a title and buttons for what went wrong. |
@@ -157,3 +158,97 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | `SidebarHasKeys` | Qt | The sidebar has the keyboard after a click, as all lists of KDE. |
 | `CtrlWalks` | GTK | Ctrl and an arrow key move without selecting, as in all lists of GTK. |
 | `NoKeysInColumns` | GTK | Left and Right are left to GTK in the view of columns. |
+
+## What a version leaves out
+
+| Part | For | Reason |
+|---|---|---|
+| `Drag` | Qt | Qt draws what is dragged itself, also outside the window. |
+| `Badge` | Qt | Only GNOME's rows of keys have badges; here the keys are a table. |
+| `Pane.name_width` | Qt | Qt's list gives the column with the names all that the others leave. |
+| `Row.at` | Qt | Only GNOME has a row in the title bar or at the bottom. |
+| `Row.badges` | Qt | Only GNOME's rows of keys have badges; here the keys are a table. |
+| `Row.warns` | Qt | The problem stands in the line of the status, where the fields do not move. |
+| `Row.opens` | Qt | The lists of keys, commands and workspaces are tables here, and a line opens with a double click. |
+| `Frame.bar` | Qt | Only GNOME has buttons in the title bar. |
+| `Job.stage` | Qt | The text says how a transfer stands. |
+| `Panel.closes` | Qt | The only panel is that of the transfers, and the status bar shows and hides it. |
+| `Panel.kind` | Qt | The only panel is that of the transfers. |
+| `Bottom.log` | Qt | The log and what a command prints have windows of their own. |
+| `Bottom.log_tick` | Qt | The log and what a command prints have windows of their own. |
+| `Summary.summary_part` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
+| `Summary.icon` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
+| `Summary.status` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
+| `Summary.queue` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
+| `Summary.busy` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
+| `Summary.pause` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
+| `Summary.bad` | Qt | The button for what is kept in sync has the picture of a warning then. |
+| `Theme.dark` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
+| `Theme.card` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
+| `Theme.border` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
+| `Theme.faint` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
+| `Theme.hover` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
+| `Theme.tint_strong` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
+| `Theme.trough` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
+| `Theme.small` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
+| `Bottom.log` | GTK | The log is a window of its own. |
+| `Bottom.log_tick` | GTK | The log is a window of its own, which follows its end by itself. |
+| `Panel.closes` | GTK | Only the panel of the transfers exists, and the status bar opens and closes it. |
+| `Panel.kind` | GTK | Only the panel of the transfers exists: the log is a window. |
+| `Bars.menu_titles` | GTK | GTK makes the menu bar with its titles from the menus themselves. |
+| `Frame.form` | GTK | Libadwaita has one kind of form: rows in groups. |
+| `Side.on` | GTK | GTK has the selected line itself. |
+| `Side.sign` | GTK | The state of a server is a dot in its color. |
+| `Line.selected` | GTK | GTK has the selected lines in the model of the list. |
+| `Line.current` | GTK | GTK draws the line with the keyboard itself. |
+| `Entry.current` | GTK | GTK draws the row with the keyboard itself. |
+| `Row.colours` | GTK | The colors to choose from are buttons beside the one that is chosen. |
+| `Row.lines` | GTK | No row has a table in it: the lists are groups of rows. |
+| `Theme.font` | GTK | The size of the text is the desktop's, which GTK follows itself. |
+| `Theme.small` | GTK | The style of small texts is GTK's own. |
+| `Theme.mono` | GTK | The style sheet names the desktop's font for code. |
+| `Theme.window` | GTK | The style sheet has it as a variable. |
+| `Theme.list` | GTK | The style sheet has it as a variable. |
+| `Theme.toolbar` | GTK | The style sheet has it as a variable. |
+| `Theme.sidebar` | GTK | The style sheet has it as a variable. |
+| `Theme.popover` | GTK | The style sheet has it as a variable. |
+| `Theme.card` | GTK | The style sheet has it as a variable. |
+| `Theme.accent` | GTK | The style sheet has it as a variable. |
+| `Theme.accent_text` | GTK | The style sheet has it as a variable. |
+| `Theme.on_accent` | GTK | The style sheet has it as a variable. |
+| `Theme.border` | GTK | The style sheet has it as a variable. |
+| `Theme.zebra` | GTK | The style sheet has it as a variable. |
+| `Theme.secondary` | GTK | The style sheet has it as a variable. |
+| `Theme.faint` | GTK | The style sheet has it as a variable. |
+| `Theme.bar` | GTK | The style sheet has it as a variable. |
+| `Theme.line` | GTK | The style sheet has it as a variable. |
+| `Theme.other_selection` | GTK | The style sheet has it as a variable. |
+| `Theme.icon` | GTK | The style sheet has it as a variable. |
+| `Theme.hover` | GTK | The style sheet has it as a variable. |
+| `Theme.tint` | GTK | The style sheet has it as a variable. |
+| `Theme.tint_strong` | GTK | The style sheet has it as a variable. |
+| `Theme.tab` | GTK | The style sheet has it as a variable. |
+| `Theme.panel` | GTK | The style sheet has it as a variable. |
+| `Theme.trough` | GTK | The style sheet has it as a variable. |
+| `Theme.folder` | GTK | The picture of a folder is a file in this color. |
+| `Column.cut` | Windows, macOS | Slint cuts a text only at its end. |
+| `Bottom.then` | Windows, macOS | A button of the panel opens a menu for what comes after the last job. |
+| `Then` | Windows, macOS | A button of the panel opens a menu for what comes after the last job. |
+| `Row.tools` | Windows, macOS | The items of the toolbar are rows with their buttons. |
+| `Row.lines` | Windows, macOS | Lists in the settings are rows with their buttons, and no tables. |
+| `Row.colours` | Windows, macOS | The menu with the choices of a color shows them itself. |
+| `Row.at` | Windows, macOS | A choice is always among the rows, and never in the title bar. |
+| `Row.opens` | Windows, macOS | A row has a button for each thing it can do, so pressing the row itself opens nothing. |
+| `Frame.kind` | Windows, macOS | It is known before the content is drawn: it says which window the content is in. |
+| `Frame.over` | Windows, macOS | It is known before the content is drawn: it says which window the content is in. |
+| `Frame.bar` | Windows, macOS | The title bar has no buttons but those of the system. |
+| `Frame.tabs` | Windows, macOS | The list at the side is always at the side. |
+| `Frame.log` | Windows, macOS | The log and what a command prints are in the panel at the bottom. |
+| `Frame.form` | Windows, macOS | All forms are rows with the title at one side. |
+| `Frame.below` | Windows, macOS | Nothing is below the lines of a table but the buttons. |
+| `Summary.icon` | Windows, macOS | The status bar has the number of transfers, and the panel their pictures. |
+| `Summary.status` | Windows, macOS | The panel says how far each transfer is. |
+| `Summary.queue` | Windows, macOS | The panel says what waits or went wrong. |
+| `Summary.pause` | Windows, macOS | The panel has the buttons to pause and to resume. |
+| `Job.stage` | Windows, macOS | The picture, the text and the color of a transfer say it already. |
+| `Theme.desktop_icons` | Windows, macOS | Windows and macOS have no icon theme to take pictures from. |
