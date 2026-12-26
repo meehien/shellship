@@ -43,10 +43,6 @@ pub fn open() {
     }
     let w = Rc::new(Window { title, facts, size: RefCell::new("Counting…".into()), found: RefCell::default(), form: RefCell::default(), applying: Cell::new(false), rights: Cell::new(false) });
     super::show(w.clone(), "");
-    if Exception::KeepsHeight.here() {
-        // It keeps the height that it has before the owner and the permissions are known.
-        app().render();
-    }
     w.load(dir, entries);
 }
 
@@ -139,12 +135,8 @@ impl Frame for Window {
         let mut apply = btn("apply", "Apply").primary().when(false);
         let (mut status, mut bad) = (String::new(), false);
         match &*self.found.borrow() {
-            None => {
-                // Only Qt says it in words, see `busy`.
-                if Exception::ReadingInWords.here() && self.rights.get() {
-                    status = "Reading the permissions…".into();
-                }
-            }
+            // `busy` says it.
+            None => {}
             Some(Err(e)) => (status, bad) = (e.clone(), true),
             Some(Ok(p)) => {
                 let f = self.form.borrow();
@@ -165,13 +157,6 @@ impl Frame for Window {
                     shown(if numbers { RowKind::Example } else { RowKind::Value }, ""),
                     shown(RowKind::Example, "Result"),
                 ));
-                // GTK: what is to be said about it stands there, too.
-                let gtk = Exception::SaidInForm.here();
-                if gtk {
-                    let mut said = Row::new(RowKind::Note, "", v.problem.as_deref().or(v.warning).unwrap_or_default());
-                    (said.bad, said.warns) = (v.problem.is_some(), v.problem.is_none() && v.warning.is_some());
-                    rows.push(said);
-                }
                 rows.push(Row::new(RowKind::Text, "mode", "Change").value(f.mode.as_str()).hint("No change").help(MODE_HELP));
                 if p.has_folder() {
                     rows.push(Row::new(RowKind::Switch, "enclosed", "Apply to enclosed items").on(f.enclosed));
@@ -182,23 +167,18 @@ impl Frame for Window {
                     }
                 }
                 (status, bad) = match (&v.problem, v.warning) {
-                    _ if gtk => Default::default(),
                     (Some(p), _) => (p.clone(), true),
                     (None, Some(w)) => (w.into(), false),
                     _ => Default::default(),
                 };
                 apply = apply.when(v.changes && v.problem.is_none() && !self.applying.get());
-                if !Exception::ApplyFromStart.here() {
-                    right.push(apply.clone());
-                }
             }
         }
         // It has its place there from the start.
-        if Exception::ApplyFromStart.here() {
+        if self.rights.get() {
             right.push(apply);
         }
-        // GTK's window is as high as the facts, without a line for the reading; Qt's says it in words.
-        let busy = Exception::ReadingWithSign.here() && self.rights.get() && self.found.borrow().is_none() || !Exception::ReadingInWords.here() && self.applying.get();
+        let busy = self.rights.get() && self.found.borrow().is_none() || self.applying.get();
         View { title: self.title.clone(), form: Exception::NamesBesideFields.here().then_some(Layout::Groups), rows, status, bad, busy, right, ..View::default() }
     }
 

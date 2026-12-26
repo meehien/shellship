@@ -90,8 +90,6 @@ impl Frame for Quick {
     fn view(&self) -> View {
         View {
             title: "Connect to Server".into(),
-            // GTK: each form can go back to a default.
-            resets: Exception::ResetsInForms.here(),
             rows: Row::options(&self.editor.borrow_mut().draft().quick_rows()),
             status: self.wrong.borrow().clone(),
             bad: true,
@@ -192,10 +190,7 @@ impl Window {
             && let Some(done) = self.keep(true)
         {
             self.said.take();
-            // In Qt the window shows it by itself.
-            if !Exception::SavesInSilence.here() {
-                app().toast(&format!("Saved {}", sites::title(&done.server)));
-            }
+            app().toast(&format!("Saved {}", sites::title(&done.server)));
             app().change(FRAMES | SIDE);
         }
     }
@@ -221,8 +216,7 @@ impl Window {
             let sessions = putty_sessions();
             let Some(file) = system().choose("Import Connections", folder, Some(&*sessions).filter(|d| folder && d.is_dir())).await else { return };
             self.said.replace(match siteimport::import(&file) {
-                // Qt's version shows it as it shows what is wrong.
-                Ok(text) => (text, Exception::SavesInSilence.here()),
+                Ok(text) => (text, false),
                 Err(text) => (text, true),
             });
             app().change(FRAMES | SIDE);
@@ -274,7 +268,7 @@ impl Frame for Window {
             side_buttons: if Exception::SignsInTitleBar.here() {
                 vec![sign("new", "add", "New Connection"), sign("import", "document-open-symbolic", "Import from WinSCP, PuTTY or FileZilla…")]
             } else {
-                vec![btn("new", "New").icon("add").pictured("list-add"), btn("import", if Exception::ShortNames.here() { "Import" } else { "Import…" }).pictured("document-import").opens()]
+                vec![btn("new", "New").icon("add").pictured("list-add"), btn("import", "Import…").pictured("document-import").opens()]
             },
             heading: d.title(),
             rows: Row::options(&d.rows()),

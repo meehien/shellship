@@ -218,10 +218,7 @@ impl App {
             t.browser.navigate(loc);
         } else {
             self.pane().open(loc);
-            // In Qt a new tab takes the keyboard, wherever it was.
-            if Exception::NewTabTakesKeys.here() {
-                self.focus();
-            }
+            self.focus();
         }
     }
 
@@ -353,8 +350,7 @@ impl App {
         self.toast.replace((n, text.into()));
         self.change(LAYOUT);
         // Long texts stay longer; in the status bar all stay as long as the desktop's do.
-        // Qt's have the time that its desktop gives to them.
-        let time = Duration::from_millis(if Exception::ToastTime.here() { 6000 } else { 2500 + 40 * text.chars().count() as u64 });
+        let time = Duration::from_millis(2500 + 40 * text.chars().count() as u64);
         shellship_model::exec::after(time, move || app().end_toast(Some(n)));
     }
     /// None: the user pressed it.

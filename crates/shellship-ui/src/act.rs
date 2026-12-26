@@ -181,10 +181,6 @@ pub fn run(id: &str) {
         "show-toolbar" => {
             let on = !settings::peek(|s| s.toolbar.visible);
             settings::update(Change::Toolbar, |s| options::show_bars(s, Some(on), None));
-            // Qt says how it comes back.
-            if !on && Exception::SaysHowToolbarReturns.here() {
-                a.toast("Toolbar hidden: Settings › Show Toolbar shows it again");
-            }
         }
         "show-status-bar" => settings::update(Change::Layout, |s| s.status_bar = !s.status_bar),
         // GTK has it in a window of its own, too; the others only in the settings.
@@ -251,8 +247,7 @@ pub fn item(id: &'static str) -> Item {
 fn named(id: &'static str, label: &str) -> Item {
     let (enabled, on) = state(id);
     let mut i = Item::new(label, move || run(id)).id(id).when(enabled);
-    // Qt's menus do not say that Return opens.
-    if let Some(k) = actions::keys(id).first().map(String::as_str).or(actions::fixed(id)).filter(|k| *k != "Return" || !Exception::NoReturnInMenus.here()) {
+    if let Some(k) = actions::keys(id).first().map(String::as_str).or(actions::fixed(id)) {
         i = i.keys(k);
     }
     match on {
@@ -430,12 +425,7 @@ pub fn head_menu(id: &str, at: (f32, f32)) {
             places.push(Item::new(label, change(Box::new(move |l| l.move_shown(&id, remote, step)))));
         }
     }
-    // GTK has one short title, as it has one list.
-    let gtk = Exception::OneColumnMenu.here();
-    let title = if gtk { "Show Columns" } else if remote { "Columns on Servers" } else { "Columns in Local Folders" };
-    // GTK begins with its place.
-    let mut m = if gtk { std::mem::take(&mut places) } else { Vec::new() };
-    m.push(Item::heading(title));
+    let mut m = vec![Item::heading(if remote { "Columns on Servers" } else { "Columns in Local Folders" })];
     for (c, label) in ColumnLayout::of(remote).filter(|(c, _)| *c != "name") {
         let on = now.shows(c, remote);
         m.push(Item::new(*label, change(Box::new(move |l| l.set_shown(c, remote, !on)))).on(on));

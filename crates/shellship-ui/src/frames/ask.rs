@@ -80,7 +80,7 @@ impl Ask {
     /// Qt: Return gives the answer that changes nothing.
     #[must_use]
     pub fn calm(mut self) -> Ask {
-        self.buttons[0].usual |= Exception::SafeReturn.here();
+        self.buttons[0].usual = true;
         self
     }
 }
@@ -200,17 +200,6 @@ pub async fn ask(q: Ask) -> Option<Answer> {
 pub async fn sure((window, icon): (&str, &'static str), title: &str, text: &str, yes: Btn) -> bool {
     let id = yes.id.to_string();
     ask(Ask::sure(title, text, yes).within(window, icon).short().calm()).await.is_some_and(|a| a.button == id)
-}
-
-impl Btn {
-    /// Qt's version answers a short question with "Yes".
-    #[must_use]
-    pub(crate) fn or_yes(mut self) -> Btn {
-        if Exception::YesInQuestions.here() {
-            self.label = "Yes".into();
-        }
-        self
-    }
 }
 
 /// A text to be read, with the way out.

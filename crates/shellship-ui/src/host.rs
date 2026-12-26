@@ -52,10 +52,8 @@ impl Prompts for Questions {
         // GNOME has no color on a button that only closes.
         let ok = btn("ok", "OK");
         let mut q = Ask::new(host, text, vec![if Exception::PlainOk.here() { ok } else { ok.primary() }]).within(host, "information").short();
-        if Exception::PassingNotice.here() {
-            // ssh does not say when it is over.
-            q = q.passing();
-        }
+        // ssh does not say when it is over.
+        q = q.passing();
         exec::spawn_local(async move {
             ask(q).await;
         });
@@ -70,15 +68,12 @@ impl Prompts for Questions {
             let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.contains("continue connecting")).collect();
             let text = "ShellShip has not connected to this server before. Compare the fingerprint of its key with the one from the server's administrator.";
             let mut q = Ask::new(&format!("Trust {host}?"), text, vec![btn("cancel", "Cancel"), btn("trust", "Trust and Connect").primary()]).within("Unknown Server", "question");
-            q.code = lines.join("\n");
-            if Exception::SafeHostKey.here() {
-                // What is to be compared alone, and nothing is trusted by a Return too many.
-                q.more = std::mem::take(&mut q.code);
-                let finger = lines.iter().find(|l| l.contains("fingerprint is")).map_or("", |l| l.trim_end_matches('.'));
-                // Qt: a part of the text.
-                if Exception::NoCodeInQuestions.here() { q.text += &format!("\n\n{finger}") } else { q.code = finger.into() }
-                q.buttons[0].usual = true;
-            }
+            // What is to be compared alone, and nothing is trusted by a Return too many.
+            q.more = lines.join("\n");
+            let finger = lines.iter().find(|l| l.contains("fingerprint is")).map_or("", |l| l.trim_end_matches('.'));
+            // Qt: a part of the text.
+            if Exception::NoCodeInQuestions.here() { q.text += &format!("\n\n{finger}") } else { q.code = finger.into() }
+            q.buttons[0].usual = true;
             ask(q).await.is_some_and(|a| a.button == "trust")
         })
     }
@@ -177,14 +172,12 @@ pub struct Printed {
     pub running: Cell<bool>,
     /// It was told to end.
     pub stopped: Cell<bool>,
-    /// How it ended.
-    pub end: RefCell<String>,
     pub stop: Box<dyn Fn()>,
 }
 
 impl Printed {
     fn new(title: &str, stop: Box<dyn Fn()>) -> Rc<Printed> {
-        Rc::new(Printed { title: title.into(), text: RefCell::default(), running: Cell::new(true), stopped: Cell::new(false), end: RefCell::default(), stop })
+        Rc::new(Printed { title: title.into(), text: RefCell::default(), running: Cell::new(true), stopped: Cell::new(false), stop })
     }
 
     pub fn end(&self) {
@@ -222,15 +215,13 @@ impl Output for Writer {
     }
     fn finished(&self, how: &str) {
         if let Some(p) = self.0.upgrade() {
-            // GTK says it at the bottom of the window.
-            if !Exception::EndInStatus.here() {
+            {
                 let mut t = p.text.borrow_mut();
                 if !t.is_empty() && !t.ends_with('\n') {
                     t.push('\n');
                 }
                 t.push_str(how);
             }
-            p.end.replace(how.into());
             p.running.set(false);
             p.changed();
         }

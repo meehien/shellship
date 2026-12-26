@@ -4,7 +4,6 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::exceptions::Exception;
 use crate::app::app;
 use crate::host::Printed;
 use crate::frame::{At, Line, Frame, View, btn, sign};
@@ -35,8 +34,7 @@ impl Frame for Output {
             title: p.title.clone(),
             log: true,
             count: self.lines.borrow().len(),
-            // Qt has the end in the text.
-            status: if running { "Running…".into() } else { Exception::EndInStatus.or(p.end.borrow().clone(), String::new()) },
+            status: if running { "Running…".into() } else { String::new() },
             left: vec![sign("copy", "copy", "Copy All").worded("copy")],
             right: vec![if running { btn("stop", "Stop").pictured("stop").when(!p.stopped.get()) } else { btn("end", "Close") }],
             ..View::default()

@@ -9,13 +9,10 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | `OwnMenuBarSetting` | GTK | GNOME's programs have no menu bar, so the setting for it is another one and is off at first. |
 | `MenuInTitleBar` | GTK | The menu is always in the title bar, therefore no menu has to offer a way back to it. |
 | `PicturesInMenus` | Qt | KDE's menus have a picture for each entry. |
-| `NoReturnInMenus` | Qt | KDE's menus do not say that Return opens a file. |
 | `ToolbarWindow` | GTK | GNOME customizes a toolbar in a window of its own; the others in the settings. |
 | `ToolbarByDragging` | GTK, Qt | The items of the toolbar are dragged to their places; Windows and macOS have lists for them. |
 | `ToolsAsDrawn` | GTK | The items to drag look as they do on the toolbar. |
 | `ToolbarInSettings` | Qt | The items to drag are above the options for the toolbar, and what is done with one is short as they are dragged. |
-| `SaysHowToolbarReturns` | Qt | KDE's programs say how a hidden bar comes back. |
-| `OneColumnMenu` | GTK | The menu of the column titles has one short title and begins with the place of the column. |
 
 ## Pictures
 
@@ -51,16 +48,9 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | `QuestionsHaveNames` | Qt | A question has a name and a picture beside its heading. |
 | `QuestionsWithFields` | GTK | GNOME asks for a name or a password in the same window as yes or no; the message box of Qt has no fields. |
 | `QuestionWithoutHeading` | Windows, macOS | Windows and macOS have the question as the text, and what is done as the title. |
-| `YesInQuestions` | Qt | KDE answers a short question with Yes. |
-| `SafeReturn` | Qt | Return gives the answer that changes nothing. |
 | `PlainOk` | GTK | GNOME colors only a button that begins something, not OK or Quit. |
-| `DangerLast` | GTK | What cannot be undone has the color and is the last button. |
-| `SafeHostKey` | GTK, Qt | Only the fingerprint is seen at first, and Return does not trust an unknown server. |
 | `NoCodeInQuestions` | Qt | The message box of Qt has no text in the font of a terminal. |
-| `PassingNotice` | GTK, Qt | A notice of ssh does not hold up the other windows. |
-| `ShortQuestions` | GTK | A question has a short title and says everything below it. |
 | `NoticeOfDesktop` | Qt | What has ended is said by the desktop's own notice. |
-| `SavesInSilence` | Qt | KDE's windows show that something was saved and say only what went wrong. |
 
 ## Windows
 
@@ -73,68 +63,31 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | `NamesBesideFields` | Qt | KDE's forms have the names in a column beside the fields. |
 | `NamesInFields` | GTK | The name of a field is in it while it is empty. |
 | `PassphraseHints` | each its own | The fields for a new passphrase have their names in them, beside them or above them. |
-| `ResetsInForms` | GTK | A form can go back to its defaults, as the settings can. |
-| `StatusKeepsLine` | GTK | The line below the fields has its place while it is empty. |
-| `DotsInHints` | Qt | KDE ends a hint in a field with dots. |
-| `ShortNames` | Qt | A name of a button has no dots where its picture says enough. |
 | `TabsForPages` | GTK, Qt | Two pages have tabs; Windows and macOS have a list at the side. |
-| `HeadingAtSide` | Qt | The name of a page is only in the list at the side. |
-| `PagesBelowEachOther` | Qt | The pages that a search finds are below each other. |
 | `PagesForMessages` | GTK | GNOME has a page with a picture, a title and buttons for what went wrong. |
 | `LogInWindow` | GTK, Qt | The log and what a command prints have a window; Windows and macOS have them in the panel at the bottom. |
-| `EndInStatus` | GTK | How a command has ended is at the bottom of its window and not in the text. |
 | `ShortLog` | GTK | GTK's view of a text becomes slow with more than 2 MB. |
-| `ErrorsAsText` | Qt | Errors are a text to select, so there is no button to copy them. |
-| `ErrorsWithContext` | GTK | An error of the keyring says what it is about. |
-| `PreviewAtOnce` | Qt | The window for a preview opens before the file is there. |
 | `AboutOfKde` | Qt | The window about the program has KDE's layout, with links. |
-| `BareQuickOpen` | Qt | Quick Open is only the field and the list. |
-| `QuickOpenAsShown` | GTK | Quick Open begins with what the lists show, in their order. |
 | `SumsBelowNames` | GTK | The checksums are below the names, so that they are never cut. |
 | `SumsWithResult` | Qt | The checksums have a column that says in words if they are the same. |
 | `FactsAsRows` | GTK | Facts are groups of rows, as in GNOME's windows. |
 | `FactsInForm` | Qt | Facts are a form or a table with titles. |
 | `KeysAsRows` | GTK | The SSH keys are rows that open, with their buttons in them. |
 | `KeyDetailsBelow` | Qt | The table of SSH keys has two columns, and the rest is below the name. |
-| `TrashAlone` | Qt | What removes a key stands alone in the menu. |
 | `ButtonsBelowStore` | Windows, macOS | The buttons of the key store have a line of their own, because the rows have little room. |
 | `WorkspacesAsRows` | GTK | The workspaces are rows with their buttons, and a field for a new one. |
-| `WorkspacesByName` | Qt | The list of workspaces has only their names. |
 | `ColumnsInOrder` | GTK | The columns are one list that is brought into order. |
 | `RowsOpen` | GTK | A row opens its form when it is pressed, and what adds one is a sign beside the title. |
 | `ListsAsTables` | Qt | Columns, commands and editors are tables with buttons. |
-| `SettingsMadeAnew` | GTK | After an import the window with the settings opens again. |
-| `SettingsFromFirstPage` | Qt | After an import the settings show their first page. |
-| `KeepsHeight` | GTK | Get Info keeps the height it has before the permissions are known. |
-| `ReadingInWords` | Qt | Get Info says in words that it reads the permissions. |
-| `ReadingWithSign` | Windows, macOS | Get Info has a sign that turns while it reads the permissions. |
 | `ResultOfPermissions` | each its own | The permissions as letters are a note, a value or a row with a title. |
-| `SaidInForm` | GTK | What is wrong with the permissions is said below the boxes. |
-| `ApplyFromStart` | Qt | The button that applies the permissions has its place from the start. |
 
 ## The lists of files
 
 | Exception | For | Reason |
 |---|---|---|
-| `BesideByName` | GTK | In the view of columns the enclosing folders are by name, however the files are sorted. |
-| `BesidePlain` | Qt | In the view of columns files and folders are in one order beside the list. |
-| `OnePictureBeside` | Qt | Beside the list all files have the same picture. |
 | `WideColumns` | GTK | The view of columns is wide and scrolls: three enclosing folders, and a folder in the last column opens. |
-| `UpIsFolder` | GTK | GNOME gives the row for the enclosing folder the kind Folder. |
-| `UpCells` | each its own | What a file manager says about the enclosing folder: size and kind, only the kind, or nothing. |
-| `UpInColumns` | GTK | The row for the enclosing folder is in the view of columns, too. |
-| `UpIsDim` | GTK | The row for the enclosing folder is dim and has no tip. |
-| `FewerKinds` | GTK | GNOME names an unknown kind of file with fewer words. |
-| `LoadsInSilence` | Qt | A list stays as it is until loading takes a moment. |
-| `WordsAreCovered` | Qt | Another kind of list covers the words about an empty folder. |
 | `NothingPicked` | Qt | No row is marked before the user has chosen one. |
 | `TipsWithoutName` | GTK | GTK shows a name that is cut by itself, so a tip says only what the row does not. |
-| `CountsWhileLoading` | Qt | The status bar counts the list while the next folder loads. |
-| `CountsFiltered` | Qt | The status bar also counts what a filter or a tag leaves out. |
-| `NoSizeOfNothing` | GTK | The status bar leaves out a size of nothing. |
-| `EmptyOnlyAlone` | GTK | A folder is called empty only where the enclosing one is not in the list. |
-| `HomeAsTilde` | GTK | GNOME writes ~ for the home folder. |
-| `NoServerInPath` | Qt | The path of a new connection is ~, as the tab has the name of the server. |
 | `FolderInCaption` | Windows, macOS | The title of the window has the folder, because the taskbar shows it. |
 
 ## Jobs
@@ -144,17 +97,12 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | `ChoiceForThen` | GTK, Qt | What comes after the last job is a choice below the list; Windows and macOS have a button for it. |
 | `FirstJobInStatusBar` | GTK | The status bar has the first job with its buttons. |
 | `JobsCounted` | Qt | The status bar counts the jobs that are left and says how much of all is done. |
-| `FullBarWhenDone` | Qt | The bar of a job stays and is full at the end, as all lines have the same height. |
-| `StateInWords` | Qt | The picture of a job says what is done, and its text how it ended. |
 
 ## Keyboard and mouse
 
 | Exception | For | Reason |
 |---|---|---|
-| `ToastTime` | Qt | A message stays for six seconds, as KDE's do. |
-| `NewTabTakesKeys` | Qt | A new tab takes the keyboard. |
 | `GtkMovesKeys` | GTK | The keyboard goes only where GTK takes it. |
-| `FilterTakesFirst` | GTK | The first file that a filter finds is always selected. |
 | `SidebarHasKeys` | Qt | The sidebar has the keyboard after a click, as all lists of KDE. |
 | `CtrlWalks` | GTK | Ctrl and an arrow key move without selecting, as in all lists of GTK. |
 | `NoKeysInColumns` | GTK | Left and Right are left to GTK in the view of columns. |

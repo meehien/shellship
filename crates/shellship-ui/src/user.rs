@@ -181,9 +181,6 @@ user! {
         let t = app().tab();
         if !keep {
             t.end_filter();
-        } else if Exception::FilterTakesFirst.here() {
-            // GTK: the first one that is found, always.
-            t.first();
         } else if t.chosen().is_empty() {
             t.step(1, false);
         }

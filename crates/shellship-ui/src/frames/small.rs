@@ -45,12 +45,8 @@ struct QuickOpen {
 pub fn quick_open(text: &str) {
     let a = app();
     // The active pane comes first.
-    let gtk = Exception::QuickOpenAsShown.here();
-    let there = |t: &crate::list::Tab| match gtk {
-        // What its lists show, in their order.
-        true => (0..t.count()).filter_map(|n| t.entry(n)).filter(|e| !e.is_parent_row()).collect(),
-        false => t.browser.entries().to_vec(),
-    };
+    // What the lists show, in their order.
+    let there = |t: &crate::list::Tab| (0..t.count()).filter_map(|n| t.entry(n)).filter(|e| !e.is_parent_row()).collect();
     let panes: Vec<_> = [a.tab(), a.other().tab()].iter().map(|t| (t.loc(), there(t))).collect();
     let all = quickopen::candidates(&panes, |e| crate::list::icon_of(e, None));
     let q = Rc::new(QuickOpen { all, found: RefCell::default(), text: RefCell::default(), current: Cell::new(0) });
@@ -75,13 +71,11 @@ impl Frame for QuickOpen {
         let count = self.found.borrow().len();
         View {
             title: "Quick Open".into(),
-            // Qt marks a hint for a field with dots.
-            find: Some((if Exception::DotsInHints.here() { "Folder, file, favorite or server…" } else { "Folder, file, favorite or server" }.into(), self.text.borrow().clone())),
+            find: Some(("Folder, file, favorite or server".into(), self.text.borrow().clone())),
             columns: vec![col("", 1.0)],
             count,
             tall: true,
-            // Qt's is only the field and the list.
-            right: if Exception::BareQuickOpen.here() { Vec::new() } else { vec![btn("close", "Close"), btn("open", "Open").primary().when(count > 0)] },
+            right: vec![btn("close", "Close"), btn("open", "Open").primary().when(count > 0)],
             ..View::default()
         }
     }
@@ -164,8 +158,7 @@ impl Frame for QuickSelect {
                 Row::new(RowKind::Line, "pattern", name("Pattern")).hint("*.php *.js, README*").value(p.as_str()),
                 Row::new(RowKind::Choice, "how", name("What happens")).choices(HOW.map(|(v, l)| (v.into(), l.into())).to_vec()).value(how),
             ],
-            // GTK: it keeps its line, so that nothing moves.
-            status: if Exception::StatusKeepsLine.here() && p.trim().is_empty() { " ".into() } else { format!("{n} match{}", if n == 1 { "" } else { "es" }) },
+            status: format!("{n} match{}", if n == 1 { "" } else { "es" }),
             right: vec![btn("close", "Cancel"), btn("select", "Select").primary().when(!p.trim().is_empty())],
             ..View::default()
         }
@@ -294,18 +287,13 @@ impl Frame for Workspaces {
             count,
             tall: true,
             empty: "No workspaces yet".into(),
-            // The names of Qt's buttons are short.
-            left: vec![btn("save", "Save Current Tabs…").pictured("document-save"), btn("delete", if Exception::ShortNames.here() { "Delete" } else { "Delete…" }).when(one).pictured("edit-delete")],
+            left: vec![btn("save", "Save Current Tabs…").pictured("document-save"), btn("delete", "Delete…").when(one).pictured("edit-delete")],
             right: vec![btn("close", "Close"), btn("open", "Open").primary().when(one).pictured("document-open")],
             ..View::default()
         }
     }
     fn line(&self, n: usize) -> Line {
         let Some(w) = all_workspaces().into_iter().nth(n) else { return Line::blank() };
-        if Exception::WorkspacesByName.here() {
-            // Its lines have one height.
-            return Line { cells: vec![w.name], icon: "project-development".into(), ..Line::blank() };
-        }
         let tabs = w.panes.iter().flat_map(|(t, _)| t);
         let count = tabs.clone().count();
         let some: Vec<String> = tabs.filter_map(|t| shellship_model::tablook::location(t)).map(|l| l.display()).take(4).collect();
@@ -354,7 +342,7 @@ impl Frame for Workspaces {
                 let Some(name) = all_workspaces().into_iter().nth(n).map(|w| w.name) else { return };
                 let question = format!("Delete the workspace “{name}”?");
                 // Qt asks in a window with a name.
-                let sure = if Exception::QuestionsHaveNames.here() { !settings::peek(|s| s.confirm_remove) || sure(("Delete Workspace", "question"), &question, "", btn("delete", "Delete").danger().or_yes()).await } else { super::connection::may_remove(&name, "").await };
+                let sure = if Exception::QuestionsHaveNames.here() { !settings::peek(|s| s.confirm_remove) || sure(("Delete Workspace", "question"), &question, "", btn("delete", "Delete").danger()).await } else { super::connection::may_remove(&name, "").await };
                 if sure {
                     settings::update(Change::Session, |s| s.workspaces.retain(|w| w.name != name));
                     redraw();
@@ -565,9 +553,8 @@ impl Frame for Page {
 
 pub fn errors(all: &[String]) {
     let title = if all.len() == 1 { "1 Error".into() } else { format!("{} Errors", all.len()) };
-    // Qt shows it as a text that can be selected.
-    let left = if Exception::ErrorsAsText.here() { Vec::new() } else { vec![sign("copy", "copy", "Copy All")] };
-    Page::show("errors", Text { title, text: Some(all.join("\n")), mono: !Exception::ErrorsAsText.here(), left, right: vec![btn("close", "Close").primary()], ..Text::default() });
+    let left = vec![sign("copy", "copy", "Copy All").worded("edit-copy")];
+    Page::show("errors", Text { title, text: Some(all.join("\n")), mono: true, left, right: vec![btn("close", "Close").primary()], ..Text::default() });
 }
 
 /// What there is to see of a file.
@@ -587,9 +574,10 @@ fn read(name: &str, file: &Path, t: &mut Text) -> bool {
 }
 
 /// Qt's window is there at once, with the name above the content, and no button: Space and Escape close it.
-fn preview_at_once(dir: &Location, e: FileEntry) {
+/// Its window opens at once and is filled when the file is there.
+fn preview_of(dir: &Location, e: FileEntry) {
     let size = fmt::human_size(e.size);
-    let first = Text { title: e.name.clone(), heading: e.name.clone(), status: format!("{} · {size}", dir.display()), empty: "Loading…".into(), ..Text::default() };
+    let first = Text { title: e.name.clone(), status: format!("{} · {size}", dir.display()), empty: "Loading…".into(), right: vec![btn("close", "Close").primary()], ..Text::default() };
     let p = Page::show("preview", first);
     let from = dir.join(&e.name);
     spawn_local(async move {
@@ -611,26 +599,7 @@ pub fn preview() {
     let t = app().tab();
     let Some(e) = t.chosen().into_iter().find(|e| !e.is_dir) else { return app().toast("Select a file to preview") };
     let dir = t.loc();
-    if Exception::PreviewAtOnce.here() {
-        // Its window opens at once and fills later; the others wait for the file.
-        return preview_at_once(&dir, e);
-    }
-    spawn_local(async move {
-        let file = match reader::fetch(&dir.join(&e.name), e.size).await {
-            Ok(f) => f,
-            Err(why) => return app().toast(&format!("Can't preview: {why}")),
-        };
-        let mut t = Text { title: e.name.clone(), status: format!("{} · {}", dir.display(), fmt::human_size(e.size)), right: vec![btn("close", "Close").primary()], ..Text::default() };
-        let mut size = if read(&e.name, &file, &mut t) { "preview" } else { "answer" };
-        // GTK shows it as a page of its preview.
-        if size == "answer" && Exception::PagesForMessages.here() {
-            (t.icon, t.heading, t.text) = (crate::list::icon_of(&e, None), e.name.clone(), Some(format!("{} · no preview for this kind of file", fmt::human_size(e.size))));
-            size = "preview";
-        } else if size == "answer" {
-            (t.icon, t.text) = (crate::list::icon_of(&e, None), Some("There is no preview for this kind of file.".into()));
-        }
-        Page::show(size, t);
-    });
+    preview_of(&dir, e);
 }
 
 struct About;
@@ -686,7 +655,7 @@ impl Frame for Copying {
     fn view(&self) -> View {
         let f = self.form.borrow();
         // GTK: each form can go back to a default.
-        View { title: f.title().into(), rows: Row::options(&f.rows()), resets: Exception::ResetsInForms.here(), right: vec![btn("close", "Cancel"), btn("copy", "Copy").primary()], ..View::default() }
+        View { title: f.title().into(), rows: Row::options(&f.rows()), right: vec![btn("close", "Cancel"), btn("copy", "Copy").primary()], ..View::default() }
     }
     fn set(self: Rc<Self>, id: &str, value: &str) {
         self.form.borrow_mut().set(id, value);

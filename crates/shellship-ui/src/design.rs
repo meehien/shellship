@@ -43,8 +43,8 @@ pub(crate) fn stand(frame: &dyn Frame) -> Stand {
     match frame.size() {
         "quick-open" => Stand::Palette,
         "answer" => Stand::Question,
-        "form" | "command" => Stand::Form,
-        "tool-form" | "tool-list" | "sync" | "saved" => Stand::Task,
+        "form" | "command" | "tool-form" => Stand::Form,
+        "tool-list" | "sync" | "saved" => Stand::Task,
         "preview" | "errors" | "checksums" | "checksums-two" | "info" | "shortcuts" | "server" => Stand::Reader,
         _ => Stand::Page,
     }

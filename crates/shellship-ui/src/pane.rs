@@ -358,8 +358,7 @@ impl Pane {
         let crumbs = loc.crumbs();
         let last = crumbs.len().saturating_sub(1);
         let crumbs = crumbs.into_iter().enumerate().map(|(i, (text, to))| draw::Crumb {
-            // The login folder of a server has no path before it answers. Qt's tab has the server's name.
-            text: if Exception::NoServerInPath.here() && to.path_string().is_empty() { "~".into() } else { text },
+            text,
             tip: to.display(),
             last: i == last,
             // The first one is the root, which is a sign by itself.

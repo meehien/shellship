@@ -131,8 +131,6 @@ impl Frame for Window {
             title: t.title(),
             rows: t.rows().iter().map(Row::option).collect(),
             halves: t.halves(),
-            // GTK: each form can go back to a default.
-            resets: Exception::ResetsInForms.here(),
             columns: t.columns().into_iter().map(|c| col(c, 1.0)).collect(),
             count: t.count(),
             // The tables of KDE have the stripes that the lists of files have.

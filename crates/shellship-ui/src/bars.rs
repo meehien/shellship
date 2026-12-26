@@ -243,8 +243,7 @@ impl Bars {
                 false if path.parent().is_none() => "drive-harddisk-root",
                 false => "drive-harddisk",
             };
-            // GNOME says where it is as its files do.
-            let detail = Exception::HomeAsTilde.or(places::tilde(&path), path.display().to_string());
+            let detail = places::tilde(&path);
             let title = if name.is_empty() { crate::words::FILE_SYSTEM.into() } else { name };
             rows.push(Place { title, aside: detail.clone(), detail, icon: icon.into(), ..Place::blank() });
             spots.push(Spot::Place(Location::Local(path).encode(), false));
@@ -714,8 +713,7 @@ fn job(j: &Rc<Job>) -> draw::Job {
         State::Done => b.push(remove()),
         State::Failed(_) | State::Stopped => b.extend([sign("retry", "reload", "Retry"), remove()]),
     }
-    // Qt's bar stays, and is full then.
-    let part = if Exception::FullBarWhenDone.here() && state == State::Done { Some(1.0) } else { jobs::fraction(j) };
+    let part = jobs::fraction(j);
     draw::Job {
         title: format!("{}{}", j.verb(), j.title()),
         route: j.route(),
@@ -728,17 +726,15 @@ fn job(j: &Rc<Job>) -> draw::Job {
             State::Stopped => Stage::Stopped,
         },
         icon: match &state {
-            // Qt's shows what is done, and its text how it ended.
-            State::Done if !Exception::StateInWords.here() => "check".into(),
-            State::Failed(_) if !Exception::StateInWords.here() => Exception::SymbolicPictures.or("error", "warning").into(),
-            State::Stopped if !Exception::StateInWords.here() => "stop".into(),
+            State::Done => "check".into(),
+            State::Failed(_) => Exception::SymbolicPictures.or("error", "warning").into(),
+            State::Stopped => "stop".into(),
             _ => look::of(j.icon()).into(),
         },
         status: jobs::status(j),
         fraction: part.unwrap_or(0.0) as f32,
         busy: part.is_none() && state == State::Running,
-        // Qt's lines are all as high as the others.
-        bar: (Exception::FullBarWhenDone.here() || matches!(state, State::Running | State::Paused)) && !waits,
+        bar: matches!(state, State::Running | State::Paused) && !waits,
         bad: matches!(state, State::Failed(_)),
         buttons: b,
         made: Made::new(),

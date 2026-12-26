@@ -97,33 +97,34 @@
 1146  768  114   30 QToolButton No transfers
 
 == quick-open: Quick Open 532 x 432
-  10   10  512   32 QLineEdit (Folder, file, favorite or server…)
-  12   50  487   30 cell a rather long name of a file that has to fit somewhere.txt  —  ~
-  12   80  487   30 cell photo.jpg  —  ~
-  12  110  487   30 cell folder  —  ~
-  12  140  487   30 cell two.txt  —  ~
-  12  170  487   30 cell .ssh  —  ~
-  12  200  487   30 cell a file.txt  —  ~
-  12  230  487   30 cell link  —  ~
-  12  260  487   30 cell other  —  ~
-  12  290  487   30 cell pack.tar.gz  —  ~
+  10   10  512   32 QLineEdit (Folder, file, favorite or server)
+  12   50  487   30 cell .ssh  —  ~
+  12   80  487   30 cell folder  —  ~
+  12  110  487   30 cell other  —  ~
+  12  140  487   30 cell a file.txt  —  ~
+  12  170  487   30 cell a rather long name of a file that has to fit somewhere.txt  —  ~
+  12  200  487   30 cell link  —  ~
+  12  230  487   30 cell pack.tar.gz  —  ~
+  12  260  487   30 cell photo.jpg  —  ~
+  12  290  487   30 cell two.txt  —  ~
   12  320  487   30 cell nobody  —  ~
   12  350  487   30 cell Backup  —  Server
-  12  380  487   30 cell web  —  Server
-  12  410  487   30 cell shellship-reference  —  /tmp/shellship-reference
+ 348  388   84   34 QPushButton Open
+ 438  388   84   34 QPushButton &Close
 
-== add-favorite: Add to Favorites 532 x 232
- 292   13  230   32 QLineEdit (home ↔ other)
-  10   13   43   32 QLabel Name
- 292   57  230   34 QPushButton Default
-  10   57   33   34 QLabel Icon
- 292  103  230   32 QLineEdit ~
-  10  103   63   32 QLabel Left pane
- 292  147  230   32 QLineEdit ~/other
-  10  147   72   32 QLabel Right pane
-  10  188  116   34 QPushButton Only This Folder
- 348  188   84   34 QPushButton Add
- 438  188   84   34 QPushButton &Close
+== add-favorite: Add to Favorites 532 x 262
+  10   10  512   24 QLabel Add to Favorites
+ 292   43  230   32 QLineEdit (home ↔ other)
+  10   43   43   32 QLabel Name
+ 292   87  230   34 QPushButton Default
+  10   87   33   34 QLabel Icon
+ 292  133  230   32 QLineEdit ~
+  10  133   63   32 QLabel Left pane
+ 292  177  230   32 QLineEdit ~/other
+  10  177   72   32 QLabel Right pane
+  10  218  116   34 QPushButton Only This Folder
+ 348  218   84   34 QPushButton Add
+ 438  218   84   34 QPushButton &Close
 
 == open-with: Open 0 Files With 700 x 756
  382   13  308   32 QLineEdit (A part of its name)
@@ -137,7 +138,8 @@
  606  712   84   34 QPushButton &Close
 
 == preview: a file.txt 840 x 684
-  10   10  820   18 QLabel <b>a file.txt</b> — ~ · 0 B
+  10  616  820   18 QLabel ~ · 0 B
+ 746  640   84   34 QPushButton &Close
 
 == copy-with-options: Copy 0 Items to “other” 560 x 363
   10   10  540   24 QLabel Copy 0 Items to “other”
@@ -210,13 +212,14 @@
  236   78   84   34 QPushButton Create
  326   78   84   34 QPushButton &Cancel
 
-== new-link: New Symbolic Link 532 x 142
- 292   13  230   32 QLineEdit ()
-  10   13   58   32 QLabel Leads to
- 292   57  230   32 QLineEdit New Link
-  10   57   43   32 QLabel Name
- 348   98   84   34 QPushButton disabled Create
- 438   98   84   34 QPushButton &Close
+== new-link: New Symbolic Link 532 x 172
+  10   10  512   24 QLabel New Symbolic Link
+ 292   43  230   32 QLineEdit ()
+  10   43   58   32 QLabel Leads to
+ 292   87  230   32 QLineEdit New Link
+  10   87   43   32 QLabel Name
+ 348  128   84   34 QPushButton disabled Create
+ 438  128   84   34 QPushButton &Close
 
 == rename: Rename 0 Items 700 x 756
  382   13  308   32 QLineEdit ()
@@ -273,13 +276,14 @@
  106   80   84   34 QPushButton Delete
  196   80   84   34 QPushButton &Cancel
 
-== compress: Compress 0 Items 532 x 142
- 292   13  230   32 QLineEdit home
-  10   13   43   32 QLabel Name
- 292   57  230   32 QComboBox zip, which every system can open of 0
-  10   57   50   32 QLabel Format
- 348   98   84   34 QPushButton Compress
- 438   98   84   34 QPushButton &Close
+== compress: Compress 0 Items 532 x 172
+  10   10  512   24 QLabel Compress 0 Items
+ 292   43  230   32 QLineEdit home
+  10   43   43   32 QLabel Name
+ 292   87  230   32 QComboBox zip, which every system can open of 0
+  10   87   50   32 QLabel Format
+ 348  128   84   34 QPushButton Compress
+ 438  128   84   34 QPushButton &Close
 
 == checksums: Checksums of 0 Files 728 x 432
   83   10   90   32 QComboBox SHA-0 of 0
@@ -429,17 +433,18 @@
  202  496   84   34 QPushButton Clear
  718  496   84   34 QPushButton &Close
 
-== tab-options: Tab Options 532 x 228
- 292   13  230   32 QLineEdit (Local)
-  10   13   43   32 QLabel Name
- 292   57  230   34 QPushButton Default
-  10   57   33   34 QLabel Icon
- 292  103  230   32 QComboBox None of 0
-  10  103   39   32 QLabel Color
- 498  149   24   24 QCheckBox on 
-  10  147   49   28 QLabel Pinned
- 348  184   84   34 QPushButton &Apply
- 438  184   84   34 QPushButton &Close
+== tab-options: Tab Options 532 x 258
+  10   10  512   24 QLabel Tab Options
+ 292   43  230   32 QLineEdit (Local)
+  10   43   43   32 QLabel Name
+ 292   87  230   34 QPushButton Default
+  10   87   33   34 QLabel Icon
+ 292  133  230   32 QComboBox None of 0
+  10  133   39   32 QLabel Color
+ 498  179   24   24 QCheckBox on 
+  10  177   49   28 QLabel Pinned
+ 348  214   84   34 QPushButton &Apply
+ 438  214   84   34 QPushButton &Close
 
 == connect: Connect to Server 420 x 230
  236   13  174   32 QLineEdit (server.example)
@@ -534,8 +539,8 @@
  198   50   28   24 cell 
   26   98  172   24 cell ~/.ssh/config
  198   98   28   24 cell 
-  10  676  106   34 QPushButton New
- 122  676  106   34 QPushButton Import
+  10  676   98   34 QPushButton New
+ 114  676  114   34 QPushButton Import…
 
 == ssh-keys: SSH Keys 812 x 684
   16  610  780   18 QLabel ssh-agent is not running
@@ -627,14 +632,15 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  598   20 QLabel Encryption
- 204   39  121   18 QLabel Encrypted key store
- 337   39   14   18 QLabel (picture)
- 204   57  502   18 QLabel Off
- 718   40   84   34 QPushButton Set Up…
- 529   87  273   32 QLineEdit disabled (/tmp/shellship-reference/data/shellship/keys)
- 204   87  102   32 QLabel Key store folder
- 312   87   14   32 QLabel (picture)
+ 204   10  598   24 QLabel Keys and Encryption
+ 204   40  598   20 QLabel Encryption
+ 204   69  121   18 QLabel Encrypted key store
+ 337   69   14   18 QLabel (picture)
+ 204   87  502   18 QLabel Off
+ 718   70   84   34 QPushButton Set Up…
+ 529  117  273   32 QLineEdit disabled (/tmp/shellship-reference/data/shellship/keys)
+ 204  117  102   32 QLabel Key store folder
+ 312  117   14   32 QLabel (picture)
  718  604   84   34 QPushButton &Close
 
 == key-settings: Settings 812 x 648
@@ -650,52 +656,53 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  577   20 QLabel Queue
- 519   39  262   32 QSpinBox 0
- 204   39  111   32 QLabel Transfers at once
- 519   83  262   32 QSpinBox 0
- 204   83  218   32 QLabel Retries after a dropped connection
- 204  124  577   32 QLabel When Transfers Finish
- 757  167   24   24 QCheckBox on 
- 204  165  122   28 QLabel Show a notification
- 757  207   24   24 QCheckBox off 
- 204  205  172   28 QLabel Disconnect from all servers
- 204  242  577   32 QLabel Speed Limits
- 519  283  262   32 QSpinBox No limit
- 204  283   56   32 QLabel Uploads
- 519  327  262   32 QSpinBox No limit
- 204  327   74   32 QLabel Downloads
- 204  368  577   32 QLabel Files
- 519  409  262   32 QComboBox Ask of 0
- 204  409  160   32 QLabel When a file already exists
- 757  455   24   24 QCheckBox on 
- 204  453  304   28 QLabel Replace a file only when the new one is complete
- 514  453   14   28 QLabel (picture)
- 757  495   24   24 QCheckBox off 
- 204  493  107   28 QLabel Check each copy
- 317  493   14   28 QLabel (picture)
- 204  530  577   32 QLabel Folders
- 757  573   24   24 QCheckBox off 
- 204  571  177   28 QLabel Send folders as a tar stream
- 387  571   14   28 QLabel (picture)
- 204  608  577   32 QLabel Files to Copy
- 204  680  577   32 QLineEdit (*.log; .git/; node_modules/)
- 204  649   65   28 QLabel Leave out
- 275  649   14   28 QLabel (picture)
- 757  726   24   24 QCheckBox on 
- 204  724  111   28 QLabel Copy hidden files
- 757  766   24   24 QCheckBox on 
- 204  764  124   28 QLabel Copy empty folders
- 204  801  577   32 QLabel Names and Permissions
- 757  844   24   24 QCheckBox off 
- 204  842  153   28 QLabel Folders keep their dates
- 519  882  262   32 QComboBox As here of 0
- 204  882  185   32 QLabel Permissions of uploaded files
- 519  926  262   32 QComboBox As here of 0
- 204  926  203   32 QLabel Permissions of uploaded folders
- 757  972   24   24 QCheckBox off 
- 204  970  195   28 QLabel Names that Windows can store
- 405  970   14   28 QLabel (picture)
+ 204   10  598   24 QLabel Transfers
+ 204   40  577   20 QLabel Queue
+ 519   69  262   32 QSpinBox 0
+ 204   69  111   32 QLabel Transfers at once
+ 519  113  262   32 QSpinBox 0
+ 204  113  218   32 QLabel Retries after a dropped connection
+ 204  154  577   32 QLabel When Transfers Finish
+ 757  197   24   24 QCheckBox on 
+ 204  195  122   28 QLabel Show a notification
+ 757  237   24   24 QCheckBox off 
+ 204  235  172   28 QLabel Disconnect from all servers
+ 204  272  577   32 QLabel Speed Limits
+ 519  313  262   32 QSpinBox No limit
+ 204  313   56   32 QLabel Uploads
+ 519  357  262   32 QSpinBox No limit
+ 204  357   74   32 QLabel Downloads
+ 204  398  577   32 QLabel Files
+ 519  439  262   32 QComboBox Ask of 0
+ 204  439  160   32 QLabel When a file already exists
+ 757  485   24   24 QCheckBox on 
+ 204  483  304   28 QLabel Replace a file only when the new one is complete
+ 514  483   14   28 QLabel (picture)
+ 757  525   24   24 QCheckBox off 
+ 204  523  107   28 QLabel Check each copy
+ 317  523   14   28 QLabel (picture)
+ 204  560  577   32 QLabel Folders
+ 757  603   24   24 QCheckBox off 
+ 204  601  177   28 QLabel Send folders as a tar stream
+ 387  601   14   28 QLabel (picture)
+ 204  638  577   32 QLabel Files to Copy
+ 204  710  577   32 QLineEdit (*.log; .git/; node_modules/)
+ 204  679   65   28 QLabel Leave out
+ 275  679   14   28 QLabel (picture)
+ 757  756   24   24 QCheckBox on 
+ 204  754  111   28 QLabel Copy hidden files
+ 757  796   24   24 QCheckBox on 
+ 204  794  124   28 QLabel Copy empty folders
+ 204  831  577   32 QLabel Names and Permissions
+ 757  874   24   24 QCheckBox off 
+ 204  872  153   28 QLabel Folders keep their dates
+ 519  912  262   32 QComboBox As here of 0
+ 204  912  185   32 QLabel Permissions of uploaded files
+ 519  956  262   32 QComboBox As here of 0
+ 204  956  203   32 QLabel Permissions of uploaded folders
+ 757 1002   24   24 QCheckBox off 
+ 204 1000  195   28 QLabel Names that Windows can store
+ 405 1000   14   28 QLabel (picture)
  718  604   84   34 QPushButton &Close
 
 == key-settings: Settings 812 x 648
@@ -711,44 +718,45 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  577   20 QLabel Editor
- 519   39  262   32 QComboBox Text editor of 0
- 204   39   82   32 QLabel Open files in
- 204  114  577   32 QLineEdit (The default application)
- 204   83  108   28 QLabel Editor command
- 318   83   14   28 QLabel (picture)
- 204  189  577   16 QLabel The default application for the type of the file
- 204  158   58   28 QLabel Example
- 204  248  577   32 QLineEdit (code --diff {files})
- 204  217  197   28 QLabel Command to compare two files
- 757  294   24   24 QCheckBox on 
- 204  292  195   28 QLabel Upload server files when saved
- 204  329  577   32 QLabel Open in VS Code
- 204  401  577   32 QLineEdit (code {dir})
- 204  370  153   28 QLabel Folder on this computer
- 363  370   14   28 QLabel (picture)
- 204  476  577   32 QLineEdit (code --folder-uri {uri})
- 204  445  116   28 QLabel Folder on a server
- 326  445   14   28 QLabel (picture)
- 204  517  577   32 QLabel Terminal
- 519  558  262   32 QComboBox Automatic of 0
- 204  558   59   32 QLabel Terminal
- 204  633  577   32 QLineEdit (konsole --workdir {dir} -e {cmd})
- 204  602   95   28 QLabel Command line
- 305  602   14   28 QLabel (picture)
- 519  677  262   32 QLineEdit (-A -L 0:localhost:0)
- 204  677  132   32 QLabel More options for ssh
- 342  677   14   32 QLabel (picture)
- 204  752  577   16 QLabel No terminal found. Install one, or set a command line.
- 204  721   58   28 QLabel Example
- 206  817   76   30 title File Types
- 282  817  497   30 title Command
- 204  989   84   34 QPushButton Add…
- 294  989   84   34 QPushButton disabled Edit…
- 384  989   84   34 QPushButton disabled Delete
- 474  989   92   34 QPushButton disabled Move Up
- 572  989  108   34 QPushButton disabled Move Down
- 204  777  577   32 QLabel Editors for File Types
+ 204   10  598   24 QLabel Editor and Terminal
+ 204   40  577   20 QLabel Editor
+ 519   69  262   32 QComboBox Text editor of 0
+ 204   69   82   32 QLabel Open files in
+ 204  144  577   32 QLineEdit (The default application)
+ 204  113  108   28 QLabel Editor command
+ 318  113   14   28 QLabel (picture)
+ 204  219  577   16 QLabel The default application for the type of the file
+ 204  188   58   28 QLabel Example
+ 204  278  577   32 QLineEdit (code --diff {files})
+ 204  247  197   28 QLabel Command to compare two files
+ 757  324   24   24 QCheckBox on 
+ 204  322  195   28 QLabel Upload server files when saved
+ 204  359  577   32 QLabel Open in VS Code
+ 204  431  577   32 QLineEdit (code {dir})
+ 204  400  153   28 QLabel Folder on this computer
+ 363  400   14   28 QLabel (picture)
+ 204  506  577   32 QLineEdit (code --folder-uri {uri})
+ 204  475  116   28 QLabel Folder on a server
+ 326  475   14   28 QLabel (picture)
+ 204  547  577   32 QLabel Terminal
+ 519  588  262   32 QComboBox Automatic of 0
+ 204  588   59   32 QLabel Terminal
+ 204  663  577   32 QLineEdit (konsole --workdir {dir} -e {cmd})
+ 204  632   95   28 QLabel Command line
+ 305  632   14   28 QLabel (picture)
+ 519  707  262   32 QLineEdit (-A -L 0:localhost:0)
+ 204  707  132   32 QLabel More options for ssh
+ 342  707   14   32 QLabel (picture)
+ 204  782  577   16 QLabel No terminal found. Install one, or set a command line.
+ 204  751   58   28 QLabel Example
+ 206  847   76   30 title File Types
+ 282  847  497   30 title Command
+ 204 1019   84   34 QPushButton Add…
+ 294 1019   84   34 QPushButton disabled Edit…
+ 384 1019   84   34 QPushButton disabled Delete
+ 474 1019   92   34 QPushButton disabled Move Up
+ 572 1019  108   34 QPushButton disabled Move Down
+ 204  807  577   32 QLabel Editors for File Types
  718  604   84   34 QPushButton &Close
 
 == key-settings: Settings 812 x 648
@@ -764,15 +772,16 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 206   50   51   30 title Name
- 257   50  475   30 title Command
- 732   50   68   30 title Shortcut
- 204  503   84   34 QPushButton Add…
- 294  503   84   34 QPushButton disabled Edit…
- 384  503   84   34 QPushButton disabled Delete
- 474  503   92   34 QPushButton disabled Move Up
- 572  503  108   34 QPushButton disabled Move Down
- 204   10  598   32 QLabel Your Commands
+ 204   10  598   24 QLabel Commands
+ 206   80   51   30 title Name
+ 257   80  475   30 title Command
+ 732   80   68   30 title Shortcut
+ 204  506   84   34 QPushButton Add…
+ 294  506   84   34 QPushButton disabled Edit…
+ 384  506   84   34 QPushButton disabled Delete
+ 474  506   92   34 QPushButton disabled Move Up
+ 572  506  108   34 QPushButton disabled Move Down
+ 204   40  598   32 QLabel Your Commands
  718  604   84   34 QPushButton &Close
 
 == sync: Compare and Sync 938 x 792
@@ -823,7 +832,7 @@
 == workspaces: Workspaces 462 x 324
   12   12  438   24 cell No workspaces yet
   10  280  156   34 QPushButton Save Current Tabs…
- 172  280   84   34 QPushButton disabled Delete
+ 172  280   86   34 QPushButton disabled Delete…
  278  280   84   34 QPushButton disabled Open
  368  280   84   34 QPushButton &Close
 
@@ -840,15 +849,16 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 206   50   51   30 title Name
- 257   50  475   30 title Command
- 732   50   68   30 title Shortcut
- 204  503   84   34 QPushButton Add…
- 294  503   84   34 QPushButton disabled Edit…
- 384  503   84   34 QPushButton disabled Delete
- 474  503   92   34 QPushButton disabled Move Up
- 572  503  108   34 QPushButton disabled Move Down
- 204   10  598   32 QLabel Your Commands
+ 204   10  598   24 QLabel Commands
+ 206   80   51   30 title Name
+ 257   80  475   30 title Command
+ 732   80   68   30 title Shortcut
+ 204  506   84   34 QPushButton Add…
+ 294  506   84   34 QPushButton disabled Edit…
+ 384  506   84   34 QPushButton disabled Delete
+ 474  506   92   34 QPushButton disabled Move Up
+ 572  506  108   34 QPushButton disabled Move Down
+ 204   40  598   32 QLabel Your Commands
  718  604   84   34 QPushButton &Close
 
 == customize-toolbar: Settings 812 x 648
@@ -864,69 +874,70 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 254   14  152   30 cell Sidebar (no text)
- 427   14  136   30 cell Back/Forward
- 600   14  152   30 cell Refresh (no text)
- 254   42   81   30 cell View
- 204   10   42   66 QLabel Left
- 204   82   42   38 QLabel Center
- 254  130  107   30 cell Favorites
- 427  130  127   30 cell Connections
- 600  130  105   30 cell Terminal
- 254  158   75   30 cell Edit
- 427  158  101   30 cell VS Code
- 600  158   80   30 cell Sync
- 254  186   93   30 cell Search
- 204  126   42   94 QLabel Right
- 206  270   99   30 cell Sidebar
- 395  270  136   30 cell Back/Forward
- 584  270  153   30 cell Enclosing Folder
- 206  298   81   30 cell View
- 395  298   93   30 cell Search
- 584  298  107   30 cell Favorites
- 206  326  127   30 cell Connections
- 395  326  102   30 cell Connect
- 584  326  119   30 cell Disconnect
- 206  354  105   30 cell Terminal
- 395  354   75   30 cell Edit
- 584  354  101   30 cell VS Code
- 206  382   80   30 cell Sync
- 395  382   82   30 cell Copy
- 584  382   85   30 cell Move
- 206  410  122   30 cell New Folder
- 395  410   91   30 cell Delete
- 584  410  101   30 cell Get Info
- 206  438  126   30 cell Hidden Files
- 395  438  140   30 cell Sync Browsing
- 584  438  121   30 cell Differences
- 206  466  124   30 cell Swap Panes
- 395  466   83   30 cell Filter
- 584  466   98   30 cell Refresh
- 206  494  103   30 cell New Tab
- 395  494  108   30 cell Transfers
- 584  494  107   30 cell SSH Keys
- 206  522  101   30 cell Settings
- 395  522  112   26 cell Separator
- 584  522   87   26 cell Space
- 206  550  137   26 cell Flexible Space
- 204  226  101   34 QLabel Available Items
- 311  246   14   14 QLabel (picture)
- 643  226  138   34 QPushButton Restore Defaults
- 204  590  577   20 QLabel Buttons
- 519  619  262   32 QComboBox Icons, Text on Main Buttons of 0
- 204  619   92   32 QLabel Icons and text
- 519  663  262   32 QComboBox ShellShip’s of 0
- 204  663   54   32 QLabel Icon set
- 204  704  577   32 QLabel Bars
- 757  747   24   24 QCheckBox off 
- 204  745   52   28 QLabel Toolbar
- 717  745   28   28 QToolButton Back to the Default
- 519  785  262   32 QComboBox disabled Top of 0
- 204  785   55   32 QLabel Position
- 757  831   24   24 QCheckBox on 
- 204  829   65   28 QLabel Menu bar
- 757  871   24   24 QCheckBox on 
- 204  869  165   28 QLabel Combine with the title bar
+ 204   10  598   24 QLabel Toolbar
+ 254   44  152   30 cell Sidebar (no text)
+ 427   44  136   30 cell Back/Forward
+ 600   44  152   30 cell Refresh (no text)
+ 254   72   81   30 cell View
+ 204   40   42   66 QLabel Left
+ 204  112   42   38 QLabel Center
+ 254  160  107   30 cell Favorites
+ 427  160  127   30 cell Connections
+ 600  160  105   30 cell Terminal
+ 254  188   75   30 cell Edit
+ 427  188  101   30 cell VS Code
+ 600  188   80   30 cell Sync
+ 254  216   93   30 cell Search
+ 204  156   42   94 QLabel Right
+ 206  300   99   30 cell Sidebar
+ 395  300  136   30 cell Back/Forward
+ 584  300  153   30 cell Enclosing Folder
+ 206  328   81   30 cell View
+ 395  328   93   30 cell Search
+ 584  328  107   30 cell Favorites
+ 206  356  127   30 cell Connections
+ 395  356  102   30 cell Connect
+ 584  356  119   30 cell Disconnect
+ 206  384  105   30 cell Terminal
+ 395  384   75   30 cell Edit
+ 584  384  101   30 cell VS Code
+ 206  412   80   30 cell Sync
+ 395  412   82   30 cell Copy
+ 584  412   85   30 cell Move
+ 206  440  122   30 cell New Folder
+ 395  440   91   30 cell Delete
+ 584  440  101   30 cell Get Info
+ 206  468  126   30 cell Hidden Files
+ 395  468  140   30 cell Sync Browsing
+ 584  468  121   30 cell Differences
+ 206  496  124   30 cell Swap Panes
+ 395  496   83   30 cell Filter
+ 584  496   98   30 cell Refresh
+ 206  524  103   30 cell New Tab
+ 395  524  108   30 cell Transfers
+ 584  524  107   30 cell SSH Keys
+ 206  552  101   30 cell Settings
+ 395  552  112   26 cell Separator
+ 584  552   87   26 cell Space
+ 206  580  137   26 cell Flexible Space
+ 204  256  101   34 QLabel Available Items
+ 311  276   14   14 QLabel (picture)
+ 643  256  138   34 QPushButton Restore Defaults
+ 204  620  577   20 QLabel Buttons
+ 519  649  262   32 QComboBox Icons, Text on Main Buttons of 0
+ 204  649   92   32 QLabel Icons and text
+ 519  693  262   32 QComboBox ShellShip’s of 0
+ 204  693   54   32 QLabel Icon set
+ 204  734  577   32 QLabel Bars
+ 757  777   24   24 QCheckBox off 
+ 204  775   52   28 QLabel Toolbar
+ 717  775   28   28 QToolButton Back to the Default
+ 519  815  262   32 QComboBox disabled Top of 0
+ 204  815   55   32 QLabel Position
+ 757  861   24   24 QCheckBox on 
+ 204  859   65   28 QLabel Menu bar
+ 757  901   24   24 QCheckBox on 
+ 204  899  165   28 QLabel Combine with the title bar
  718  604   84   34 QPushButton &Close
 
 == customize-toolbar: Settings 812 x 648
@@ -942,194 +953,195 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  577   20 QLabel Navigation
- 519   39  262   32 QLineEdit Alt+Left
- 204   39   35   32 QLabel Back
- 519   83  262   32 QLineEdit Alt+Right
- 204   83   57   32 QLabel Forward
- 519  127  262   32 QLineEdit Alt+Up
- 204  127  106   32 QLabel Enclosing Folder
- 519  171  262   32 QLineEdit Alt+Home
- 204  171   85   32 QLabel Home Folder
- 519  215  262   32 QLineEdit Ctrl+R
- 204  215   53   32 QLabel Refresh
- 519  259  262   32 QLineEdit Ctrl+P
- 204  259   78   32 QLabel Quick Open
- 519  303  262   32 QLineEdit Ctrl+D
- 204  303  105   32 QLabel Add to Favorites
- 204  344  577   32 QLabel Files
- 519  385  262   32 QLineEdit (None)
- 204  385   39   32 QLabel Open
- 519  429  262   32 QLineEdit (None)
- 204  429   71   32 QLabel Open With
- 519  473  262   32 QLineEdit F0
- 204  473   94   32 QLabel Open in Editor
- 519  517  262   32 QLineEdit (None)
- 204  517  130   32 QLabel Open in Default App
- 519  561  262   32 QLineEdit (None)
- 204  561   53   32 QLabel Preview
- 519  605  262   32 QLineEdit F0
- 204  605  125   32 QLabel Copy to Other Pane
- 519  649  262   32 QLineEdit F0
- 204  649  128   32 QLabel Move to Other Pane
- 519  693  262   32 QLineEdit Shift+F0
- 204  693  120   32 QLabel Copy With Options
- 519  737  262   32 QLineEdit Ctrl+F0
- 204  737   54   32 QLabel Copy To
- 519  781  262   32 QLineEdit Ctrl+F0
- 204  781   57   32 QLabel Move To
- 519  825  262   32 QLineEdit (None)
- 204  825   27   32 QLabel Cut
- 519  869  262   32 QLineEdit (None)
- 204  869   36   32 QLabel Copy
- 519  913  262   32 QLineEdit (None)
- 204  913   39   32 QLabel Paste
- 519  957  262   32 QLineEdit (None)
- 204  957   76   32 QLabel Copy Name
- 519 1001  262   32 QLineEdit Ctrl+Shift+C
- 204 1001   68   32 QLabel Copy Path
- 519 1045  262   32 QLineEdit (None)
- 204 1045   64   32 QLabel Copy URL
- 519 1089  262   32 QLineEdit F0
- 204 1089   75   32 QLabel New Folder
- 519 1133  262   32 QLineEdit Shift+F0
- 204 1133   57   32 QLabel New File
- 519 1177  262   32 QLineEdit Ctrl+Shift+N
- 204 1177  165   32 QLabel New Folder With Selection
- 519 1221  262   32 QLineEdit (None)
- 204 1221  120   32 QLabel New Symbolic Link
- 519 1265  262   32 QLineEdit (None)
- 204 1265  139   32 QLabel Change Target of Link
- 519 1309  262   32 QLineEdit (None)
- 204 1309   91   32 QLabel Show Original
- 519 1353  262   32 QLineEdit F0
- 204 1353   56   32 QLabel Rename
- 519 1397  262   32 QLineEdit Ctrl+Shift+D
- 204 1397   64   32 QLabel Duplicate
- 519 1441  262   32 QLineEdit F0
- 204 1441   46   32 QLabel Delete
- 519 1485  262   32 QLineEdit (None)
- 204 1485  127   32 QLabel Delete Permanently
- 519 1529  262   32 QLineEdit (None)
- 204 1529   67   32 QLabel Compress
- 519 1573  262   32 QLineEdit (None)
- 204 1573   81   32 QLabel Extract Here
- 519 1617  262   32 QLineEdit (None)
- 204 1617   92   32 QLabel Compare Files
- 519 1661  262   32 QLineEdit Ctrl+Shift+I
- 204 1661   75   32 QLabel Checksums
- 519 1705  262   32 QLineEdit Ctrl+I
- 204 1705   56   32 QLabel Get Info
- 519 1749  262   32 QLineEdit Ctrl+F
- 204 1749   32   32 QLabel Find
- 519 1793  262   32 QLineEdit (None)
- 204 1793   60   32 QLabel Select All
- 519 1837  262   32 QLineEdit Ctrl+Shift+A
- 204 1837  101   32 QLabel Invert Selection
- 519 1881  262   32 QLineEdit Ctrl+Shift+S
- 204 1881  108   32 QLabel Select by Pattern
- 204 1922  577   32 QLabel View
- 519 1963  262   32 QLineEdit Ctrl+0
- 204 1963   27   32 QLabel List
- 519 2007  262   32 QLineEdit Ctrl+0
- 204 2007   39   32 QLabel Icons
- 519 2051  262   32 QLineEdit Ctrl+0
- 204 2051   60   32 QLabel Columns
- 519 2095  262   32 QLineEdit Ctrl+H
- 204 2095  117   32 QLabel Show Hidden Files
- 519 2139  262   32 QLineEdit Ctrl+J
- 204 2139   86   32 QLabel View Options
- 519 2183  262   32 QLineEdit Ctrl+Shift+F
- 204 2183   83   32 QLabel Filter Names
- 519 2227  262   32 QLineEdit F0
- 204 2227   89   32 QLabel Show Sidebar
- 519 2271  262   32 QLineEdit Ctrl+Shift+T
- 204 2271   99   32 QLabel Show Transfers
- 519 2315  262   32 QLineEdit Ctrl+Shift+L
- 204 2315   65   32 QLabel Show Log
- 204 2356  577   32 QLabel Tabs and Panes
- 519 2397  262   32 QLineEdit Ctrl+T
- 204 2397   58   32 QLabel New Tab
- 519 2441  262   32 QLineEdit Ctrl+W
- 204 2441   64   32 QLabel Close Tab
- 519 2485  262   32 QLineEdit (None)
- 204 2485  109   32 QLabel Close Other Tabs
- 519 2529  262   32 QLineEdit (None)
- 204 2529   74   32 QLabel Open Local
- 519 2573  262   32 QLineEdit (None)
- 204 2573   89   32 QLabel Duplicate Tab
- 519 2617  262   32 QLineEdit (None)
- 204 2617   49   32 QLabel Pinned
- 519 2661  262   32 QLineEdit (None)
- 204 2661   79   32 QLabel Tab Options
- 519 2705  262   32 QLineEdit (None)
- 204 2705  152   32 QLabel Open Tab in Other Pane
- 519 2749  262   32 QLineEdit Ctrl+Return
- 204 2749  110   32 QLabel Open in New Tab
- 519 2793  262   32 QLineEdit Ctrl+Shift+O
- 204 2793  127   32 QLabel Open in Other Pane
- 519 2837  262   32 QLineEdit (None)
- 204 2837   79   32 QLabel Side by Side
- 519 2881  262   32 QLineEdit (None)
- 204 2881  135   32 QLabel One Above the Other
- 519 2925  262   32 QLineEdit (None)
- 204 2925   63   32 QLabel Only One
- 519 2969  262   32 QLineEdit Ctrl+U
- 204 2969   79   32 QLabel Swap Panes
- 519 3013  262   32 QLineEdit Ctrl+Shift+M
- 204 3013  110   32 QLabel Mark Differences
- 519 3057  262   32 QLineEdit Ctrl+Shift+B
- 204 3057   94   32 QLabel Sync Browsing
- 204 3098  577   32 QLabel Servers and Tools
- 519 3139  262   32 QLineEdit Ctrl+K
- 204 3139  115   32 QLabel Connect to Server
- 519 3183  262   32 QLineEdit (None)
- 204 3183  135   32 QLabel Manage Connections
- 519 3227  262   32 QLineEdit (None)
- 204 3227   73   32 QLabel Disconnect
- 519 3271  262   32 QLineEdit (None)
- 204 3271  128   32 QLabel Connection Settings
- 519 3315  262   32 QLineEdit (None)
- 204 3315  122   32 QLabel Server Information
- 519 3359  262   32 QLineEdit Ctrl+Shift+K
- 204 3359   61   32 QLabel SSH Keys
- 519 3403  262   32 QLineEdit (None)
- 204 3403   86   32 QLabel New SSH Key
- 519 3447  262   32 QLineEdit (None)
- 204 3447  101   32 QLabel Import SSH Key
- 519 3491  262   32 QLineEdit (None)
- 204 3491   86   32 QLabel Known Hosts
- 519 3535  262   32 QLineEdit (None)
- 204 3535  129   32 QLabel Keys and Encryption
- 519 3579  262   32 QLineEdit Ctrl+Alt+T
- 204 3579  129   32 QLabel Open Terminal Here
- 519 3623  262   32 QLineEdit (None)
- 204 3623  107   32 QLabel Open in VS Code
- 519 3667  262   32 QLineEdit Ctrl+Shift+Y
- 204 3667  120   32 QLabel Compare and Sync
- 519 3711  262   32 QLineEdit Ctrl+Alt+S
- 204 3711  165   32 QLabel Saved Syncs and Searches
- 519 3755  262   32 QLineEdit Ctrl+Alt+W
- 204 3755   79   32 QLabel Workspaces
- 519 3799  262   32 QLineEdit (None)
- 204 3799  102   32 QLabel Edit Commands
- 204 3840  577   32 QLabel ShellShip
- 519 3881  262   32 QLineEdit Ctrl+M
- 204 3881  102   32 QLabel Show Menu Bar
- 519 3925  262   32 QLineEdit (None)
- 204 3925   88   32 QLabel Show Toolbar
- 519 3969  262   32 QLineEdit (None)
- 204 3969  105   32 QLabel Show Status Bar
- 519 4013  262   32 QLineEdit (None)
- 204 4013  119   32 QLabel Customize Toolbar
- 519 4057  262   32 QLineEdit Ctrl+,
- 204 4057   55   32 QLabel Settings
- 519 4101  262   32 QLineEdit Ctrl+?
- 204 4101  126   32 QLabel Keyboard Shortcuts
- 519 4145  262   32 QLineEdit (None)
- 204 4145  102   32 QLabel About ShellShip
- 519 4189  262   32 QLineEdit Ctrl+Q
- 204 4189   32   32 QLabel Quit
+ 204   10  598   24 QLabel Shortcuts
+ 204   40  577   20 QLabel Navigation
+ 519   69  262   32 QLineEdit Alt+Left
+ 204   69   35   32 QLabel Back
+ 519  113  262   32 QLineEdit Alt+Right
+ 204  113   57   32 QLabel Forward
+ 519  157  262   32 QLineEdit Alt+Up
+ 204  157  106   32 QLabel Enclosing Folder
+ 519  201  262   32 QLineEdit Alt+Home
+ 204  201   85   32 QLabel Home Folder
+ 519  245  262   32 QLineEdit Ctrl+R
+ 204  245   53   32 QLabel Refresh
+ 519  289  262   32 QLineEdit Ctrl+P
+ 204  289   78   32 QLabel Quick Open
+ 519  333  262   32 QLineEdit Ctrl+D
+ 204  333  105   32 QLabel Add to Favorites
+ 204  374  577   32 QLabel Files
+ 519  415  262   32 QLineEdit (None)
+ 204  415   39   32 QLabel Open
+ 519  459  262   32 QLineEdit (None)
+ 204  459   71   32 QLabel Open With
+ 519  503  262   32 QLineEdit F0
+ 204  503   94   32 QLabel Open in Editor
+ 519  547  262   32 QLineEdit (None)
+ 204  547  130   32 QLabel Open in Default App
+ 519  591  262   32 QLineEdit (None)
+ 204  591   53   32 QLabel Preview
+ 519  635  262   32 QLineEdit F0
+ 204  635  125   32 QLabel Copy to Other Pane
+ 519  679  262   32 QLineEdit F0
+ 204  679  128   32 QLabel Move to Other Pane
+ 519  723  262   32 QLineEdit Shift+F0
+ 204  723  120   32 QLabel Copy With Options
+ 519  767  262   32 QLineEdit Ctrl+F0
+ 204  767   54   32 QLabel Copy To
+ 519  811  262   32 QLineEdit Ctrl+F0
+ 204  811   57   32 QLabel Move To
+ 519  855  262   32 QLineEdit (None)
+ 204  855   27   32 QLabel Cut
+ 519  899  262   32 QLineEdit (None)
+ 204  899   36   32 QLabel Copy
+ 519  943  262   32 QLineEdit (None)
+ 204  943   39   32 QLabel Paste
+ 519  987  262   32 QLineEdit (None)
+ 204  987   76   32 QLabel Copy Name
+ 519 1031  262   32 QLineEdit Ctrl+Shift+C
+ 204 1031   68   32 QLabel Copy Path
+ 519 1075  262   32 QLineEdit (None)
+ 204 1075   64   32 QLabel Copy URL
+ 519 1119  262   32 QLineEdit F0
+ 204 1119   75   32 QLabel New Folder
+ 519 1163  262   32 QLineEdit Shift+F0
+ 204 1163   57   32 QLabel New File
+ 519 1207  262   32 QLineEdit Ctrl+Shift+N
+ 204 1207  165   32 QLabel New Folder With Selection
+ 519 1251  262   32 QLineEdit (None)
+ 204 1251  120   32 QLabel New Symbolic Link
+ 519 1295  262   32 QLineEdit (None)
+ 204 1295  139   32 QLabel Change Target of Link
+ 519 1339  262   32 QLineEdit (None)
+ 204 1339   91   32 QLabel Show Original
+ 519 1383  262   32 QLineEdit F0
+ 204 1383   56   32 QLabel Rename
+ 519 1427  262   32 QLineEdit Ctrl+Shift+D
+ 204 1427   64   32 QLabel Duplicate
+ 519 1471  262   32 QLineEdit F0
+ 204 1471   46   32 QLabel Delete
+ 519 1515  262   32 QLineEdit (None)
+ 204 1515  127   32 QLabel Delete Permanently
+ 519 1559  262   32 QLineEdit (None)
+ 204 1559   67   32 QLabel Compress
+ 519 1603  262   32 QLineEdit (None)
+ 204 1603   81   32 QLabel Extract Here
+ 519 1647  262   32 QLineEdit (None)
+ 204 1647   92   32 QLabel Compare Files
+ 519 1691  262   32 QLineEdit Ctrl+Shift+I
+ 204 1691   75   32 QLabel Checksums
+ 519 1735  262   32 QLineEdit Ctrl+I
+ 204 1735   56   32 QLabel Get Info
+ 519 1779  262   32 QLineEdit Ctrl+F
+ 204 1779   32   32 QLabel Find
+ 519 1823  262   32 QLineEdit (None)
+ 204 1823   60   32 QLabel Select All
+ 519 1867  262   32 QLineEdit Ctrl+Shift+A
+ 204 1867  101   32 QLabel Invert Selection
+ 519 1911  262   32 QLineEdit Ctrl+Shift+S
+ 204 1911  108   32 QLabel Select by Pattern
+ 204 1952  577   32 QLabel View
+ 519 1993  262   32 QLineEdit Ctrl+0
+ 204 1993   27   32 QLabel List
+ 519 2037  262   32 QLineEdit Ctrl+0
+ 204 2037   39   32 QLabel Icons
+ 519 2081  262   32 QLineEdit Ctrl+0
+ 204 2081   60   32 QLabel Columns
+ 519 2125  262   32 QLineEdit Ctrl+H
+ 204 2125  117   32 QLabel Show Hidden Files
+ 519 2169  262   32 QLineEdit Ctrl+J
+ 204 2169   86   32 QLabel View Options
+ 519 2213  262   32 QLineEdit Ctrl+Shift+F
+ 204 2213   83   32 QLabel Filter Names
+ 519 2257  262   32 QLineEdit F0
+ 204 2257   89   32 QLabel Show Sidebar
+ 519 2301  262   32 QLineEdit Ctrl+Shift+T
+ 204 2301   99   32 QLabel Show Transfers
+ 519 2345  262   32 QLineEdit Ctrl+Shift+L
+ 204 2345   65   32 QLabel Show Log
+ 204 2386  577   32 QLabel Tabs and Panes
+ 519 2427  262   32 QLineEdit Ctrl+T
+ 204 2427   58   32 QLabel New Tab
+ 519 2471  262   32 QLineEdit Ctrl+W
+ 204 2471   64   32 QLabel Close Tab
+ 519 2515  262   32 QLineEdit (None)
+ 204 2515  109   32 QLabel Close Other Tabs
+ 519 2559  262   32 QLineEdit (None)
+ 204 2559   74   32 QLabel Open Local
+ 519 2603  262   32 QLineEdit (None)
+ 204 2603   89   32 QLabel Duplicate Tab
+ 519 2647  262   32 QLineEdit (None)
+ 204 2647   49   32 QLabel Pinned
+ 519 2691  262   32 QLineEdit (None)
+ 204 2691   79   32 QLabel Tab Options
+ 519 2735  262   32 QLineEdit (None)
+ 204 2735  152   32 QLabel Open Tab in Other Pane
+ 519 2779  262   32 QLineEdit Ctrl+Return
+ 204 2779  110   32 QLabel Open in New Tab
+ 519 2823  262   32 QLineEdit Ctrl+Shift+O
+ 204 2823  127   32 QLabel Open in Other Pane
+ 519 2867  262   32 QLineEdit (None)
+ 204 2867   79   32 QLabel Side by Side
+ 519 2911  262   32 QLineEdit (None)
+ 204 2911  135   32 QLabel One Above the Other
+ 519 2955  262   32 QLineEdit (None)
+ 204 2955   63   32 QLabel Only One
+ 519 2999  262   32 QLineEdit Ctrl+U
+ 204 2999   79   32 QLabel Swap Panes
+ 519 3043  262   32 QLineEdit Ctrl+Shift+M
+ 204 3043  110   32 QLabel Mark Differences
+ 519 3087  262   32 QLineEdit Ctrl+Shift+B
+ 204 3087   94   32 QLabel Sync Browsing
+ 204 3128  577   32 QLabel Servers and Tools
+ 519 3169  262   32 QLineEdit Ctrl+K
+ 204 3169  115   32 QLabel Connect to Server
+ 519 3213  262   32 QLineEdit (None)
+ 204 3213  135   32 QLabel Manage Connections
+ 519 3257  262   32 QLineEdit (None)
+ 204 3257   73   32 QLabel Disconnect
+ 519 3301  262   32 QLineEdit (None)
+ 204 3301  128   32 QLabel Connection Settings
+ 519 3345  262   32 QLineEdit (None)
+ 204 3345  122   32 QLabel Server Information
+ 519 3389  262   32 QLineEdit Ctrl+Shift+K
+ 204 3389   61   32 QLabel SSH Keys
+ 519 3433  262   32 QLineEdit (None)
+ 204 3433   86   32 QLabel New SSH Key
+ 519 3477  262   32 QLineEdit (None)
+ 204 3477  101   32 QLabel Import SSH Key
+ 519 3521  262   32 QLineEdit (None)
+ 204 3521   86   32 QLabel Known Hosts
+ 519 3565  262   32 QLineEdit (None)
+ 204 3565  129   32 QLabel Keys and Encryption
+ 519 3609  262   32 QLineEdit Ctrl+Alt+T
+ 204 3609  129   32 QLabel Open Terminal Here
+ 519 3653  262   32 QLineEdit (None)
+ 204 3653  107   32 QLabel Open in VS Code
+ 519 3697  262   32 QLineEdit Ctrl+Shift+Y
+ 204 3697  120   32 QLabel Compare and Sync
+ 519 3741  262   32 QLineEdit Ctrl+Alt+S
+ 204 3741  165   32 QLabel Saved Syncs and Searches
+ 519 3785  262   32 QLineEdit Ctrl+Alt+W
+ 204 3785   79   32 QLabel Workspaces
+ 519 3829  262   32 QLineEdit (None)
+ 204 3829  102   32 QLabel Edit Commands
+ 204 3870  577   32 QLabel ShellShip
+ 519 3911  262   32 QLineEdit Ctrl+M
+ 204 3911  102   32 QLabel Show Menu Bar
+ 519 3955  262   32 QLineEdit (None)
+ 204 3955   88   32 QLabel Show Toolbar
+ 519 3999  262   32 QLineEdit (None)
+ 204 3999  105   32 QLabel Show Status Bar
+ 519 4043  262   32 QLineEdit (None)
+ 204 4043  119   32 QLabel Customize Toolbar
+ 519 4087  262   32 QLineEdit Ctrl+,
+ 204 4087   55   32 QLabel Settings
+ 519 4131  262   32 QLineEdit Ctrl+?
+ 204 4131  126   32 QLabel Keyboard Shortcuts
+ 519 4175  262   32 QLineEdit (None)
+ 204 4175  102   32 QLabel About ShellShip
+ 519 4219  262   32 QLineEdit Ctrl+Q
+ 204 4219   32   32 QLabel Quit
  718  604   84   34 QPushButton &Close
 
 == customize-toolbar: Settings 812 x 648
@@ -1145,13 +1157,14 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  598   20 QLabel SSH
- 529   39  273   32 QComboBox Automatic of 0
- 204   39   30   32 QLabel SSH
- 240   39   14   32 QLabel (picture)
- 204   80  598   32 QLabel Log
- 529  121  273   32 QComboBox Logins and errors of 0
- 204  121   60   32 QLabel Log level
+ 204   10  598   24 QLabel Connections
+ 204   40  598   20 QLabel SSH
+ 529   69  273   32 QComboBox Automatic of 0
+ 204   69   30   32 QLabel SSH
+ 240   69   14   32 QLabel (picture)
+ 204  110  598   32 QLabel Log
+ 529  151  273   32 QComboBox Logins and errors of 0
+ 204  151   60   32 QLabel Log level
  718  604   84   34 QPushButton &Close
 
 == customize-toolbar: Settings 812 x 648
@@ -1167,14 +1180,15 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  598   20 QLabel Encryption
- 204   39  121   18 QLabel Encrypted key store
- 337   39   14   18 QLabel (picture)
- 204   57  502   18 QLabel Off
- 718   40   84   34 QPushButton Set Up…
- 529   87  273   32 QLineEdit disabled (/tmp/shellship-reference/data/shellship/keys)
- 204   87  102   32 QLabel Key store folder
- 312   87   14   32 QLabel (picture)
+ 204   10  598   24 QLabel Keys and Encryption
+ 204   40  598   20 QLabel Encryption
+ 204   69  121   18 QLabel Encrypted key store
+ 337   69   14   18 QLabel (picture)
+ 204   87  502   18 QLabel Off
+ 718   70   84   34 QPushButton Set Up…
+ 529  117  273   32 QLineEdit disabled (/tmp/shellship-reference/data/shellship/keys)
+ 204  117  102   32 QLabel Key store folder
+ 312  117   14   32 QLabel (picture)
  718  604   84   34 QPushButton &Close
 
 == customize-toolbar: Settings 812 x 648
@@ -1190,129 +1204,211 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  577   20 QLabel Queue
- 519   39  262   32 QSpinBox 0
- 204   39  111   32 QLabel Transfers at once
- 519   83  262   32 QSpinBox 0
- 204   83  218   32 QLabel Retries after a dropped connection
- 204  124  577   32 QLabel When Transfers Finish
- 757  167   24   24 QCheckBox on 
- 204  165  122   28 QLabel Show a notification
- 757  207   24   24 QCheckBox off 
- 204  205  172   28 QLabel Disconnect from all servers
- 204  242  577   32 QLabel Speed Limits
- 519  283  262   32 QSpinBox No limit
- 204  283   56   32 QLabel Uploads
- 519  327  262   32 QSpinBox No limit
- 204  327   74   32 QLabel Downloads
- 204  368  577   32 QLabel Files
- 519  409  262   32 QComboBox Ask of 0
- 204  409  160   32 QLabel When a file already exists
- 757  455   24   24 QCheckBox on 
- 204  453  304   28 QLabel Replace a file only when the new one is complete
- 514  453   14   28 QLabel (picture)
- 757  495   24   24 QCheckBox off 
- 204  493  107   28 QLabel Check each copy
- 317  493   14   28 QLabel (picture)
- 204  530  577   32 QLabel Folders
+ 204   10  598   24 QLabel Transfers
+ 204   40  577   20 QLabel Queue
+ 519   69  262   32 QSpinBox 0
+ 204   69  111   32 QLabel Transfers at once
+ 519  113  262   32 QSpinBox 0
+ 204  113  218   32 QLabel Retries after a dropped connection
+ 204  154  577   32 QLabel When Transfers Finish
+ 757  197   24   24 QCheckBox on 
+ 204  195  122   28 QLabel Show a notification
+ 757  237   24   24 QCheckBox off 
+ 204  235  172   28 QLabel Disconnect from all servers
+ 204  272  577   32 QLabel Speed Limits
+ 519  313  262   32 QSpinBox No limit
+ 204  313   56   32 QLabel Uploads
+ 519  357  262   32 QSpinBox No limit
+ 204  357   74   32 QLabel Downloads
+ 204  398  577   32 QLabel Files
+ 519  439  262   32 QComboBox Ask of 0
+ 204  439  160   32 QLabel When a file already exists
+ 757  485   24   24 QCheckBox on 
+ 204  483  304   28 QLabel Replace a file only when the new one is complete
+ 514  483   14   28 QLabel (picture)
+ 757  525   24   24 QCheckBox off 
+ 204  523  107   28 QLabel Check each copy
+ 317  523   14   28 QLabel (picture)
+ 204  560  577   32 QLabel Folders
+ 757  603   24   24 QCheckBox off 
+ 204  601  177   28 QLabel Send folders as a tar stream
+ 387  601   14   28 QLabel (picture)
+ 204  638  577   32 QLabel Files to Copy
+ 204  710  577   32 QLineEdit (*.log; .git/; node_modules/)
+ 204  679   65   28 QLabel Leave out
+ 275  679   14   28 QLabel (picture)
+ 757  756   24   24 QCheckBox on 
+ 204  754  111   28 QLabel Copy hidden files
+ 757  796   24   24 QCheckBox on 
+ 204  794  124   28 QLabel Copy empty folders
+ 204  831  577   32 QLabel Names and Permissions
+ 757  874   24   24 QCheckBox off 
+ 204  872  153   28 QLabel Folders keep their dates
+ 519  912  262   32 QComboBox As here of 0
+ 204  912  185   32 QLabel Permissions of uploaded files
+ 519  956  262   32 QComboBox As here of 0
+ 204  956  203   32 QLabel Permissions of uploaded folders
+ 757 1002   24   24 QCheckBox off 
+ 204 1000  195   28 QLabel Names that Windows can store
+ 405 1000   14   28 QLabel (picture)
+ 718  604   84   34 QPushButton &Close
+
+== customize-toolbar: Settings 812 x 648
+  10   10  182   32 QLineEdit (Search settings)
+  12   56  178   34 cell General
+  12   90  178   34 cell Appearance
+  12  124  178   34 cell Files
+  12  158  178   34 cell Columns
+  12  192  178   34 cell Toolbar
+  12  226  178   34 cell Shortcuts
+  12  260  178   34 cell Connections
+  12  294  178   34 cell Keys and Encryption
+  12  328  178   34 cell Transfers
+  12  362  178   34 cell Editor and Terminal
+  12  396  178   34 cell Commands
+ 204   10  598   24 QLabel Editor and Terminal
+ 204   40  577   20 QLabel Editor
+ 519   69  262   32 QComboBox Text editor of 0
+ 204   69   82   32 QLabel Open files in
+ 204  144  577   32 QLineEdit (The default application)
+ 204  113  108   28 QLabel Editor command
+ 318  113   14   28 QLabel (picture)
+ 204  219  577   16 QLabel The default application for the type of the file
+ 204  188   58   28 QLabel Example
+ 204  278  577   32 QLineEdit (code --diff {files})
+ 204  247  197   28 QLabel Command to compare two files
+ 757  324   24   24 QCheckBox on 
+ 204  322  195   28 QLabel Upload server files when saved
+ 204  359  577   32 QLabel Open in VS Code
+ 204  431  577   32 QLineEdit (code {dir})
+ 204  400  153   28 QLabel Folder on this computer
+ 363  400   14   28 QLabel (picture)
+ 204  506  577   32 QLineEdit (code --folder-uri {uri})
+ 204  475  116   28 QLabel Folder on a server
+ 326  475   14   28 QLabel (picture)
+ 204  547  577   32 QLabel Terminal
+ 519  588  262   32 QComboBox Automatic of 0
+ 204  588   59   32 QLabel Terminal
+ 204  663  577   32 QLineEdit (konsole --workdir {dir} -e {cmd})
+ 204  632   95   28 QLabel Command line
+ 305  632   14   28 QLabel (picture)
+ 519  707  262   32 QLineEdit (-A -L 0:localhost:0)
+ 204  707  132   32 QLabel More options for ssh
+ 342  707   14   32 QLabel (picture)
+ 204  782  577   16 QLabel No terminal found. Install one, or set a command line.
+ 204  751   58   28 QLabel Example
+ 206  847   76   30 title File Types
+ 282  847  497   30 title Command
+ 204 1019   84   34 QPushButton Add…
+ 294 1019   84   34 QPushButton disabled Edit…
+ 384 1019   84   34 QPushButton disabled Delete
+ 474 1019   92   34 QPushButton disabled Move Up
+ 572 1019  108   34 QPushButton disabled Move Down
+ 204  807  577   32 QLabel Editors for File Types
+ 718  604   84   34 QPushButton &Close
+
+== customize-toolbar: Settings 812 x 648
+  10   10  182   32 QLineEdit (Search settings)
+  12   56  178   34 cell General
+  12   90  178   34 cell Appearance
+  12  124  178   34 cell Files
+  12  158  178   34 cell Columns
+  12  192  178   34 cell Toolbar
+  12  226  178   34 cell Shortcuts
+  12  260  178   34 cell Connections
+  12  294  178   34 cell Keys and Encryption
+  12  328  178   34 cell Transfers
+  12  362  178   34 cell Editor and Terminal
+  12  396  178   34 cell Commands
+ 204   10  598   24 QLabel Commands
+ 206   80   51   30 title Name
+ 257   80  475   30 title Command
+ 732   80   68   30 title Shortcut
+ 204  506   84   34 QPushButton Add…
+ 294  506   84   34 QPushButton disabled Edit…
+ 384  506   84   34 QPushButton disabled Delete
+ 474  506   92   34 QPushButton disabled Move Up
+ 572  506  108   34 QPushButton disabled Move Down
+ 204   40  598   32 QLabel Your Commands
+ 718  604   84   34 QPushButton &Close
+
+== preferences: Settings 812 x 648
+  10   10  182   32 QLineEdit (Search settings)
+  12   56  178   34 cell General
+  12   90  178   34 cell Appearance
+  12  124  178   34 cell Files
+  12  158  178   34 cell Columns
+  12  192  178   34 cell Toolbar
+  12  226  178   34 cell Shortcuts
+  12  260  178   34 cell Connections
+  12  294  178   34 cell Keys and Encryption
+  12  328  178   34 cell Transfers
+  12  362  178   34 cell Editor and Terminal
+  12  396  178   34 cell Commands
+ 204   10  598   24 QLabel General
+ 204   40  598   20 QLabel Startup
+ 778   71   24   24 QCheckBox on 
+ 204   69  130   28 QLabel Reopen the last tabs
+ 529  109  273   32 QLineEdit (~)
+ 204  109   77   32 QLabel Local folder
+ 529  153  273   32 QComboBox Match the desktop of 0
+ 204  153   61   32 QLabel Interface
+ 271  153   14   32 QLabel (picture)
+ 204  194  598   32 QLabel Confirmations
+ 778  237   24   24 QCheckBox on 
+ 204  235  200   28 QLabel Before quitting during transfers
+ 778  277   24   24 QCheckBox on 
+ 204  275  200   28 QLabel Before moving files to the Trash
+ 778  317   24   24 QCheckBox on disabled 
+ 204  315  210   28 QLabel Before deleting files permanently
+ 778  357   24   24 QCheckBox on 
+ 204  355  279   28 QLabel Before deleting connections and workspaces
+ 204  392  598   32 QLabel All Settings
+ 394  430   14   34 QLabel (picture)
+ 204  430   88   34 QPushButton Export…
+ 298  430   90   34 QPushButton Import…
+ 718  604   84   34 QPushButton &Close
+
+== preferences: Settings 812 x 648
+  10   10  182   32 QLineEdit (Search settings)
+  12   56  178   34 cell General
+  12   90  178   34 cell Appearance
+  12  124  178   34 cell Files
+  12  158  178   34 cell Columns
+  12  192  178   34 cell Toolbar
+  12  226  178   34 cell Shortcuts
+  12  260  178   34 cell Connections
+  12  294  178   34 cell Keys and Encryption
+  12  328  178   34 cell Transfers
+  12  362  178   34 cell Editor and Terminal
+  12  396  178   34 cell Commands
+ 204   10  598   24 QLabel Appearance
+ 204   40  577   20 QLabel Theme
+ 519   69  262   32 QComboBox As the desktop of 0
+ 204   69   48   32 QLabel Theme
+ 204  110  577   32 QLabel Colors
+ 519  151  262   32 QComboBox The desktop’s of 0
+ 204  151   96   32 QLabel Highlight color
+ 204  192  577   32 QLabel File Lists
+ 519  233  262   32 QComboBox Regular of 0
+ 204  233   75   32 QLabel Row height
+ 519  277  262   32 QSpinBox 0 %
+ 204  277   57   32 QLabel Text size
+ 757  323   24   24 QCheckBox off 
+ 204  321  141   28 QLabel Alternating row colors
+ 204  358  577   32 QLabel Window
+ 519  399  262   32 QComboBox Only one of 0
+ 204  399   43   32 QLabel Panes
+ 479  401   28   28 QToolButton Back to the Default
+ 757  445   24   24 QCheckBox off 
+ 204  443  113   28 QLabel Tabs fill the width
+ 519  483  262   32 QComboBox Bar at the edge of 0
+ 204  483   68   32 QLabel Tab colors
+ 519  527  262   32 QComboBox Shaded names of 0
+ 204  527  163   32 QLabel Groups in All Connections
  757  573   24   24 QCheckBox off 
- 204  571  177   28 QLabel Send folders as a tar stream
- 387  571   14   28 QLabel (picture)
- 204  608  577   32 QLabel Files to Copy
- 204  680  577   32 QLineEdit (*.log; .git/; node_modules/)
- 204  649   65   28 QLabel Leave out
- 275  649   14   28 QLabel (picture)
- 757  726   24   24 QCheckBox on 
- 204  724  111   28 QLabel Copy hidden files
- 757  766   24   24 QCheckBox on 
- 204  764  124   28 QLabel Copy empty folders
- 204  801  577   32 QLabel Names and Permissions
- 757  844   24   24 QCheckBox off 
- 204  842  153   28 QLabel Folders keep their dates
- 519  882  262   32 QComboBox As here of 0
- 204  882  185   32 QLabel Permissions of uploaded files
- 519  926  262   32 QComboBox As here of 0
- 204  926  203   32 QLabel Permissions of uploaded folders
- 757  972   24   24 QCheckBox off 
- 204  970  195   28 QLabel Names that Windows can store
- 405  970   14   28 QLabel (picture)
- 718  604   84   34 QPushButton &Close
-
-== customize-toolbar: Settings 812 x 648
-  10   10  182   32 QLineEdit (Search settings)
-  12   56  178   34 cell General
-  12   90  178   34 cell Appearance
-  12  124  178   34 cell Files
-  12  158  178   34 cell Columns
-  12  192  178   34 cell Toolbar
-  12  226  178   34 cell Shortcuts
-  12  260  178   34 cell Connections
-  12  294  178   34 cell Keys and Encryption
-  12  328  178   34 cell Transfers
-  12  362  178   34 cell Editor and Terminal
-  12  396  178   34 cell Commands
- 204   10  577   20 QLabel Editor
- 519   39  262   32 QComboBox Text editor of 0
- 204   39   82   32 QLabel Open files in
- 204  114  577   32 QLineEdit (The default application)
- 204   83  108   28 QLabel Editor command
- 318   83   14   28 QLabel (picture)
- 204  189  577   16 QLabel The default application for the type of the file
- 204  158   58   28 QLabel Example
- 204  248  577   32 QLineEdit (code --diff {files})
- 204  217  197   28 QLabel Command to compare two files
- 757  294   24   24 QCheckBox on 
- 204  292  195   28 QLabel Upload server files when saved
- 204  329  577   32 QLabel Open in VS Code
- 204  401  577   32 QLineEdit (code {dir})
- 204  370  153   28 QLabel Folder on this computer
- 363  370   14   28 QLabel (picture)
- 204  476  577   32 QLineEdit (code --folder-uri {uri})
- 204  445  116   28 QLabel Folder on a server
- 326  445   14   28 QLabel (picture)
- 204  517  577   32 QLabel Terminal
- 519  558  262   32 QComboBox Automatic of 0
- 204  558   59   32 QLabel Terminal
- 204  633  577   32 QLineEdit (konsole --workdir {dir} -e {cmd})
- 204  602   95   28 QLabel Command line
- 305  602   14   28 QLabel (picture)
- 519  677  262   32 QLineEdit (-A -L 0:localhost:0)
- 204  677  132   32 QLabel More options for ssh
- 342  677   14   32 QLabel (picture)
- 204  752  577   16 QLabel No terminal found. Install one, or set a command line.
- 204  721   58   28 QLabel Example
- 206  817   76   30 title File Types
- 282  817  497   30 title Command
- 204  989   84   34 QPushButton Add…
- 294  989   84   34 QPushButton disabled Edit…
- 384  989   84   34 QPushButton disabled Delete
- 474  989   92   34 QPushButton disabled Move Up
- 572  989  108   34 QPushButton disabled Move Down
- 204  777  577   32 QLabel Editors for File Types
- 718  604   84   34 QPushButton &Close
-
-== customize-toolbar: Settings 812 x 648
-  10   10  182   32 QLineEdit (Search settings)
-  12   56  178   34 cell General
-  12   90  178   34 cell Appearance
-  12  124  178   34 cell Files
-  12  158  178   34 cell Columns
-  12  192  178   34 cell Toolbar
-  12  226  178   34 cell Shortcuts
-  12  260  178   34 cell Connections
-  12  294  178   34 cell Keys and Encryption
-  12  328  178   34 cell Transfers
-  12  362  178   34 cell Editor and Terminal
-  12  396  178   34 cell Commands
- 206   50   51   30 title Name
- 257   50  475   30 title Command
- 732   50   68   30 title Shortcut
- 204  503   84   34 QPushButton Add…
- 294  503   84   34 QPushButton disabled Edit…
- 384  503   84   34 QPushButton disabled Delete
- 474  503   92   34 QPushButton disabled Move Up
- 572  503  108   34 QPushButton disabled Move Down
- 204   10  598   32 QLabel Your Commands
+ 204  571   68   28 QLabel Status bar
+ 717  571   28   28 QToolButton Back to the Default
  718  604   84   34 QPushButton &Close
 
 == preferences: Settings 812 x 648
@@ -1328,27 +1424,34 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  598   20 QLabel Startup
- 778   41   24   24 QCheckBox on 
- 204   39  130   28 QLabel Reopen the last tabs
- 529   79  273   32 QLineEdit (~)
- 204   79   77   32 QLabel Local folder
- 529  123  273   32 QComboBox Match the desktop of 0
- 204  123   61   32 QLabel Interface
- 271  123   14   32 QLabel (picture)
- 204  164  598   32 QLabel Confirmations
- 778  207   24   24 QCheckBox on 
- 204  205  200   28 QLabel Before quitting during transfers
- 778  247   24   24 QCheckBox on 
- 204  245  200   28 QLabel Before moving files to the Trash
- 778  287   24   24 QCheckBox on disabled 
- 204  285  210   28 QLabel Before deleting files permanently
- 778  327   24   24 QCheckBox on 
- 204  325  279   28 QLabel Before deleting connections and workspaces
- 204  362  598   32 QLabel All Settings
- 394  400   14   34 QLabel (picture)
- 204  400   88   34 QPushButton Export…
- 298  400   90   34 QPushButton Import…
+ 204   10  598   24 QLabel Files
+ 204   40  598   20 QLabel File Lists
+ 529   69  273   32 QComboBox Columns of 0
+ 204   69   34   32 QLabel View
+ 489   71   28   28 QToolButton Back to the Default
+ 529  113  273   32 QComboBox Name of 0
+ 204  113   49   32 QLabel Sort by
+ 529  157  273   32 QComboBox Ascending of 0
+ 204  157   42   32 QLabel Order
+ 778  203   24   24 QCheckBox on 
+ 204  201   78   28 QLabel Folders first
+ 529  241  273   32 QComboBox None of 0
+ 204  241   62   32 QLabel Group by
+ 778  287   24   24 QCheckBox off 
+ 204  285  113   28 QLabel Show hidden files
+ 738  285   28   28 QToolButton Back to the Default
+ 778  327   24   24 QCheckBox off 
+ 204  325   98   28 QLabel Sizes of folders
+ 308  325   14   28 QLabel (picture)
+ 778  367   24   24 QCheckBox on 
+ 204  365   59   28 QLabel Show “..”
+ 529  405  273   32 QComboBox Filters it of 0
+ 204  405   93   32 QLabel Typing in a list
+ 204  446  598   32 QLabel Dates and Sizes
+ 778  489   24   24 QCheckBox on 
+ 204  487   91   28 QLabel Relative dates
+ 529  527  273   32 QComboBox KB, MB (0) of 0
+ 204  527   64   32 QLabel Size units
  718  604   84   34 QPushButton &Close
 
 == preferences: Settings 812 x 648
@@ -1364,117 +1467,35 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  598   20 QLabel Theme
- 529   39  273   32 QComboBox As the desktop of 0
- 204   39   48   32 QLabel Theme
- 204   80  598   32 QLabel Colors
- 529  121  273   32 QComboBox The desktop’s of 0
- 204  121   96   32 QLabel Highlight color
- 204  162  598   32 QLabel File Lists
- 529  203  273   32 QComboBox Regular of 0
- 204  203   75   32 QLabel Row height
- 529  247  273   32 QSpinBox 0 %
- 204  247   57   32 QLabel Text size
- 778  293   24   24 QCheckBox off 
- 204  291  141   28 QLabel Alternating row colors
- 204  328  598   32 QLabel Window
- 529  369  273   32 QComboBox Only one of 0
- 204  369   43   32 QLabel Panes
- 489  371   28   28 QToolButton Back to the Default
- 778  415   24   24 QCheckBox off 
- 204  413  113   28 QLabel Tabs fill the width
- 529  453  273   32 QComboBox Bar at the edge of 0
- 204  453   68   32 QLabel Tab colors
- 529  497  273   32 QComboBox Shaded names of 0
- 204  497  163   32 QLabel Groups in All Connections
- 778  543   24   24 QCheckBox off 
- 204  541   68   28 QLabel Status bar
- 738  541   28   28 QToolButton Back to the Default
- 718  604   84   34 QPushButton &Close
-
-== preferences: Settings 812 x 648
-  10   10  182   32 QLineEdit (Search settings)
-  12   56  178   34 cell General
-  12   90  178   34 cell Appearance
-  12  124  178   34 cell Files
-  12  158  178   34 cell Columns
-  12  192  178   34 cell Toolbar
-  12  226  178   34 cell Shortcuts
-  12  260  178   34 cell Connections
-  12  294  178   34 cell Keys and Encryption
-  12  328  178   34 cell Transfers
-  12  362  178   34 cell Editor and Terminal
-  12  396  178   34 cell Commands
- 204   10  598   20 QLabel File Lists
- 529   39  273   32 QComboBox Columns of 0
- 204   39   34   32 QLabel View
- 489   41   28   28 QToolButton Back to the Default
- 529   83  273   32 QComboBox Name of 0
- 204   83   49   32 QLabel Sort by
- 529  127  273   32 QComboBox Ascending of 0
- 204  127   42   32 QLabel Order
- 778  173   24   24 QCheckBox on 
- 204  171   78   28 QLabel Folders first
- 529  211  273   32 QComboBox None of 0
- 204  211   62   32 QLabel Group by
- 778  257   24   24 QCheckBox off 
- 204  255  113   28 QLabel Show hidden files
- 738  255   28   28 QToolButton Back to the Default
- 778  297   24   24 QCheckBox off 
- 204  295   98   28 QLabel Sizes of folders
- 308  295   14   28 QLabel (picture)
- 778  337   24   24 QCheckBox on 
- 204  335   59   28 QLabel Show “..”
- 529  375  273   32 QComboBox Filters it of 0
- 204  375   93   32 QLabel Typing in a list
- 204  416  598   32 QLabel Dates and Sizes
- 778  459   24   24 QCheckBox on 
- 204  457   91   28 QLabel Relative dates
- 529  497  273   32 QComboBox KB, MB (0) of 0
- 204  497   64   32 QLabel Size units
- 718  604   84   34 QPushButton &Close
-
-== preferences: Settings 812 x 648
-  10   10  182   32 QLineEdit (Search settings)
-  12   56  178   34 cell General
-  12   90  178   34 cell Appearance
-  12  124  178   34 cell Files
-  12  158  178   34 cell Columns
-  12  192  178   34 cell Toolbar
-  12  226  178   34 cell Shortcuts
-  12  260  178   34 cell Connections
-  12  294  178   34 cell Keys and Encryption
-  12  328  178   34 cell Transfers
-  12  362  178   34 cell Editor and Terminal
-  12  396  178   34 cell Commands
- 204   10  293   20 QLabel In Local Folders
- 206   44  289   26 cell Size
- 206   70  289   26 cell Modified
- 206   96  289   26 cell Created
- 206  122  289   26 cell Accessed
- 206  148  289   26 cell Kind
- 206  174  289   26 cell Extension
- 206  200  289   26 cell Tags
- 206  226  289   26 cell Permissions
- 206  252  289   26 cell Octal
- 206  278  289   26 cell Owner
- 206  304  289   26 cell Group
- 206  330  289   26 cell Owner:Group
+ 204   10  598   24 QLabel Columns
+ 204   40  293   20 QLabel In Local Folders
+ 206   74  289   26 cell Size
+ 206  100  289   26 cell Modified
+ 206  126  289   26 cell Created
+ 206  152  289   26 cell Accessed
+ 206  178  289   26 cell Kind
+ 206  204  289   26 cell Extension
+ 206  230  289   26 cell Tags
+ 206  256  289   26 cell Permissions
+ 206  282  289   26 cell Octal
+ 206  308  289   26 cell Owner
+ 206  334  289   26 cell Group
+ 206  360  289   26 cell Owner:Group
  204  564   92   34 QPushButton Move Up
  308  564  108   34 QPushButton Move Down
- 509   10  293   20 QLabel On Servers
- 511   44  289   26 cell Size
- 511   70  289   26 cell Modified
- 511   96  289   26 cell Created
- 511  122  289   26 cell Accessed
- 511  148  289   26 cell Kind
- 511  174  289   26 cell Extension
- 511  200  289   26 cell Tags
- 511  226  289   26 cell Permissions
- 511  252  289   26 cell Octal
- 511  278  289   26 cell Owner
- 511  304  289   26 cell Group
- 511  330  289   26 cell Owner:Group
+ 509   40  293   20 QLabel On Servers
+ 511   74  289   26 cell Size
+ 511  100  289   26 cell Modified
+ 511  126  289   26 cell Created
+ 511  152  289   26 cell Accessed
+ 511  178  289   26 cell Kind
+ 511  204  289   26 cell Extension
+ 511  230  289   26 cell Tags
+ 511  256  289   26 cell Permissions
+ 511  282  289   26 cell Octal
+ 511  308  289   26 cell Owner
+ 511  334  289   26 cell Group
+ 511  360  289   26 cell Owner:Group
  509  564   92   34 QPushButton Move Up
  613  564  108   34 QPushButton Move Down
  718  604   84   34 QPushButton &Close
@@ -1492,69 +1513,70 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 254   14  152   30 cell Sidebar (no text)
- 427   14  136   30 cell Back/Forward
- 600   14  152   30 cell Refresh (no text)
- 254   42   81   30 cell View
- 204   10   42   66 QLabel Left
- 204   82   42   38 QLabel Center
- 254  130  107   30 cell Favorites
- 427  130  127   30 cell Connections
- 600  130  105   30 cell Terminal
- 254  158   75   30 cell Edit
- 427  158  101   30 cell VS Code
- 600  158   80   30 cell Sync
- 254  186   93   30 cell Search
- 204  126   42   94 QLabel Right
- 206  270   99   30 cell Sidebar
- 395  270  136   30 cell Back/Forward
- 584  270  153   30 cell Enclosing Folder
- 206  298   81   30 cell View
- 395  298   93   30 cell Search
- 584  298  107   30 cell Favorites
- 206  326  127   30 cell Connections
- 395  326  102   30 cell Connect
- 584  326  119   30 cell Disconnect
- 206  354  105   30 cell Terminal
- 395  354   75   30 cell Edit
- 584  354  101   30 cell VS Code
- 206  382   80   30 cell Sync
- 395  382   82   30 cell Copy
- 584  382   85   30 cell Move
- 206  410  122   30 cell New Folder
- 395  410   91   30 cell Delete
- 584  410  101   30 cell Get Info
- 206  438  126   30 cell Hidden Files
- 395  438  140   30 cell Sync Browsing
- 584  438  121   30 cell Differences
- 206  466  124   30 cell Swap Panes
- 395  466   83   30 cell Filter
- 584  466   98   30 cell Refresh
- 206  494  103   30 cell New Tab
- 395  494  108   30 cell Transfers
- 584  494  107   30 cell SSH Keys
- 206  522  101   30 cell Settings
- 395  522  112   26 cell Separator
- 584  522   87   26 cell Space
- 206  550  137   26 cell Flexible Space
- 204  226  101   34 QLabel Available Items
- 311  246   14   14 QLabel (picture)
- 643  226  138   34 QPushButton Restore Defaults
- 204  590  577   20 QLabel Buttons
- 519  619  262   32 QComboBox Icons, Text on Main Buttons of 0
- 204  619   92   32 QLabel Icons and text
- 519  663  262   32 QComboBox ShellShip’s of 0
- 204  663   54   32 QLabel Icon set
- 204  704  577   32 QLabel Bars
- 757  747   24   24 QCheckBox off 
- 204  745   52   28 QLabel Toolbar
- 717  745   28   28 QToolButton Back to the Default
- 519  785  262   32 QComboBox disabled Top of 0
- 204  785   55   32 QLabel Position
- 757  831   24   24 QCheckBox on 
- 204  829   65   28 QLabel Menu bar
- 757  871   24   24 QCheckBox on 
- 204  869  165   28 QLabel Combine with the title bar
+ 204   10  598   24 QLabel Toolbar
+ 254   44  152   30 cell Sidebar (no text)
+ 427   44  136   30 cell Back/Forward
+ 600   44  152   30 cell Refresh (no text)
+ 254   72   81   30 cell View
+ 204   40   42   66 QLabel Left
+ 204  112   42   38 QLabel Center
+ 254  160  107   30 cell Favorites
+ 427  160  127   30 cell Connections
+ 600  160  105   30 cell Terminal
+ 254  188   75   30 cell Edit
+ 427  188  101   30 cell VS Code
+ 600  188   80   30 cell Sync
+ 254  216   93   30 cell Search
+ 204  156   42   94 QLabel Right
+ 206  300   99   30 cell Sidebar
+ 395  300  136   30 cell Back/Forward
+ 584  300  153   30 cell Enclosing Folder
+ 206  328   81   30 cell View
+ 395  328   93   30 cell Search
+ 584  328  107   30 cell Favorites
+ 206  356  127   30 cell Connections
+ 395  356  102   30 cell Connect
+ 584  356  119   30 cell Disconnect
+ 206  384  105   30 cell Terminal
+ 395  384   75   30 cell Edit
+ 584  384  101   30 cell VS Code
+ 206  412   80   30 cell Sync
+ 395  412   82   30 cell Copy
+ 584  412   85   30 cell Move
+ 206  440  122   30 cell New Folder
+ 395  440   91   30 cell Delete
+ 584  440  101   30 cell Get Info
+ 206  468  126   30 cell Hidden Files
+ 395  468  140   30 cell Sync Browsing
+ 584  468  121   30 cell Differences
+ 206  496  124   30 cell Swap Panes
+ 395  496   83   30 cell Filter
+ 584  496   98   30 cell Refresh
+ 206  524  103   30 cell New Tab
+ 395  524  108   30 cell Transfers
+ 584  524  107   30 cell SSH Keys
+ 206  552  101   30 cell Settings
+ 395  552  112   26 cell Separator
+ 584  552   87   26 cell Space
+ 206  580  137   26 cell Flexible Space
+ 204  256  101   34 QLabel Available Items
+ 311  276   14   14 QLabel (picture)
+ 643  256  138   34 QPushButton Restore Defaults
+ 204  620  577   20 QLabel Buttons
+ 519  649  262   32 QComboBox Icons, Text on Main Buttons of 0
+ 204  649   92   32 QLabel Icons and text
+ 519  693  262   32 QComboBox ShellShip’s of 0
+ 204  693   54   32 QLabel Icon set
+ 204  734  577   32 QLabel Bars
+ 757  777   24   24 QCheckBox off 
+ 204  775   52   28 QLabel Toolbar
+ 717  775   28   28 QToolButton Back to the Default
+ 519  815  262   32 QComboBox disabled Top of 0
+ 204  815   55   32 QLabel Position
+ 757  861   24   24 QCheckBox on 
+ 204  859   65   28 QLabel Menu bar
+ 757  901   24   24 QCheckBox on 
+ 204  899  165   28 QLabel Combine with the title bar
  718  604   84   34 QPushButton &Close
 
 == preferences: Settings 812 x 648
@@ -1570,194 +1592,195 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  577   20 QLabel Navigation
- 519   39  262   32 QLineEdit Alt+Left
- 204   39   35   32 QLabel Back
- 519   83  262   32 QLineEdit Alt+Right
- 204   83   57   32 QLabel Forward
- 519  127  262   32 QLineEdit Alt+Up
- 204  127  106   32 QLabel Enclosing Folder
- 519  171  262   32 QLineEdit Alt+Home
- 204  171   85   32 QLabel Home Folder
- 519  215  262   32 QLineEdit Ctrl+R
- 204  215   53   32 QLabel Refresh
- 519  259  262   32 QLineEdit Ctrl+P
- 204  259   78   32 QLabel Quick Open
- 519  303  262   32 QLineEdit Ctrl+D
- 204  303  105   32 QLabel Add to Favorites
- 204  344  577   32 QLabel Files
- 519  385  262   32 QLineEdit (None)
- 204  385   39   32 QLabel Open
- 519  429  262   32 QLineEdit (None)
- 204  429   71   32 QLabel Open With
- 519  473  262   32 QLineEdit F0
- 204  473   94   32 QLabel Open in Editor
- 519  517  262   32 QLineEdit (None)
- 204  517  130   32 QLabel Open in Default App
- 519  561  262   32 QLineEdit (None)
- 204  561   53   32 QLabel Preview
- 519  605  262   32 QLineEdit F0
- 204  605  125   32 QLabel Copy to Other Pane
- 519  649  262   32 QLineEdit F0
- 204  649  128   32 QLabel Move to Other Pane
- 519  693  262   32 QLineEdit Shift+F0
- 204  693  120   32 QLabel Copy With Options
- 519  737  262   32 QLineEdit Ctrl+F0
- 204  737   54   32 QLabel Copy To
- 519  781  262   32 QLineEdit Ctrl+F0
- 204  781   57   32 QLabel Move To
- 519  825  262   32 QLineEdit (None)
- 204  825   27   32 QLabel Cut
- 519  869  262   32 QLineEdit (None)
- 204  869   36   32 QLabel Copy
- 519  913  262   32 QLineEdit (None)
- 204  913   39   32 QLabel Paste
- 519  957  262   32 QLineEdit (None)
- 204  957   76   32 QLabel Copy Name
- 519 1001  262   32 QLineEdit Ctrl+Shift+C
- 204 1001   68   32 QLabel Copy Path
- 519 1045  262   32 QLineEdit (None)
- 204 1045   64   32 QLabel Copy URL
- 519 1089  262   32 QLineEdit F0
- 204 1089   75   32 QLabel New Folder
- 519 1133  262   32 QLineEdit Shift+F0
- 204 1133   57   32 QLabel New File
- 519 1177  262   32 QLineEdit Ctrl+Shift+N
- 204 1177  165   32 QLabel New Folder With Selection
- 519 1221  262   32 QLineEdit (None)
- 204 1221  120   32 QLabel New Symbolic Link
- 519 1265  262   32 QLineEdit (None)
- 204 1265  139   32 QLabel Change Target of Link
- 519 1309  262   32 QLineEdit (None)
- 204 1309   91   32 QLabel Show Original
- 519 1353  262   32 QLineEdit F0
- 204 1353   56   32 QLabel Rename
- 519 1397  262   32 QLineEdit Ctrl+Shift+D
- 204 1397   64   32 QLabel Duplicate
- 519 1441  262   32 QLineEdit F0
- 204 1441   46   32 QLabel Delete
- 519 1485  262   32 QLineEdit (None)
- 204 1485  127   32 QLabel Delete Permanently
- 519 1529  262   32 QLineEdit (None)
- 204 1529   67   32 QLabel Compress
- 519 1573  262   32 QLineEdit (None)
- 204 1573   81   32 QLabel Extract Here
- 519 1617  262   32 QLineEdit (None)
- 204 1617   92   32 QLabel Compare Files
- 519 1661  262   32 QLineEdit Ctrl+Shift+I
- 204 1661   75   32 QLabel Checksums
- 519 1705  262   32 QLineEdit Ctrl+I
- 204 1705   56   32 QLabel Get Info
- 519 1749  262   32 QLineEdit Ctrl+F
- 204 1749   32   32 QLabel Find
- 519 1793  262   32 QLineEdit (None)
- 204 1793   60   32 QLabel Select All
- 519 1837  262   32 QLineEdit Ctrl+Shift+A
- 204 1837  101   32 QLabel Invert Selection
- 519 1881  262   32 QLineEdit Ctrl+Shift+S
- 204 1881  108   32 QLabel Select by Pattern
- 204 1922  577   32 QLabel View
- 519 1963  262   32 QLineEdit Ctrl+0
- 204 1963   27   32 QLabel List
- 519 2007  262   32 QLineEdit Ctrl+0
- 204 2007   39   32 QLabel Icons
- 519 2051  262   32 QLineEdit Ctrl+0
- 204 2051   60   32 QLabel Columns
- 519 2095  262   32 QLineEdit Ctrl+H
- 204 2095  117   32 QLabel Show Hidden Files
- 519 2139  262   32 QLineEdit Ctrl+J
- 204 2139   86   32 QLabel View Options
- 519 2183  262   32 QLineEdit Ctrl+Shift+F
- 204 2183   83   32 QLabel Filter Names
- 519 2227  262   32 QLineEdit F0
- 204 2227   89   32 QLabel Show Sidebar
- 519 2271  262   32 QLineEdit Ctrl+Shift+T
- 204 2271   99   32 QLabel Show Transfers
- 519 2315  262   32 QLineEdit Ctrl+Shift+L
- 204 2315   65   32 QLabel Show Log
- 204 2356  577   32 QLabel Tabs and Panes
- 519 2397  262   32 QLineEdit Ctrl+T
- 204 2397   58   32 QLabel New Tab
- 519 2441  262   32 QLineEdit Ctrl+W
- 204 2441   64   32 QLabel Close Tab
- 519 2485  262   32 QLineEdit (None)
- 204 2485  109   32 QLabel Close Other Tabs
- 519 2529  262   32 QLineEdit (None)
- 204 2529   74   32 QLabel Open Local
- 519 2573  262   32 QLineEdit (None)
- 204 2573   89   32 QLabel Duplicate Tab
- 519 2617  262   32 QLineEdit (None)
- 204 2617   49   32 QLabel Pinned
- 519 2661  262   32 QLineEdit (None)
- 204 2661   79   32 QLabel Tab Options
- 519 2705  262   32 QLineEdit (None)
- 204 2705  152   32 QLabel Open Tab in Other Pane
- 519 2749  262   32 QLineEdit Ctrl+Return
- 204 2749  110   32 QLabel Open in New Tab
- 519 2793  262   32 QLineEdit Ctrl+Shift+O
- 204 2793  127   32 QLabel Open in Other Pane
- 519 2837  262   32 QLineEdit (None)
- 204 2837   79   32 QLabel Side by Side
- 519 2881  262   32 QLineEdit (None)
- 204 2881  135   32 QLabel One Above the Other
- 519 2925  262   32 QLineEdit (None)
- 204 2925   63   32 QLabel Only One
- 519 2969  262   32 QLineEdit Ctrl+U
- 204 2969   79   32 QLabel Swap Panes
- 519 3013  262   32 QLineEdit Ctrl+Shift+M
- 204 3013  110   32 QLabel Mark Differences
- 519 3057  262   32 QLineEdit Ctrl+Shift+B
- 204 3057   94   32 QLabel Sync Browsing
- 204 3098  577   32 QLabel Servers and Tools
- 519 3139  262   32 QLineEdit Ctrl+K
- 204 3139  115   32 QLabel Connect to Server
- 519 3183  262   32 QLineEdit (None)
- 204 3183  135   32 QLabel Manage Connections
- 519 3227  262   32 QLineEdit (None)
- 204 3227   73   32 QLabel Disconnect
- 519 3271  262   32 QLineEdit (None)
- 204 3271  128   32 QLabel Connection Settings
- 519 3315  262   32 QLineEdit (None)
- 204 3315  122   32 QLabel Server Information
- 519 3359  262   32 QLineEdit Ctrl+Shift+K
- 204 3359   61   32 QLabel SSH Keys
- 519 3403  262   32 QLineEdit (None)
- 204 3403   86   32 QLabel New SSH Key
- 519 3447  262   32 QLineEdit (None)
- 204 3447  101   32 QLabel Import SSH Key
- 519 3491  262   32 QLineEdit (None)
- 204 3491   86   32 QLabel Known Hosts
- 519 3535  262   32 QLineEdit (None)
- 204 3535  129   32 QLabel Keys and Encryption
- 519 3579  262   32 QLineEdit Ctrl+Alt+T
- 204 3579  129   32 QLabel Open Terminal Here
- 519 3623  262   32 QLineEdit (None)
- 204 3623  107   32 QLabel Open in VS Code
- 519 3667  262   32 QLineEdit Ctrl+Shift+Y
- 204 3667  120   32 QLabel Compare and Sync
- 519 3711  262   32 QLineEdit Ctrl+Alt+S
- 204 3711  165   32 QLabel Saved Syncs and Searches
- 519 3755  262   32 QLineEdit Ctrl+Alt+W
- 204 3755   79   32 QLabel Workspaces
- 519 3799  262   32 QLineEdit (None)
- 204 3799  102   32 QLabel Edit Commands
- 204 3840  577   32 QLabel ShellShip
- 519 3881  262   32 QLineEdit Ctrl+M
- 204 3881  102   32 QLabel Show Menu Bar
- 519 3925  262   32 QLineEdit (None)
- 204 3925   88   32 QLabel Show Toolbar
- 519 3969  262   32 QLineEdit (None)
- 204 3969  105   32 QLabel Show Status Bar
- 519 4013  262   32 QLineEdit (None)
- 204 4013  119   32 QLabel Customize Toolbar
- 519 4057  262   32 QLineEdit Ctrl+,
- 204 4057   55   32 QLabel Settings
- 519 4101  262   32 QLineEdit Ctrl+?
- 204 4101  126   32 QLabel Keyboard Shortcuts
- 519 4145  262   32 QLineEdit (None)
- 204 4145  102   32 QLabel About ShellShip
- 519 4189  262   32 QLineEdit Ctrl+Q
- 204 4189   32   32 QLabel Quit
+ 204   10  598   24 QLabel Shortcuts
+ 204   40  577   20 QLabel Navigation
+ 519   69  262   32 QLineEdit Alt+Left
+ 204   69   35   32 QLabel Back
+ 519  113  262   32 QLineEdit Alt+Right
+ 204  113   57   32 QLabel Forward
+ 519  157  262   32 QLineEdit Alt+Up
+ 204  157  106   32 QLabel Enclosing Folder
+ 519  201  262   32 QLineEdit Alt+Home
+ 204  201   85   32 QLabel Home Folder
+ 519  245  262   32 QLineEdit Ctrl+R
+ 204  245   53   32 QLabel Refresh
+ 519  289  262   32 QLineEdit Ctrl+P
+ 204  289   78   32 QLabel Quick Open
+ 519  333  262   32 QLineEdit Ctrl+D
+ 204  333  105   32 QLabel Add to Favorites
+ 204  374  577   32 QLabel Files
+ 519  415  262   32 QLineEdit (None)
+ 204  415   39   32 QLabel Open
+ 519  459  262   32 QLineEdit (None)
+ 204  459   71   32 QLabel Open With
+ 519  503  262   32 QLineEdit F0
+ 204  503   94   32 QLabel Open in Editor
+ 519  547  262   32 QLineEdit (None)
+ 204  547  130   32 QLabel Open in Default App
+ 519  591  262   32 QLineEdit (None)
+ 204  591   53   32 QLabel Preview
+ 519  635  262   32 QLineEdit F0
+ 204  635  125   32 QLabel Copy to Other Pane
+ 519  679  262   32 QLineEdit F0
+ 204  679  128   32 QLabel Move to Other Pane
+ 519  723  262   32 QLineEdit Shift+F0
+ 204  723  120   32 QLabel Copy With Options
+ 519  767  262   32 QLineEdit Ctrl+F0
+ 204  767   54   32 QLabel Copy To
+ 519  811  262   32 QLineEdit Ctrl+F0
+ 204  811   57   32 QLabel Move To
+ 519  855  262   32 QLineEdit (None)
+ 204  855   27   32 QLabel Cut
+ 519  899  262   32 QLineEdit (None)
+ 204  899   36   32 QLabel Copy
+ 519  943  262   32 QLineEdit (None)
+ 204  943   39   32 QLabel Paste
+ 519  987  262   32 QLineEdit (None)
+ 204  987   76   32 QLabel Copy Name
+ 519 1031  262   32 QLineEdit Ctrl+Shift+C
+ 204 1031   68   32 QLabel Copy Path
+ 519 1075  262   32 QLineEdit (None)
+ 204 1075   64   32 QLabel Copy URL
+ 519 1119  262   32 QLineEdit F0
+ 204 1119   75   32 QLabel New Folder
+ 519 1163  262   32 QLineEdit Shift+F0
+ 204 1163   57   32 QLabel New File
+ 519 1207  262   32 QLineEdit Ctrl+Shift+N
+ 204 1207  165   32 QLabel New Folder With Selection
+ 519 1251  262   32 QLineEdit (None)
+ 204 1251  120   32 QLabel New Symbolic Link
+ 519 1295  262   32 QLineEdit (None)
+ 204 1295  139   32 QLabel Change Target of Link
+ 519 1339  262   32 QLineEdit (None)
+ 204 1339   91   32 QLabel Show Original
+ 519 1383  262   32 QLineEdit F0
+ 204 1383   56   32 QLabel Rename
+ 519 1427  262   32 QLineEdit Ctrl+Shift+D
+ 204 1427   64   32 QLabel Duplicate
+ 519 1471  262   32 QLineEdit F0
+ 204 1471   46   32 QLabel Delete
+ 519 1515  262   32 QLineEdit (None)
+ 204 1515  127   32 QLabel Delete Permanently
+ 519 1559  262   32 QLineEdit (None)
+ 204 1559   67   32 QLabel Compress
+ 519 1603  262   32 QLineEdit (None)
+ 204 1603   81   32 QLabel Extract Here
+ 519 1647  262   32 QLineEdit (None)
+ 204 1647   92   32 QLabel Compare Files
+ 519 1691  262   32 QLineEdit Ctrl+Shift+I
+ 204 1691   75   32 QLabel Checksums
+ 519 1735  262   32 QLineEdit Ctrl+I
+ 204 1735   56   32 QLabel Get Info
+ 519 1779  262   32 QLineEdit Ctrl+F
+ 204 1779   32   32 QLabel Find
+ 519 1823  262   32 QLineEdit (None)
+ 204 1823   60   32 QLabel Select All
+ 519 1867  262   32 QLineEdit Ctrl+Shift+A
+ 204 1867  101   32 QLabel Invert Selection
+ 519 1911  262   32 QLineEdit Ctrl+Shift+S
+ 204 1911  108   32 QLabel Select by Pattern
+ 204 1952  577   32 QLabel View
+ 519 1993  262   32 QLineEdit Ctrl+0
+ 204 1993   27   32 QLabel List
+ 519 2037  262   32 QLineEdit Ctrl+0
+ 204 2037   39   32 QLabel Icons
+ 519 2081  262   32 QLineEdit Ctrl+0
+ 204 2081   60   32 QLabel Columns
+ 519 2125  262   32 QLineEdit Ctrl+H
+ 204 2125  117   32 QLabel Show Hidden Files
+ 519 2169  262   32 QLineEdit Ctrl+J
+ 204 2169   86   32 QLabel View Options
+ 519 2213  262   32 QLineEdit Ctrl+Shift+F
+ 204 2213   83   32 QLabel Filter Names
+ 519 2257  262   32 QLineEdit F0
+ 204 2257   89   32 QLabel Show Sidebar
+ 519 2301  262   32 QLineEdit Ctrl+Shift+T
+ 204 2301   99   32 QLabel Show Transfers
+ 519 2345  262   32 QLineEdit Ctrl+Shift+L
+ 204 2345   65   32 QLabel Show Log
+ 204 2386  577   32 QLabel Tabs and Panes
+ 519 2427  262   32 QLineEdit Ctrl+T
+ 204 2427   58   32 QLabel New Tab
+ 519 2471  262   32 QLineEdit Ctrl+W
+ 204 2471   64   32 QLabel Close Tab
+ 519 2515  262   32 QLineEdit (None)
+ 204 2515  109   32 QLabel Close Other Tabs
+ 519 2559  262   32 QLineEdit (None)
+ 204 2559   74   32 QLabel Open Local
+ 519 2603  262   32 QLineEdit (None)
+ 204 2603   89   32 QLabel Duplicate Tab
+ 519 2647  262   32 QLineEdit (None)
+ 204 2647   49   32 QLabel Pinned
+ 519 2691  262   32 QLineEdit (None)
+ 204 2691   79   32 QLabel Tab Options
+ 519 2735  262   32 QLineEdit (None)
+ 204 2735  152   32 QLabel Open Tab in Other Pane
+ 519 2779  262   32 QLineEdit Ctrl+Return
+ 204 2779  110   32 QLabel Open in New Tab
+ 519 2823  262   32 QLineEdit Ctrl+Shift+O
+ 204 2823  127   32 QLabel Open in Other Pane
+ 519 2867  262   32 QLineEdit (None)
+ 204 2867   79   32 QLabel Side by Side
+ 519 2911  262   32 QLineEdit (None)
+ 204 2911  135   32 QLabel One Above the Other
+ 519 2955  262   32 QLineEdit (None)
+ 204 2955   63   32 QLabel Only One
+ 519 2999  262   32 QLineEdit Ctrl+U
+ 204 2999   79   32 QLabel Swap Panes
+ 519 3043  262   32 QLineEdit Ctrl+Shift+M
+ 204 3043  110   32 QLabel Mark Differences
+ 519 3087  262   32 QLineEdit Ctrl+Shift+B
+ 204 3087   94   32 QLabel Sync Browsing
+ 204 3128  577   32 QLabel Servers and Tools
+ 519 3169  262   32 QLineEdit Ctrl+K
+ 204 3169  115   32 QLabel Connect to Server
+ 519 3213  262   32 QLineEdit (None)
+ 204 3213  135   32 QLabel Manage Connections
+ 519 3257  262   32 QLineEdit (None)
+ 204 3257   73   32 QLabel Disconnect
+ 519 3301  262   32 QLineEdit (None)
+ 204 3301  128   32 QLabel Connection Settings
+ 519 3345  262   32 QLineEdit (None)
+ 204 3345  122   32 QLabel Server Information
+ 519 3389  262   32 QLineEdit Ctrl+Shift+K
+ 204 3389   61   32 QLabel SSH Keys
+ 519 3433  262   32 QLineEdit (None)
+ 204 3433   86   32 QLabel New SSH Key
+ 519 3477  262   32 QLineEdit (None)
+ 204 3477  101   32 QLabel Import SSH Key
+ 519 3521  262   32 QLineEdit (None)
+ 204 3521   86   32 QLabel Known Hosts
+ 519 3565  262   32 QLineEdit (None)
+ 204 3565  129   32 QLabel Keys and Encryption
+ 519 3609  262   32 QLineEdit Ctrl+Alt+T
+ 204 3609  129   32 QLabel Open Terminal Here
+ 519 3653  262   32 QLineEdit (None)
+ 204 3653  107   32 QLabel Open in VS Code
+ 519 3697  262   32 QLineEdit Ctrl+Shift+Y
+ 204 3697  120   32 QLabel Compare and Sync
+ 519 3741  262   32 QLineEdit Ctrl+Alt+S
+ 204 3741  165   32 QLabel Saved Syncs and Searches
+ 519 3785  262   32 QLineEdit Ctrl+Alt+W
+ 204 3785   79   32 QLabel Workspaces
+ 519 3829  262   32 QLineEdit (None)
+ 204 3829  102   32 QLabel Edit Commands
+ 204 3870  577   32 QLabel ShellShip
+ 519 3911  262   32 QLineEdit Ctrl+M
+ 204 3911  102   32 QLabel Show Menu Bar
+ 519 3955  262   32 QLineEdit (None)
+ 204 3955   88   32 QLabel Show Toolbar
+ 519 3999  262   32 QLineEdit (None)
+ 204 3999  105   32 QLabel Show Status Bar
+ 519 4043  262   32 QLineEdit (None)
+ 204 4043  119   32 QLabel Customize Toolbar
+ 519 4087  262   32 QLineEdit Ctrl+,
+ 204 4087   55   32 QLabel Settings
+ 519 4131  262   32 QLineEdit Ctrl+?
+ 204 4131  126   32 QLabel Keyboard Shortcuts
+ 519 4175  262   32 QLineEdit (None)
+ 204 4175  102   32 QLabel About ShellShip
+ 519 4219  262   32 QLineEdit Ctrl+Q
+ 204 4219   32   32 QLabel Quit
  718  604   84   34 QPushButton &Close
 
 == preferences: Settings 812 x 648
@@ -1773,13 +1796,14 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  598   20 QLabel SSH
- 529   39  273   32 QComboBox Automatic of 0
- 204   39   30   32 QLabel SSH
- 240   39   14   32 QLabel (picture)
- 204   80  598   32 QLabel Log
- 529  121  273   32 QComboBox Logins and errors of 0
- 204  121   60   32 QLabel Log level
+ 204   10  598   24 QLabel Connections
+ 204   40  598   20 QLabel SSH
+ 529   69  273   32 QComboBox Automatic of 0
+ 204   69   30   32 QLabel SSH
+ 240   69   14   32 QLabel (picture)
+ 204  110  598   32 QLabel Log
+ 529  151  273   32 QComboBox Logins and errors of 0
+ 204  151   60   32 QLabel Log level
  718  604   84   34 QPushButton &Close
 
 == preferences: Settings 812 x 648
@@ -1795,14 +1819,15 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  598   20 QLabel Encryption
- 204   39  121   18 QLabel Encrypted key store
- 337   39   14   18 QLabel (picture)
- 204   57  502   18 QLabel Off
- 718   40   84   34 QPushButton Set Up…
- 529   87  273   32 QLineEdit disabled (/tmp/shellship-reference/data/shellship/keys)
- 204   87  102   32 QLabel Key store folder
- 312   87   14   32 QLabel (picture)
+ 204   10  598   24 QLabel Keys and Encryption
+ 204   40  598   20 QLabel Encryption
+ 204   69  121   18 QLabel Encrypted key store
+ 337   69   14   18 QLabel (picture)
+ 204   87  502   18 QLabel Off
+ 718   70   84   34 QPushButton Set Up…
+ 529  117  273   32 QLineEdit disabled (/tmp/shellship-reference/data/shellship/keys)
+ 204  117  102   32 QLabel Key store folder
+ 312  117   14   32 QLabel (picture)
  718  604   84   34 QPushButton &Close
 
 == preferences: Settings 812 x 648
@@ -1818,52 +1843,53 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  577   20 QLabel Queue
- 519   39  262   32 QSpinBox 0
- 204   39  111   32 QLabel Transfers at once
- 519   83  262   32 QSpinBox 0
- 204   83  218   32 QLabel Retries after a dropped connection
- 204  124  577   32 QLabel When Transfers Finish
- 757  167   24   24 QCheckBox on 
- 204  165  122   28 QLabel Show a notification
- 757  207   24   24 QCheckBox off 
- 204  205  172   28 QLabel Disconnect from all servers
- 204  242  577   32 QLabel Speed Limits
- 519  283  262   32 QSpinBox No limit
- 204  283   56   32 QLabel Uploads
- 519  327  262   32 QSpinBox No limit
- 204  327   74   32 QLabel Downloads
- 204  368  577   32 QLabel Files
- 519  409  262   32 QComboBox Ask of 0
- 204  409  160   32 QLabel When a file already exists
- 757  455   24   24 QCheckBox on 
- 204  453  304   28 QLabel Replace a file only when the new one is complete
- 514  453   14   28 QLabel (picture)
- 757  495   24   24 QCheckBox off 
- 204  493  107   28 QLabel Check each copy
- 317  493   14   28 QLabel (picture)
- 204  530  577   32 QLabel Folders
- 757  573   24   24 QCheckBox off 
- 204  571  177   28 QLabel Send folders as a tar stream
- 387  571   14   28 QLabel (picture)
- 204  608  577   32 QLabel Files to Copy
- 204  680  577   32 QLineEdit (*.log; .git/; node_modules/)
- 204  649   65   28 QLabel Leave out
- 275  649   14   28 QLabel (picture)
- 757  726   24   24 QCheckBox on 
- 204  724  111   28 QLabel Copy hidden files
- 757  766   24   24 QCheckBox on 
- 204  764  124   28 QLabel Copy empty folders
- 204  801  577   32 QLabel Names and Permissions
- 757  844   24   24 QCheckBox off 
- 204  842  153   28 QLabel Folders keep their dates
- 519  882  262   32 QComboBox As here of 0
- 204  882  185   32 QLabel Permissions of uploaded files
- 519  926  262   32 QComboBox As here of 0
- 204  926  203   32 QLabel Permissions of uploaded folders
- 757  972   24   24 QCheckBox off 
- 204  970  195   28 QLabel Names that Windows can store
- 405  970   14   28 QLabel (picture)
+ 204   10  598   24 QLabel Transfers
+ 204   40  577   20 QLabel Queue
+ 519   69  262   32 QSpinBox 0
+ 204   69  111   32 QLabel Transfers at once
+ 519  113  262   32 QSpinBox 0
+ 204  113  218   32 QLabel Retries after a dropped connection
+ 204  154  577   32 QLabel When Transfers Finish
+ 757  197   24   24 QCheckBox on 
+ 204  195  122   28 QLabel Show a notification
+ 757  237   24   24 QCheckBox off 
+ 204  235  172   28 QLabel Disconnect from all servers
+ 204  272  577   32 QLabel Speed Limits
+ 519  313  262   32 QSpinBox No limit
+ 204  313   56   32 QLabel Uploads
+ 519  357  262   32 QSpinBox No limit
+ 204  357   74   32 QLabel Downloads
+ 204  398  577   32 QLabel Files
+ 519  439  262   32 QComboBox Ask of 0
+ 204  439  160   32 QLabel When a file already exists
+ 757  485   24   24 QCheckBox on 
+ 204  483  304   28 QLabel Replace a file only when the new one is complete
+ 514  483   14   28 QLabel (picture)
+ 757  525   24   24 QCheckBox off 
+ 204  523  107   28 QLabel Check each copy
+ 317  523   14   28 QLabel (picture)
+ 204  560  577   32 QLabel Folders
+ 757  603   24   24 QCheckBox off 
+ 204  601  177   28 QLabel Send folders as a tar stream
+ 387  601   14   28 QLabel (picture)
+ 204  638  577   32 QLabel Files to Copy
+ 204  710  577   32 QLineEdit (*.log; .git/; node_modules/)
+ 204  679   65   28 QLabel Leave out
+ 275  679   14   28 QLabel (picture)
+ 757  756   24   24 QCheckBox on 
+ 204  754  111   28 QLabel Copy hidden files
+ 757  796   24   24 QCheckBox on 
+ 204  794  124   28 QLabel Copy empty folders
+ 204  831  577   32 QLabel Names and Permissions
+ 757  874   24   24 QCheckBox off 
+ 204  872  153   28 QLabel Folders keep their dates
+ 519  912  262   32 QComboBox As here of 0
+ 204  912  185   32 QLabel Permissions of uploaded files
+ 519  956  262   32 QComboBox As here of 0
+ 204  956  203   32 QLabel Permissions of uploaded folders
+ 757 1002   24   24 QCheckBox off 
+ 204 1000  195   28 QLabel Names that Windows can store
+ 405 1000   14   28 QLabel (picture)
  718  604   84   34 QPushButton &Close
 
 == preferences: Settings 812 x 648
@@ -1879,44 +1905,45 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 204   10  577   20 QLabel Editor
- 519   39  262   32 QComboBox Text editor of 0
- 204   39   82   32 QLabel Open files in
- 204  114  577   32 QLineEdit (The default application)
- 204   83  108   28 QLabel Editor command
- 318   83   14   28 QLabel (picture)
- 204  189  577   16 QLabel The default application for the type of the file
- 204  158   58   28 QLabel Example
- 204  248  577   32 QLineEdit (code --diff {files})
- 204  217  197   28 QLabel Command to compare two files
- 757  294   24   24 QCheckBox on 
- 204  292  195   28 QLabel Upload server files when saved
- 204  329  577   32 QLabel Open in VS Code
- 204  401  577   32 QLineEdit (code {dir})
- 204  370  153   28 QLabel Folder on this computer
- 363  370   14   28 QLabel (picture)
- 204  476  577   32 QLineEdit (code --folder-uri {uri})
- 204  445  116   28 QLabel Folder on a server
- 326  445   14   28 QLabel (picture)
- 204  517  577   32 QLabel Terminal
- 519  558  262   32 QComboBox Automatic of 0
- 204  558   59   32 QLabel Terminal
- 204  633  577   32 QLineEdit (konsole --workdir {dir} -e {cmd})
- 204  602   95   28 QLabel Command line
- 305  602   14   28 QLabel (picture)
- 519  677  262   32 QLineEdit (-A -L 0:localhost:0)
- 204  677  132   32 QLabel More options for ssh
- 342  677   14   32 QLabel (picture)
- 204  752  577   16 QLabel No terminal found. Install one, or set a command line.
- 204  721   58   28 QLabel Example
- 206  817   76   30 title File Types
- 282  817  497   30 title Command
- 204  989   84   34 QPushButton Add…
- 294  989   84   34 QPushButton disabled Edit…
- 384  989   84   34 QPushButton disabled Delete
- 474  989   92   34 QPushButton disabled Move Up
- 572  989  108   34 QPushButton disabled Move Down
- 204  777  577   32 QLabel Editors for File Types
+ 204   10  598   24 QLabel Editor and Terminal
+ 204   40  577   20 QLabel Editor
+ 519   69  262   32 QComboBox Text editor of 0
+ 204   69   82   32 QLabel Open files in
+ 204  144  577   32 QLineEdit (The default application)
+ 204  113  108   28 QLabel Editor command
+ 318  113   14   28 QLabel (picture)
+ 204  219  577   16 QLabel The default application for the type of the file
+ 204  188   58   28 QLabel Example
+ 204  278  577   32 QLineEdit (code --diff {files})
+ 204  247  197   28 QLabel Command to compare two files
+ 757  324   24   24 QCheckBox on 
+ 204  322  195   28 QLabel Upload server files when saved
+ 204  359  577   32 QLabel Open in VS Code
+ 204  431  577   32 QLineEdit (code {dir})
+ 204  400  153   28 QLabel Folder on this computer
+ 363  400   14   28 QLabel (picture)
+ 204  506  577   32 QLineEdit (code --folder-uri {uri})
+ 204  475  116   28 QLabel Folder on a server
+ 326  475   14   28 QLabel (picture)
+ 204  547  577   32 QLabel Terminal
+ 519  588  262   32 QComboBox Automatic of 0
+ 204  588   59   32 QLabel Terminal
+ 204  663  577   32 QLineEdit (konsole --workdir {dir} -e {cmd})
+ 204  632   95   28 QLabel Command line
+ 305  632   14   28 QLabel (picture)
+ 519  707  262   32 QLineEdit (-A -L 0:localhost:0)
+ 204  707  132   32 QLabel More options for ssh
+ 342  707   14   32 QLabel (picture)
+ 204  782  577   16 QLabel No terminal found. Install one, or set a command line.
+ 204  751   58   28 QLabel Example
+ 206  847   76   30 title File Types
+ 282  847  497   30 title Command
+ 204 1019   84   34 QPushButton Add…
+ 294 1019   84   34 QPushButton disabled Edit…
+ 384 1019   84   34 QPushButton disabled Delete
+ 474 1019   92   34 QPushButton disabled Move Up
+ 572 1019  108   34 QPushButton disabled Move Down
+ 204  807  577   32 QLabel Editors for File Types
  718  604   84   34 QPushButton &Close
 
 == preferences: Settings 812 x 648
@@ -1932,15 +1959,16 @@
   12  328  178   34 cell Transfers
   12  362  178   34 cell Editor and Terminal
   12  396  178   34 cell Commands
- 206   50   51   30 title Name
- 257   50  475   30 title Command
- 732   50   68   30 title Shortcut
- 204  503   84   34 QPushButton Add…
- 294  503   84   34 QPushButton disabled Edit…
- 384  503   84   34 QPushButton disabled Delete
- 474  503   92   34 QPushButton disabled Move Up
- 572  503  108   34 QPushButton disabled Move Down
- 204   10  598   32 QLabel Your Commands
+ 204   10  598   24 QLabel Commands
+ 206   80   51   30 title Name
+ 257   80  475   30 title Command
+ 732   80   68   30 title Shortcut
+ 204  506   84   34 QPushButton Add…
+ 294  506   84   34 QPushButton disabled Edit…
+ 384  506   84   34 QPushButton disabled Delete
+ 474  506   92   34 QPushButton disabled Move Up
+ 572  506  108   34 QPushButton disabled Move Down
+ 204   40  598   32 QLabel Your Commands
  718  604   84   34 QPushButton &Close
 
 == shortcuts: Keyboard Shortcuts 504 x 648

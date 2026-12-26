@@ -287,6 +287,8 @@ component FormRow inherits Rectangle {
             selection-foreground-color: C.on-accent;
             accessible-label: r.title;
         }
+        // All of it, e.g. what ssh says about a key; the value is the part that matters.
+        if r.kind == "code" && r.detail != "": Label { text: r.detail; wrap: word-wrap; color: C.secondary; font-size: M.small; }
         if !special && !below: HorizontalLayout {
             padding-top: 3px;
             padding-bottom: 3px;

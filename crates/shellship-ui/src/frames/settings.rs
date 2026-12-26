@@ -249,42 +249,22 @@ fn export() {
     let file = system().save_kind("Export Settings", "shellship-settings.ini", OURS);
     let write = |file: &std::path::Path| {
         settings::export(file)?;
-        // Qt says only what went wrong.
-        if !Exception::SavesInSilence.here() {
-            app().toast(&format!("Saved to {}", file.display()));
-        }
+        app().toast(&format!("Saved to {}", file.display()));
         Ok(())
     };
     crate::files::save_in(file, write, crate::files::not_saved);
 }
 
-/// `me`: it begins again.
-fn import(me: Rc<Window>) {
+fn import() {
     spawn_local(async move {
         let Some(file) = system().choose_kind("Import Settings", OURS).await else { return };
         let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let text = "The file also sets the editor, the terminal and your own commands, which are programs that ShellShip starts. Import only a file you trust. The present settings are kept as settings.before-import.ini.";
-        let mut question = format!("Replace all settings with those in “{name}”?");
-        let mut text = text.to_string();
-        // GTK has a short title, and says all in the text.
-        if Exception::ShortQuestions.here() {
-            question = "Import Settings?".into();
-            text = format!("All settings are replaced with those in “{name}”. {text}");
-        }
-        if sure(("Import Settings", "warning"), &question, &text, btn("import", "Import").danger()).await {
+        let question = format!("Replace all settings with those in “{name}”?");
+        if sure(("Import Settings", "warning"), &question, text, btn("import", "Import").danger()).await {
             match settings::import(&file) {
                 Err(e) => app().toast(&e),
-                // All rows have other values now: GTK makes them anew, Qt begins with the first page.
-                Ok(()) => {
-                    if Exception::SettingsMadeAnew.here() {
-                        app().frames.close_top();
-                        open("");
-                    } else if Exception::SettingsFromFirstPage.here() {
-                        me.page.set(0);
-                    } else {
-                        app().toast("The settings were imported");
-                    }
-                }
+                Ok(()) => app().toast("The settings were imported"),
             }
             app().change(FRAMES);
         }
@@ -340,12 +320,7 @@ fn found(text: &str) -> Vec<Row> {
     let pages = options::search_pages(text);
     if !pages.is_empty() {
         rows.push(Row::heading("Pages"));
-        let mut all: Vec<_> = pages.iter().map(|p| btn(p.id, p.title).icon(&page_icon(p))).collect();
-        // Qt's version has them below each other.
-        let line = if Exception::PagesBelowEachOther.here() { 1 } else { all.len() };
-        while !all.is_empty() {
-            rows.push(Row::new(RowKind::Buttons, "pages", "").buttons(all.drain(..line).collect()));
-        }
+        rows.push(Row::new(RowKind::Buttons, "pages", "").buttons(pages.iter().map(|p| btn(p.id, p.title).icon(&page_icon(p))).collect()));
     }
     if rows.is_empty() && Exception::PagesForMessages.here() {
         rows.push(Row { detail: format!("No setting has “{}”", text.trim()), ..Row::heading("Nothing found") });
@@ -400,8 +375,7 @@ impl Frame for Window {
             // In letters; those of Qt's lists stand closer.
             side_width: if Exception::NarrowLists.here() { 26.0 } else { 28.0 },
             side_find: Some(("Search settings".into(), search.clone())),
-            // Qt's version says it only at the side.
-            heading: if Exception::HeadingAtSide.here() { String::new() } else if looking { "Search".into() } else { page.title.into() },
+            heading: if looking { "Search".into() } else { page.title.into() },
             rows: if looking { found(&search) } else { page_rows(page.id, &self.lists) },
             // Qt has the two lists beside each other.
             halves: Exception::ListsAsTables.here() && !looking && page.id == "columns",
@@ -443,7 +417,7 @@ impl Frame for Window {
         let step = if button == "up" { -1 } else { 1 };
         match (parts[0], button) {
             ("all", "export") => export(),
-            ("all", _) => import(self.clone()),
+            ("all", _) => import(),
             ("pages", page) => {
                 self.search.borrow_mut().clear();
                 self.page.set(options::PAGES.iter().position(|p| p.id == page).unwrap_or(0));

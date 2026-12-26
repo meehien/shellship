@@ -227,12 +227,8 @@ impl Window {
             }
             item(&format!("{MOVE_TO_TRASH}…"), Window::trash)
         };
-        // What removes it stands alone in Qt's menu.
-        match (Exception::TrashAlone.here(), k.encrypted) {
-            (true, _) => m.push(Item::line()),
-            (false, Some(_)) => m.insert(m.len() - usize::from(k.in_store || k.is_usable() && !k.own), Item::line()),
-            (false, None) => {}
-        }
+        // What removes it stands alone.
+        m.push(Item::line());
         m.push(last.pictured("user-trash"));
         m
     }
@@ -247,8 +243,7 @@ impl Window {
 
     fn forget(self: &Rc<Self>, k: Key) {
         self.work(async move {
-            // GTK says it in a toast, which has no title.
-            rt::blocking(move || system().keep_secret(&owner(&k.private), "")).await.map_err(|e| Exception::ErrorsWithContext.or(format!("Keyring: {e}"), e))?;
+            rt::blocking(move || system().keep_secret(&owner(&k.private), "")).await.map_err(|e| format!("Keyring: {e}"))?;
             Ok("Saved passphrase forgotten".into())
         });
     }
@@ -296,7 +291,7 @@ impl Window {
         let me = self.clone();
         spawn_local(async move {
             let text = "Servers that only accept this key will refuse you.";
-            if sure((MOVE_TO_TRASH, "question"), &format!("Move {} to the {TRASH}?", k.name()), text, btn("trash", MOVE_TO_TRASH).danger().or_yes()).await {
+            if sure((MOVE_TO_TRASH, "question"), &format!("Move {} to the {TRASH}?", k.name()), text, btn("trash", MOVE_TO_TRASH).danger()).await {
                 let files = k.files();
                 me.work(async move { rt::blocking(move || files.iter().try_for_each(|p| system().trash(p).map_err(|e| format!("{}: {e}", p.display())))).await.map(|()| String::new()) });
             }
@@ -307,7 +302,7 @@ impl Window {
         let me = self.clone();
         spawn_local(async move {
             let text = "The key can't be restored unless you exported it. Servers that only accept this key will refuse you.";
-            if sure(("Delete Key", "question"), &format!("Delete {}?", k.name()), text, btn("delete", "Delete").danger().or_yes()).await {
+            if sure(("Delete Key", "question"), &format!("Delete {}?", k.name()), text, btn("delete", "Delete").danger()).await {
                 me.work(async move { keystore::remove(k.id()).await.map(|()| "Deleted from the key store".into()) });
             }
         });
@@ -495,9 +490,8 @@ impl Window {
         spawn_local(async move {
             let name = host_name(&h);
             let text = "The next connection will show its key again and ask whether to trust it.";
-            if sure((FORGET_HOST, "question"), &format!("Forget the key of {name}?"), text, btn("forget", "Forget").danger().or_yes()).await {
-                // Qt's list shows it.
-                me.work(async move { keys::remove_known_host_lines(&keys::known_hosts_file(), &[h.line]).map(|()| if Exception::SavesInSilence.here() { String::new() } else { format!("Forgot {name}") }) });
+            if sure((FORGET_HOST, "question"), &format!("Forget the key of {name}?"), text, btn("forget", "Forget").danger()).await {
+                me.work(async move { keys::remove_known_host_lines(&keys::known_hosts_file(), &[h.line]).map(|()| format!("Forgot {name}")) });
             }
         });
     }
@@ -530,7 +524,7 @@ fn not_again(id: &'static str, wrong: String, text: &str) -> Check {
 /// The passphrase of a key in the keyring.
 async fn keep_passphrase(key: PathBuf, secret: String) -> Result<(), String> {
     // GTK says it in a toast, which has no title.
-    rt::blocking(move || system().keep_secret(&owner(&key), &secret)).await.map_err(|e| Exception::ErrorsWithContext.or(format!("The passphrase can't be saved: {e}"), e))
+    rt::blocking(move || system().keep_secret(&owner(&key), &secret)).await.map_err(|e| format!("The passphrase can't be saved: {e}"))
 }
 
 /// What a new password is for: a key, a file that leaves the program, the key store, or the key store again.

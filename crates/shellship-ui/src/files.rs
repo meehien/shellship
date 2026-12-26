@@ -16,7 +16,6 @@ use shellship_model::jobs::{self, Item, Op};
 use shellship_model::secrets::LocalFuture;
 use shellship_model::vfs::Location;
 
-use crate::exceptions::Exception;
 use crate::app::{PANES, app};
 use crate::draw::{self, Panes};
 use crate::list::Tab;
@@ -75,16 +74,10 @@ fn started(start: Start) {
     spawn_local(async move {
         let older = q.older().then(|| btn("older", "Replace Older"));
         let mut buttons = vec![btn("cancel", "Cancel"), btn("skip", "Skip")];
-        if Exception::DangerLast.here() {
-            // What cannot be undone has the colour, and comes last.
-            buttons.push(btn("keep", "Keep Both").usual());
-            buttons.extend(older);
-            buttons.push(btn("replace", "Replace").danger());
-        } else {
-            buttons.push(btn("replace", "Replace"));
-            buttons.extend(older);
-            buttons.push(btn("keep", "Keep Both").primary());
-        }
+        // What cannot be undone has the colour, and is the last one.
+        buttons.push(btn("keep", "Keep Both").usual());
+        buttons.extend(older);
+        buttons.push(btn("replace", "Replace").danger());
         let answer = ask(Ask::new(&q.heading, &q.text, buttons).within("Names Already Taken", "question")).await.map(|a| a.button);
         q.answer(match answer.as_deref() {
             Some("skip") => Resolve::Skip,
