@@ -11,11 +11,12 @@ use shellship_model::sites::{self, Editor, Line, Saved};
 use shellship_model::vfs::Location;
 use shellship_model::{conn, siteimport};
 
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, SIDE, app};
-use crate::{Front, front, qt};
 use crate::menu::Item;
 use crate::system::system;
-use crate::draw::{Fold, Stand};
+use crate::design::Stand;
+use crate::draw::Fold;
 use crate::sheet::{At, Row, Sheet, Side, View, btn, sign};
 use crate::sheets::ask::{Ask, ask, sure};
 
@@ -90,7 +91,7 @@ impl Sheet for Quick {
         View {
             title: "Connect to Server".into(),
             // GTK: each form can go back to a default.
-            resets: front() == Front::Gtk,
+            resets: Exception::ResetsInForms.here(),
             rows: Row::options(&self.editor.borrow_mut().draft().quick_rows()),
             status: self.wrong.borrow().clone(),
             bad: true,
@@ -192,7 +193,7 @@ impl Window {
         {
             self.said.take();
             // In Qt the window shows it by itself.
-            if !qt() {
+            if !Exception::SavesInSilence.here() {
                 app().toast(&format!("Saved {}", sites::title(&done.server)));
             }
             app().change(SHEETS | SIDE);
@@ -221,7 +222,7 @@ impl Window {
             let Some(file) = system().choose("Import Connections", folder, Some(&*sessions).filter(|d| folder && d.is_dir())).await else { return };
             self.said.replace(match siteimport::import(&file) {
                 // Qt's version shows it as it shows what is wrong.
-                Ok(text) => (text, qt()),
+                Ok(text) => (text, Exception::SavesInSilence.here()),
                 Err(text) => (text, true),
             });
             app().change(SHEETS | SIDE);
@@ -266,14 +267,14 @@ impl Sheet for Window {
             title: "Connections".into(),
             side: Some(side),
             // In letters; those of Qt's lists stand closer.
-            side_width: if qt() { 32.0 } else { 34.0 },
+            side_width: if Exception::NarrowLists.here() { 32.0 } else { 34.0 },
             side_tree: true,
             side_find: Some(("Search connections".into(), search)),
             // GTK: a title bar has pictures.
-            side_buttons: if front() == Front::Gtk {
+            side_buttons: if Exception::SignsInTitleBar.here() {
                 vec![sign("new", "add", "New Connection"), sign("import", "document-open-symbolic", "Import from WinSCP, PuTTY or FileZilla…")]
             } else {
-                vec![btn("new", "New").icon("add").pictured("list-add"), btn("import", if qt() { "Import" } else { "Import…" }).pictured("document-import").opens()]
+                vec![btn("new", "New").icon("add").pictured("list-add"), btn("import", if Exception::ShortNames.here() { "Import" } else { "Import…" }).pictured("document-import").opens()]
             },
             heading: d.title(),
             rows: Row::options(&d.rows()),

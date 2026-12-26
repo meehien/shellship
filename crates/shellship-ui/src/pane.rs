@@ -10,11 +10,11 @@ use shellship_model::tablook::{self, Look};
 use shellship_model::vfs::Location;
 use shellship_model::views;
 
+use crate::exceptions::Exception;
 use crate::app::{PANES, app};
 use crate::list::{State, Tab};
 use crate::draw::{self, Colour, PaneState, Sort, ViewMode};
 use crate::system::system;
-use crate::{Front, desktop, for_gtk, front};
 
 #[derive(Default)]
 pub struct Pane {
@@ -39,7 +39,7 @@ fn text_size() -> f32 {
 const NAME: f32 = 16.0;
 
 fn usual_width(id: &str) -> f32 {
-    let gtk = front() == Front::Gtk;
+    let gtk = Exception::OwnColumnWidths.here();
     // The others make them for a font of 13 pixels.
     let large = if gtk { 1.0 } else { (text_size() / 13.0).max(1.0) };
     app().screen().metrics().letter * large * match id {
@@ -61,7 +61,7 @@ fn usual_width(id: &str) -> f32 {
 fn icon_size(d: settings::Density) -> f32 {
     match d {
         // Qt's desktops have larger icons where there is room.
-        _ if !crate::qt() => 16.0,
+        _ if !Exception::LargeIcons.here() => 16.0,
         settings::Density::Compact => 16.0,
         settings::Density::Regular => 22.0,
         settings::Density::Large => 32.0,
@@ -187,7 +187,7 @@ impl Pane {
     pub fn per_line(&self) -> isize {
         let m = app().screen().metrics();
         // GTK: its list has a space around the icons.
-        let around = crate::for_gtk(16.0, m.bar);
+        let around = Exception::SpaceAroundIcons.or(16.0, m.bar);
         (((self.size.get().0 - around) / m.tile).floor() as isize).max(1)
     }
 
@@ -327,8 +327,8 @@ impl Pane {
                 title: look.title(&loc),
                 // GTK and Qt have pictures of a computer and of a server for one with nothing of its own.
                 icon: match loc.server() {
-                    _ if desktop() || !look.icon.is_empty() || look.rgb().is_some() => look.picture(&loc),
-                    Some(_) => for_gtk("network-server-symbolic", "network-server").into(),
+                    _ if !Exception::OwnPictures.here() || !look.icon.is_empty() || look.rgb().is_some() => look.picture(&loc),
+                    Some(_) => Exception::SymbolicPictures.or("network-server-symbolic", "network-server").into(),
                     None => "computer-symbolic".into(),
                 },
                 tip: loc.display(),
@@ -342,7 +342,7 @@ impl Pane {
         let last = crumbs.len().saturating_sub(1);
         let crumbs = crumbs.into_iter().enumerate().map(|(i, (text, to))| draw::Crumb {
             // The login folder of a server has no path before it answers. Qt's tab has the server's name.
-            text: if crate::qt() && to.path_string().is_empty() { "~".into() } else { text },
+            text: if Exception::NoServerInPath.here() && to.path_string().is_empty() { "~".into() } else { text },
             tip: to.display(),
             last: i == last,
         });
@@ -360,7 +360,7 @@ impl Pane {
             active,
             mode: ViewMode::of(&view.mode),
             // GTK draws its rows with room of their own around the text.
-            row_height: for_gtk(view.density.row_height() as f32, view.density.height_for(text_size())),
+            row_height: Exception::RowsByDensity.or(view.density.row_height() as f32, view.density.height_for(text_size())),
             icon_size: icon_size(view.density),
             zebra: settings::peek(|s| s.zebra),
             status_bar: settings::peek(|s| s.status_bar),

@@ -17,8 +17,8 @@ use shellship_model::vfs::{Location, Server};
 use shellship_model::toolbar::{self, Kind as Shape, MenuLine};
 use shellship_model::{places, tags};
 
+use crate::exceptions::Exception;
 use crate::act;
-use crate::{Front, desktop, for_gtk, front};
 use crate::app::{JOBS, LAYOUT, SIDE, TOOLS, app};
 use crate::draw::{self, Btn, Colour, Line, Mark, Place, Stage, Tool, ToolKind, ToolsAt};
 use crate::host::Printed;
@@ -153,7 +153,7 @@ pub(crate) fn tint(sign: &Sign) -> Option<Colour> {
 /// The icon of a favorite, and its colour.
 fn picture(p: &places::Place) -> (String, Option<Colour>) {
     // The desktops of Qt have one for a pair.
-    let usual = if crate::qt() && p.right.is_some() { "view-split-left-right".into() } else { look::of(p.icon) };
+    let usual = if Exception::PictureOfPair.here() && p.right.is_some() { "view-split-left-right".into() } else { look::of(p.icon) };
     (if p.sign.icon.is_empty() { usual.into() } else { p.sign.icon.clone() }, tint(&p.sign))
 }
 
@@ -226,15 +226,15 @@ impl Bars {
         title(&mut spots, &mut rows, "Devices");
         for (path, name) in system().devices() {
             // GTK and Qt have the pictures of the desktop for them.
-            let icon = match front() {
-                Front::Gtk if system().is_removable(&path) => "drive-removable-media-symbolic",
-                Front::Gtk => "drive-harddisk-symbolic",
-                Front::Qt if path.parent().is_none() => "drive-harddisk-root",
-                Front::Qt => "drive-harddisk",
-                Front::Desktop => "drive",
+            let icon = match Exception::SymbolicPictures.here() {
+                true if system().is_removable(&path) => "drive-removable-media-symbolic",
+                true => "drive-harddisk-symbolic",
+                false if !Exception::OwnPictures.here() => "drive",
+                false if path.parent().is_none() => "drive-harddisk-root",
+                false => "drive-harddisk",
             };
             // GNOME says where it is as its files do.
-            let detail = for_gtk(places::tilde(&path), path.display().to_string());
+            let detail = Exception::HomeAsTilde.or(places::tilde(&path), path.display().to_string());
             let title = if name.is_empty() { crate::words::FILE_SYSTEM.into() } else { name };
             rows.push(Place { title, aside: detail.clone(), detail, icon: icon.into(), ..Place::blank() });
             spots.push(Spot::Place(Location::Local(path).encode(), false));
@@ -512,7 +512,7 @@ impl Bottom {
             panels,
             panel: self.at.get(),
             panel_buttons: self.buttons(&all),
-            then: (!desktop() && self.at.get() == 0).then(|| draw::Then {
+            then: (Exception::ChoiceForThen.here() && self.at.get() == 0).then(|| draw::Then {
                 label: "When all are done".into(),
                 choices: Then::ALL.map(|t| t.label().to_string()).into(),
                 chosen: Then::ALL.iter().position(|t| *t == afterwards::next()).unwrap_or(0),
@@ -531,7 +531,7 @@ impl Bottom {
 
     /// GTK and Qt: it has a window of its own, as what a command prints.
     fn has_log(&self) -> bool {
-        desktop()
+        !Exception::LogInWindow.here()
     }
 
     fn buttons(&self, all: &[Rc<Job>]) -> Vec<Btn> {
@@ -542,17 +542,13 @@ impl Bottom {
                 let resume = !is(State::Running) && is(State::Paused);
                 let then = afterwards::next();
                 // GTK and Qt have a choice for what comes then.
-                let mut b = if !desktop() {
-                    vec![Btn { tip: menu::tip("Log", "show-log"), ..text("log", "Log", for_gtk("shellship-log-symbolic", "list")) }]
+                let mut b = if Exception::ChoiceForThen.here() {
+                    vec![Btn { tip: menu::tip("Log", "show-log"), ..text("log", "Log", Exception::SymbolicPictures.or("shellship-log-symbolic", "list")) }]
                 } else {
                     vec![btn("then", &format!("When all are done: {}", then.label())).opens()]
                 };
                 // The desktops have pictures of their own for this.
-                let clear = match front() {
-                    Front::Gtk => "edit-clear-all-symbolic",
-                    Front::Qt => "clear-history",
-                    Front::Desktop => "check",
-                };
+                let clear = Exception::OwnPictures.each("edit-clear-all-symbolic", "clear-history", "check");
                 b.extend([
                     text("pause", if resume { "Resume All" } else { "Pause All" }, if resume { "play" } else { "pause" }).when(is(State::Running) || is(State::Paused) || is(State::Queued)),
                     text("clear", "Clear Finished", clear).when(all.iter().any(|j| j.state.borrow().finished())),
@@ -642,10 +638,10 @@ fn summary(all: &[Rc<Job>]) -> draw::Summary {
     let part = part.map(|p| p as f32);
     let mut s = draw::Summary { shown, summary: text.join(", "), summary_part: part, keeping, keeping_bad, icon: String::new(), status: String::new(), queue: String::new(), busy: part.is_some(), pause: None };
     // GTK shows the first job with its buttons, Qt how many there are and how far; Windows and macOS have only the text above.
-    match front() {
-        Front::Gtk => first(all, &mut s),
-        Front::Qt => s.summary = left(all, paused),
-        Front::Desktop => {}
+    if Exception::FirstJobInStatusBar.here() {
+        first(all, &mut s);
+    } else if Exception::JobsCounted.here() {
+        s.summary = left(all, paused);
     }
     s
 }
@@ -706,7 +702,7 @@ fn job(j: &Rc<Job>) -> draw::Job {
         State::Failed(_) | State::Stopped => b.extend([sign("retry", "reload", "Retry"), remove()]),
     }
     // Qt's bar stays, and is full then.
-    let part = if crate::qt() && state == State::Done { Some(1.0) } else { jobs::fraction(j) };
+    let part = if Exception::FullBarWhenDone.here() && state == State::Done { Some(1.0) } else { jobs::fraction(j) };
     draw::Job {
         title: format!("{}{}", j.verb(), j.title()),
         route: j.route(),
@@ -720,16 +716,16 @@ fn job(j: &Rc<Job>) -> draw::Job {
         },
         icon: match &state {
             // Qt's shows what is done, and its text how it ended.
-            State::Done if !crate::qt() => "check".into(),
-            State::Failed(_) if !crate::qt() => for_gtk("error", "warning").into(),
-            State::Stopped if !crate::qt() => "stop".into(),
+            State::Done if !Exception::StateInWords.here() => "check".into(),
+            State::Failed(_) if !Exception::StateInWords.here() => Exception::SymbolicPictures.or("error", "warning").into(),
+            State::Stopped if !Exception::StateInWords.here() => "stop".into(),
             _ => look::of(j.icon()).into(),
         },
         status: jobs::status(j),
         fraction: part.unwrap_or(0.0) as f32,
         busy: part.is_none() && state == State::Running,
         // Qt's lines are all as high as the others.
-        bar: (crate::qt() || matches!(state, State::Running | State::Paused)) && !waits,
+        bar: (Exception::FullBarWhenDone.here() || matches!(state, State::Running | State::Paused)) && !waits,
         bad: matches!(state, State::Failed(_)),
         buttons: b,
     }

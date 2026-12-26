@@ -14,6 +14,7 @@ use shellship_model::tablook::Look;
 use shellship_model::theme;
 use shellship_model::vfs::{Location, Server};
 
+use crate::exceptions::Exception;
 use crate::bars::{Bars, Bottom};
 use crate::draw::{self, Colour};
 use crate::host::Printed;
@@ -22,7 +23,6 @@ use crate::pane::Pane;
 use crate::screen::Screen;
 use crate::sheet::Stack;
 use crate::system::system;
-use crate::{Front, desktop, front};
 
 pub const PANES: u32 = 1;
 pub const TOOLS: u32 = 2;
@@ -118,11 +118,7 @@ impl App {
     /// Its panes come with [`App::open`].
     pub(crate) fn start(screen: Rc<dyn Screen>) -> Rc<App> {
         // What the lists of each toolkit ask for.
-        let (sidebar, bottom) = match front() {
-            Front::Qt => (256.0, 233.0),
-            Front::Gtk => (230.0, 200.0),
-            Front::Desktop => (210.0, 200.0),
-        };
+        let (sidebar, bottom) = Exception::PaneSizes.each((230.0, 200.0), (256.0, 233.0), (210.0, 200.0));
         let sizes = Sizes { sidebar, share: 0.5, bottom };
         let app = Rc::new(App {
             screen,
@@ -223,7 +219,7 @@ impl App {
         } else {
             self.pane().open(loc);
             // In Qt a new tab takes the keyboard, wherever it was.
-            if crate::qt() {
+            if Exception::NewTabTakesKeys.here() {
                 self.focus();
             }
         }
@@ -291,7 +287,7 @@ impl App {
     pub fn disconnect(&self, server: &Server) {
         conn::disconnect(server);
         // The version for GTK has a page that offers to connect again.
-        if front() == Front::Gtk {
+        if Exception::PagesForMessages.here() {
             let tabs = self.panes().iter().flat_map(|p| p.tabs.borrow().clone()).collect::<Vec<_>>();
             tabs.iter().filter(|t| t.loc().server() == Some(server)).for_each(|t| t.failed(format!("Disconnected from {}.", server.label())));
         }
@@ -358,7 +354,7 @@ impl App {
         self.change(LAYOUT);
         // Long texts stay longer; in the status bar all stay as long as the desktop's do.
         // Qt's have the time that its desktop gives to them.
-        let time = Duration::from_millis(if crate::qt() { 6000 } else { 2500 + 40 * text.chars().count() as u64 });
+        let time = Duration::from_millis(if Exception::ToastTime.here() { 6000 } else { 2500 + 40 * text.chars().count() as u64 });
         shellship_model::exec::after(time, move || app().end_toast(Some(n)));
     }
     /// None: the user pressed it.
@@ -378,7 +374,7 @@ impl App {
 
     pub fn show_output(&self, p: &Rc<Printed>) {
         // GTK and Qt: in a window.
-        if !desktop() {
+        if Exception::LogInWindow.here() {
             return crate::sheets::output::open(p);
         }
         self.bottom.add_output(p);
@@ -474,7 +470,7 @@ impl App {
                 drawn.panes[n].show(new, |(p, s)| screen.pane(n, p, s));
             }
             // GTK and Qt have the folder in the tab alone.
-            let folder = if desktop() { format!("{} — ", self.tab().loc().display()) } else { String::new() };
+            let folder = if Exception::FolderInCaption.here() { format!("{} — ", self.tab().loc().display()) } else { String::new() };
             drawn.caption.show(folder + "ShellShip", |c| screen.caption(c));
         }
         if self.focus.take() {
@@ -531,7 +527,7 @@ fn theme() -> draw::Theme {
     let (dark, palette) = theme::palette(&s);
     let all: std::collections::HashMap<&str, String> = theme::variables(&s).into_iter().collect();
     // The colours of the desktop, and only the highlight is the user's.
-    let desktop = crate::qt() && s.qt_theme == "desktop";
+    let desktop = Exception::DesktopColors.here() && s.qt_theme == "desktop";
     let of = |name: &str| match name {
         "--accent-bg-color" if desktop => Colour::parse(&s.highlight),
         _ if desktop => None,

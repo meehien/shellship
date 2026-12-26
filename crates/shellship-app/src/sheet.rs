@@ -1,5 +1,5 @@
-//! A window inside the window, or beside it: libadwaita's dialog or window with the parts that a sheet of shellship-ui has. Where its buttons and
-//! its title are follows from what it is for (`Stand`).
+//! A window inside the window, or beside it: libadwaita's dialog or window with the parts that a sheet of shellship-ui has. How it is
+//! drawn is said by `draw::Design`.
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ops::Range;
@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{glib, pango};
-use shellship_ui::draw::{self, Btn, BtnKind, Fold, Line, Mark, RowKind, Stand};
+use shellship_ui::draw::{self, Btn, BtnKind, Fold, Line, LineLook, Mark, Native, RowKind};
 use shellship_ui::{look, user};
 
 use crate::form::Form;
@@ -90,7 +90,7 @@ enum Frame {
 
 impl Frame {
     fn new(s: &draw::Sheet, child: &adw::ToastOverlay, menus: &Menus) -> Frame {
-        if s.stand == Stand::Popover
+        if s.design.native == Native::Popover
             && let Some(b) = menus.asked()
         {
             let p = gtk::Popover::builder().child(child).css_classes(["shellship-signs"]).build();
@@ -104,7 +104,7 @@ impl Frame {
             crate::window::hear_keys(&w);
             return Frame::Window(w);
         }
-        let asks = s.stand == Stand::Question;
+        let asks = s.design.native == Native::Message;
         Frame::Dialog(adw::Dialog::builder().title(&s.title).child(child).content_width(if asks { -1 } else { s.width as i32 }).content_height(if s.height > 0.0 { s.height as i32 } else { -1 }).follows_content_size(asks).can_close(false).build())
     }
 
@@ -158,11 +158,6 @@ impl Frame {
     }
 }
 
-/// Its buttons are in the title bar.
-fn is_read(s: &draw::Sheet) -> bool {
-    s.beside && is_text(s) || s.stand == Stand::Reader
-}
-
 /// It has one long text.
 fn is_text(s: &draw::Sheet) -> bool {
     s.log || s.text.is_some()
@@ -172,7 +167,6 @@ struct Shown {
     id: String,
     /// The window of its own that it is inside.
     over: String,
-    stand: Stand,
     dialog: Frame,
     /// Closed by shellship-ui, not by the user.
     gone: Cell<bool>,
@@ -224,9 +218,9 @@ fn show_if(l: &gtk::Label, text: &str) {
 
 impl Shown {
     fn new(s: &draw::Sheet, menus: &Rc<Menus>) -> Rc<Shown> {
-        let ctx = Ctx::new(&s.id, &s.title, matches!(s.stand, Stand::Question | Stand::Popover), s.resets, s.stand == Stand::Reader, menus);
+        let ctx = Ctx::new(&s.id, &s.title, matches!(s.design.native, Native::Message | Native::Popover), s.resets, s.design.short_fields, menus);
         let toasts = adw::ToastOverlay::new();
-        let (dialog, parts) = if s.stand == Stand::About {
+        let (dialog, parts) = if s.design.native == Native::About {
             (Frame::Dialog(about().upcast()), None)
         } else {
             let dialog = Frame::new(s, &toasts, menus);
@@ -234,7 +228,7 @@ impl Shown {
             toasts.set_child(Some(&parts.arranged(s, &dialog)));
             (dialog, Some(parts))
         };
-        let me = Rc::new(Shown { id: s.id.clone(), over: s.over.clone(), stand: s.stand, dialog, gone: Cell::default(), fitted: Cell::default(), toasts, ctx, parts });
+        let me = Rc::new(Shown { id: s.id.clone(), over: s.over.clone(), dialog, gone: Cell::default(), fitted: Cell::default(), toasts, ctx, parts });
         let c = me.ctx.clone();
         let close = move || {
             c.flush();
@@ -285,12 +279,6 @@ impl Shown {
 
     /// What scrolls begins as high as what is in it: a scrolled window asks for less where a text can wrap.
     fn fit(&self, s: &draw::Sheet) {
-        if let Frame::Dialog(d) = &self.dialog
-            && s.stand == Stand::Reader
-            && s.height == 0.0
-        {
-            d.set_content_height(self.toasts.measure(gtk::Orientation::Vertical, s.width as i32).1);
-        }
         // A window goes on to grow with it, e.g. when the facts about a file have come.
         if let Frame::Window(w) = &self.dialog
             && s.height == 0.0
@@ -308,7 +296,7 @@ impl Shown {
             if self.dialog.title() != s.title {
                 self.dialog.set_title(&s.title);
             }
-            p.show(s, self.stand);
+            p.show(s);
             if s.focus_tick != p.focus.replace(s.focus_tick) {
                 let field = match (s.focus.as_str(), &p.side) {
                     ("find", _) => Some(p.find.clone().upcast()).filter(gtk::Widget::grab_focus),
@@ -355,10 +343,6 @@ fn show_search(w: &gtk::SearchEntry, f: Option<&draw::Find>) {
     }
 }
 
-fn closes(b: &Btn) -> bool {
-    ["close", "cancel"].contains(&b.id.as_str())
-}
-
 impl Parts {
     fn new(s: &draw::Sheet, ctx: &Rc<Ctx>, dialog: &Frame) -> Parts {
         let form = Form::new(ctx, s.halves);
@@ -371,8 +355,7 @@ impl Parts {
         foot.0.append(&foot.1);
         foot.0.append(&foot.2.widget);
         foot.0.set_visible(false);
-        // Where the main button is as narrow as one with a picture.
-        let narrow = matches!(s.stand, Stand::Form | Stand::Reader) || matches!(s.stand, Stand::Page | Stand::Choice) && s.height == 0.0 && !s.table;
+        let narrow = s.design.narrow_buttons;
         Parts {
             title: adw::WindowTitle::new(&s.title, ""),
             text: OnceCell::new(),
@@ -397,9 +380,9 @@ impl Parts {
 
     /// Each in its place.
     fn arranged(&self, s: &draw::Sheet, dialog: &Frame) -> gtk::Widget {
-        match s.stand {
-            Stand::Question => self.question(s),
-            Stand::Palette => {
+        match s.design.native {
+            Native::Message => self.question(s),
+            Native::None | Native::About if !s.design.title_bar => {
                 let all = layout::column(1);
                 for side in [gtk::Widget::set_margin_top, gtk::Widget::set_margin_bottom, gtk::Widget::set_margin_start, gtk::Widget::set_margin_end] {
                     side(all.upcast_ref(), layout::units(2));
@@ -408,7 +391,7 @@ impl Parts {
                 all.append(&self.middle);
                 all.upcast()
             }
-            Stand::Popover => {
+            Native::Popover => {
                 let all = layout::column(1);
                 all.append(&self.find);
                 self.status.set_xalign(0.5);
@@ -424,7 +407,7 @@ impl Parts {
                 all.append(&self.below.widget);
                 all.upcast()
             }
-            Stand::Page | Stand::Choice | Stand::Reader | Stand::Task | Stand::Form | Stand::About => self.window(s, dialog),
+            Native::None | Native::About => self.window(s, dialog),
         }
     }
 
@@ -458,14 +441,14 @@ impl Parts {
             bar.pack_end(&layout::hint(&s.info));
         }
         // As high as what is in it: a scrolled window would cut it off beside a text that can wrap.
-        let whole = s.height == 0.0 && !s.table && !is_read(s);
+        let whole = s.height == 0.0 && !s.table && !s.design.read;
         let view = adw::ToolbarView::new();
         view.add_top_bar(&bar);
         if self.side.is_some() {
             view.set_bottom_bar_style(adw::ToolbarStyle::RaisedBorder);
         }
         // A page of settings is as wide as those of libadwaita, and scrolls; one that is as high as its rows has their width. Above a table the rows are as wide as that.
-        let page = s.stand != Stand::Task && !s.table && !s.halves && !is_text(s);
+        let page = s.design.page;
         let pages = self.side.as_ref().and_then(|side| side.pages.as_ref());
         // The search over the rows is as wide as they are.
         let form = layout::column(4);
@@ -481,7 +464,7 @@ impl Parts {
             layout::column(0)
         } else {
             // What is only read has the whole window.
-            let read = is_read(s) && is_text(s) && s.rows.is_empty();
+            let read = s.design.read && is_text(s) && s.rows.is_empty();
             let body = if pages.is_some() || read { layout::column(0) } else { layout::body() };
             body.append(&self.find);
             body
@@ -494,7 +477,7 @@ impl Parts {
         }
         body.append(&self.above);
         // What is read has its fields below it.
-        let below = is_read(s) && s.table;
+        let below = s.design.read && s.table;
         let form = if whole || below {
             &form
         } else {
@@ -538,7 +521,7 @@ impl Parts {
         }
     }
 
-    fn show(&self, s: &Rc<draw::Sheet>, stand: Stand) {
+    fn show(&self, s: &Rc<draw::Sheet>) {
         self.title.set_title(if self.side.is_some() && !s.heading.is_empty() { &s.heading } else { &s.title });
         let (head, rows): (Vec<_>, Vec<_>) = s.rows.iter().cloned().partition(|r| s.table && r.kind == RowKind::Choice && r.title.is_empty());
         self.head.show(&head);
@@ -549,16 +532,16 @@ impl Parts {
         self.foot.2.show(&foot);
         self.foot.0.set_visible(!foot.is_empty());
         self.form.show(&rows);
-        self.rows.set_visible(!rows.is_empty() || s.stand == Stand::Popover);
+        self.rows.set_visible(!rows.is_empty() || s.design.native == Native::Popover);
         show_if(&self.above, if self.side.is_none() && s.icon.is_empty() { &s.heading } else { "" });
         show_search(&self.find, s.find.as_ref());
         if let Some(side) = &self.side {
             side.show(s);
         }
-        self.text(s, stand);
+        self.text(s);
         if s.table {
             self.table.get_or_init(|| {
-                let t = Table::new(s, stand);
+                let t = Table::new(s);
                 // The field above sums is for one of them.
                 layout::class(&self.form.widget, "shellship-sum", t.widget.has_css_class("shellship-sums"));
                 self.middle.append(&t.widget);
@@ -567,21 +550,21 @@ impl Parts {
             }).show(s);
         }
         // What is shown says itself what it is, below its name.
-        let sub = stand == Stand::Reader && s.rows.is_empty() && !s.table && !s.bad;
+        let sub = s.design.named && s.rows.is_empty() && !s.table && !s.bad;
         self.title.set_subtitle(if sub { &s.status } else { "" });
         show_if(&self.status, if sub { "" } else { &s.status });
         layout::class(&self.status, "error", s.bad);
         // While there is nothing else, it is in the middle.
-        let alone = s.busy && is_read(s) && s.rows.is_empty() && !s.table && self.text.get().is_none();
+        let alone = s.busy && s.design.read && s.rows.is_empty() && !s.table && self.text.get().is_none();
         self.wait.set_visible(alone);
         if self.text.get().is_none() && self.table.get().is_none() {
             self.middle.set_visible(alone);
         }
         self.spinner.set_visible(s.busy && !alone);
-        self.buttons(s, stand);
+        self.buttons(s);
     }
 
-    fn text(&self, s: &draw::Sheet, stand: Stand) {
+    fn text(&self, s: &draw::Sheet) {
         // The empty text of a table is in its status.
         if s.text.as_ref().is_none_or(String::is_empty) && !s.log && (s.table || s.empty.is_empty()) && s.picture.is_none() && self.text.get().is_none() {
             return;
@@ -589,7 +572,7 @@ impl Parts {
         let made = self.text.get_or_init(|| {
             let made = if s.picture.is_some() {
                 Text::Picture(gtk::Picture::builder().content_fit(gtk::ContentFit::ScaleDown).vexpand(true).build())
-            } else if stand == Stand::Question {
+            } else if s.design.native == Native::Message {
                 Text::Words(gtk::Label::builder().wrap(true).wrap_mode(pango::WrapMode::WordChar).justify(gtk::Justification::Center).build())
             } else if !s.icon.is_empty() {
                 Text::Status(adw::StatusPage::builder().icon_name(icons::sign(&s.icon).icon_name().unwrap_or_default()).vexpand(true).build())
@@ -634,21 +617,11 @@ impl Parts {
         }
     }
 
-    fn buttons(&self, s: &draw::Sheet, stand: Stand) {
-        let of = |all: &[Btn], f: &dyn Fn(&Btn) -> bool| all.iter().filter(|b| f(b)).cloned().collect::<Vec<_>>();
-        let (start, first, below) = match stand {
-            // Above a long text there are only signs.
-            _ if s.beside && is_text(s) => (s.left.clone(), Vec::new(), of(&s.right, &|b| !closes(b))),
-            // What is done stands at the bottom right, as in the other versions. The title bar has the button that closes it.
-            Stand::Page | Stand::Choice | Stand::Reader | Stand::Task | Stand::Form => (Vec::new(), s.left.clone(), of(&s.right, &|b| !closes(b))),
-            Stand::Question => (Vec::new(), Vec::new(), s.right.clone()),
-            Stand::Popover => (Vec::new(), Vec::new(), s.left.clone()),
-            Stand::Palette | Stand::About => return,
-        };
-        self.start.show(&start);
-        self.first.show(&first.iter().map(worded).collect::<Vec<_>>());
-        self.below.show(&below.iter().map(worded).collect::<Vec<_>>());
-        if stand == Stand::Question {
+    fn buttons(&self, s: &draw::Sheet) {
+        self.start.show(&s.bar);
+        self.first.show(&s.left.iter().map(worded).collect::<Vec<_>>());
+        self.below.show(&s.right.iter().map(worded).collect::<Vec<_>>());
+        if s.design.native == Native::Message {
             self.answers(&s.title);
         }
     }
@@ -689,7 +662,7 @@ struct Page {
 
 impl Page {
     fn new(s: &draw::Sheet) -> Page {
-        let read = is_read(s);
+        let read = s.design.read;
         let edge = layout::units(1 + i32::from(read));
         let view = gtk::TextView::builder().editable(false).cursor_visible(read && !s.log).monospace(s.mono || s.log).left_margin(edge).right_margin(edge).top_margin(edge).build();
         if read {
@@ -1014,11 +987,11 @@ struct Table {
 
 impl Table {
     /// The table looks like the list of a pane.
-    fn new(s: &draw::Sheet, stand: Stand) -> Table {
+    fn new(s: &draw::Sheet) -> Table {
         let list = List::new(|l: &Line| l.selected);
         let view = gtk::ColumnView::builder().reorderable(false).build();
-        let look = if stand == Stand::Palette { Look::Found } else if s.columns.first().is_some_and(|c| c.mono) { Look::Sums } else { Look::Files };
-        layout::class(&view, "large", look != Look::Files);
+        let look = s.design.lines;
+        layout::class(&view, "large", look != LineLook::Files);
         for (n, c) in s.columns.iter().enumerate() {
             let (right, mono, v) = (c.right, c.mono, view.downgrade());
             let l = Rc::downgrade(&list);
@@ -1031,13 +1004,13 @@ impl Table {
             heads.set_visible(false);
         }
         let class = match look {
-            Look::Files => "card",
-            Look::Found => "shellship-found",
-            Look::Sums => "shellship-sums",
+            LineLook::Files => "card",
+            LineLook::Found => "shellship-found",
+            LineLook::Sums => "shellship-sums",
         };
         let widget = gtk::Box::builder().css_classes([class]).overflow(gtk::Overflow::Hidden).focusable(true).build();
         // The field above what is found keeps the keyboard.
-        view.set_can_focus(look != Look::Found);
+        view.set_can_focus(look != LineLook::Found);
         let (v, to) = (view.clone(), view.clone());
         let keyboard = Keeper::new(&widget, &list.model, move || Some(v.clone().upcast()), move |at, how| to.scroll_to(at, None, how, None));
         view.set_model(Some(&list.model));
@@ -1064,18 +1037,9 @@ impl Table {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Look {
-    Files,
-    /// A name and where it is.
-    Found,
-    /// A name and what was counted from its content.
-    Sums,
-}
-
 /// A box to tick and a picture in the first column, and the text, in all of them with a line for details below it.
-fn cell(n: usize, look: Look, right: bool, view: &glib::WeakRef<gtk::ColumnView>, list: &std::rc::Weak<List<Line>>) -> gtk::Box {
-    let (all, sums) = (layout::line(if look == Look::Files { 1 } else { 2 }), look == Look::Sums);
+fn cell(n: usize, look: LineLook, right: bool, view: &glib::WeakRef<gtk::ColumnView>, list: &std::rc::Weak<List<Line>>) -> gtk::Box {
+    let (all, sums) = (layout::line(if look == LineLook::Files { 1 } else { 2 }), look == LineLook::Sums);
     if sums {
         all.set_margin_top(layout::chars(1));
         all.set_margin_bottom(layout::chars(1));
@@ -1095,7 +1059,7 @@ fn cell(n: usize, look: Look, right: bool, view: &glib::WeakRef<gtk::ColumnView>
         all.append(&check);
         all.append(&gtk::Box::builder().valign(if sums { gtk::Align::Start } else { gtk::Align::Fill }).margin_top(if sums { layout::half() } else { 0 }).build());
     }
-    let text = gtk::Box::builder().orientation(gtk::Orientation::Vertical).hexpand(look != Look::Found).spacing(if sums { layout::half() } else { 0 }).build();
+    let text = gtk::Box::builder().orientation(gtk::Orientation::Vertical).hexpand(look != LineLook::Found).spacing(if sums { layout::half() } else { 0 }).build();
     let label = gtk::Label::builder().xalign(if right { 1.0 } else { 0.0 }).vexpand(true).ellipsize(pango::EllipsizeMode::Middle).build();
     text.append(&label);
     if n == 0 {

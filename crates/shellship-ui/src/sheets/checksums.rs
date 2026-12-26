@@ -6,9 +6,9 @@ use std::rc::Rc;
 
 use shellship_model::checksums::{Kind, Sheet as Sums};
 
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, app};
 use crate::draw::{Form, Mark};
-use crate::{Front, front, qt};
 use crate::sheet::{At, Col, Line, Row, RowKind, Sheet, View, btn, col, sign};
 
 struct Window {
@@ -30,7 +30,7 @@ pub fn open() {
 
 /// GTK has the sums below the names, so that they are never cut; the others have columns for them.
 fn below_names() -> bool {
-    front() == Front::Gtk
+    Exception::SumsBelowNames.here()
 }
 
 impl Window {
@@ -51,7 +51,7 @@ impl Sheet for Window {
         let kinds = Kind::ALL.iter().map(|k| (k.label().to_string(), k.label().to_string())).collect();
         let answer = self.sums.compare(&self.expected.borrow());
         // A form with the names of the fields beside them, what they say below the table, and a column for the result.
-        if qt() {
+        if Exception::SumsWithResult.here() {
             // As wide as 26 characters; the sums get the rest.
             let two = places.iter().all(Option::is_some);
             columns[0].part = if two { 0.65 } else { 0.7 };
@@ -119,7 +119,7 @@ impl Sheet for Window {
         }
         let mut cells: Vec<_> = std::iter::once(r.name.clone()).chain(sums).collect();
         // It says it in words.
-        if qt() {
+        if Exception::SumsWithResult.here() {
             let (word, icon) = r.same().map_or(("", ""), |same| if same { ("Same", "emblem-ok-symbolic") } else { ("Different", "data-warning") });
             cells.push(word.into());
             return Line { cells, icon: icon.into(), ..Line::blank() };

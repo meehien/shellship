@@ -203,40 +203,57 @@ pub enum RowKind {
     Note,
 }
 
-/// What a window inside the window is for, where a toolkit has a form for that.
+/// What a desktop has a window of its own for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(C)]
-pub enum Stand {
-    /// Something to look at or to set: it is only closed.
-    Page,
-    /// The same, with its buttons in the title bar.
-    Reader,
-    /// Drawn as a page, and gone after one answer: where to connect to, or an icon.
-    Choice,
-    /// Something is done with what is filled in.
-    Task,
-    /// The same, with settings only.
-    Form,
+pub enum Native {
+    None,
     /// A few words, and answers.
-    Question,
-    /// A field, and what it finds.
-    Palette,
-    /// Something to choose, at the button that asks for it.
+    Message,
+    /// It opens at the button that asks for it.
     Popover,
-    /// The program about itself.
     About,
 }
 
-impl Stand {
-    /// Where a window of this kind is. This is the only place that says it: a window can choose its kind, and nothing else.
-    /// What is looked at, set or worked with has a window of its own, and the main one stays in use beside it. What has to
-    /// be answered first, or is gone after one choice, is inside the window that asks.
-    pub(crate) const fn is_beside(self) -> bool {
-        match self {
-            Stand::Page | Stand::Reader | Stand::Task => true,
-            Stand::Choice | Stand::Form | Stand::Question | Stand::Palette | Stand::Popover | Stand::About => false,
-        }
-    }
+/// What the lines of a table look like.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum LineLook {
+    /// As in the list of a pane.
+    Files,
+    /// Long numbers, one below the name of each.
+    Sums,
+    /// What the field above them finds, and that field keeps the keyboard.
+    Found,
+}
+
+/// How a window is drawn, each thing for itself. A version does not get to know what the window is for (design.rs), so
+/// that it cannot decide any of this.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+#[non_exhaustive]
+pub struct Design {
+    pub native: Native,
+    pub title_bar: bool,
+    /// The rows are as wide as a page of settings, and not as the window.
+    pub page: bool,
+    /// What it shows is only read, and has the whole window.
+    pub read: bool,
+    /// The status is a part of the title.
+    pub named: bool,
+    /// It has a long text, which gets all the room there is.
+    pub long: bool,
+    /// The fields are for names, not for paths.
+    pub short_fields: bool,
+    /// The status has its place also while there is none.
+    pub status_room: bool,
+    /// The main button is as narrow as one with a picture.
+    pub narrow_buttons: bool,
+    /// Return presses a button at the left that has the keyboard.
+    pub left_takes_return: bool,
+    pub lines: LineLook,
+    /// The lines have some space around them.
+    pub roomy: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -305,7 +322,7 @@ drawn! {
     /// A field for a search: what it says when it is empty, and its text.
     Find { hint: String, text: String }
     Sheet {
-        stand: Stand,
+        design: Design,
         /// In a window of its own, and the main one stays in use beside it.
         beside: bool,
         /// The one of these that this sheet is inside; empty: the main window.
@@ -333,7 +350,8 @@ drawn! {
         /// A file that is shown as a picture. [`Screen::can_draw`](crate::Screen::can_draw) has said yes to it.
         picture: Option<PathBuf>,
         status: String, bad: bool, busy: bool,
-        left: Vec<Btn>, right: Vec<Btn>,
+        /// In the title bar, and those at both ends of the line at the bottom.
+        bar: Vec<Btn>, left: Vec<Btn>, right: Vec<Btn>,
         scroll_tick: i32, scroll_line: i32,
         /// Changes when the field `focus` has to get the keyboard: a row, "find" or "side".
         focus_tick: i32, focus: String,

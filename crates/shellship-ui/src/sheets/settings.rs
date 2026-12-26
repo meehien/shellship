@@ -12,9 +12,9 @@ use shellship_model::settings::{self, ColumnLayout};
 use shellship_model::theme;
 use shellship_model::views;
 
+use crate::exceptions::{self, Exception};
 use crate::app::{SHEETS, app};
 use crate::draw::{Colour, Look};
-use crate::{Front, for_gtk, front, qt};
 use crate::menu::Item;
 use crate::system::system;
 use crate::sheet::{At, Btn, Row, RowKind, Sheet, Side, Tick, View, btn, sign};
@@ -70,10 +70,10 @@ fn colours() -> Vec<Row> {
     let preset = theme::active_preset(&s);
     let now = theme::colors_of(&s, preset);
     let edits = s.colors.get(preset.id);
-    let gtk = front() == Front::Gtk;
-    let reset = Row::new(RowKind::Buttons, "colours", "").buttons(vec![btn("reset", "Reset All Colors").pictured("edit-undo").when(edits.is_some() || qt())]);
+    let gtk = Exception::ColorsOfTheme.here();
+    let reset = Row::new(RowKind::Buttons, "colours", "").buttons(vec![btn("reset", "Reset All Colors").pictured("edit-undo").when(edits.is_some() || Exception::ColorsAsList.here())]);
     // The colours themselves are among the options of Qt's version; those of the desktop are not ours to change.
-    if qt() {
+    if Exception::ColorsAsList.here() {
         return if s.qt_theme == "desktop" { Vec::new() } else { vec![reset] };
     }
     let mut out = Vec::new();
@@ -151,7 +151,7 @@ fn appearance(mut rows: Vec<Row>) -> Vec<Row> {
 
 fn columns() -> Vec<Row> {
     let c = settings::peek(|s| s.view.columns.clone());
-    if front() == Front::Gtk {
+    if Exception::ColumnsInOrder.here() {
         return columns_in_order(&c);
     }
     let mut out = Vec::new();
@@ -204,7 +204,7 @@ fn command_list(list: List) -> Vec<Row> {
     };
     let all = commands::all(list);
     let among = format!("commands:{name}");
-    let gtk = front() == Front::Gtk;
+    let gtk = Exception::RowsOpen.here();
     let mut out = vec![begin(title, &among)];
     for (i, e) in all.iter().enumerate() {
         // GTK: the row itself opens the form.
@@ -237,7 +237,7 @@ fn export() {
     let write = |file: &std::path::Path| {
         settings::export(file)?;
         // Qt says only what went wrong.
-        if !qt() {
+        if !Exception::SavesInSilence.here() {
             app().toast(&format!("Saved to {}", file.display()));
         }
         Ok(())
@@ -254,7 +254,7 @@ fn import(me: Rc<Window>) {
         let mut question = format!("Replace all settings with those in “{name}”?");
         let mut text = text.to_string();
         // GTK has a short title, and says all in the text.
-        if front() == Front::Gtk {
+        if Exception::ShortQuestions.here() {
             question = "Import Settings?".into();
             text = format!("All settings are replaced with those in “{name}”. {text}");
         }
@@ -262,14 +262,16 @@ fn import(me: Rc<Window>) {
             match settings::import(&file) {
                 Err(e) => app().toast(&e),
                 // All rows have other values now: GTK makes them anew, Qt begins with the first page.
-                Ok(()) => match front() {
-                    Front::Gtk => {
+                Ok(()) => {
+                    if Exception::SettingsMadeAnew.here() {
                         app().sheets.close_top();
                         open("");
+                    } else if Exception::SettingsFromFirstPage.here() {
+                        me.page.set(0);
+                    } else {
+                        app().toast("The settings were imported");
                     }
-                    Front::Qt => me.page.set(0),
-                    Front::Desktop => app().toast("The settings were imported"),
-                },
+                }
             }
             app().change(SHEETS);
         }
@@ -279,26 +281,26 @@ fn import(me: Rc<Window>) {
 // ---- the window ---------------------------------------------------------------------------------------------
 
 fn page_rows(id: &str, lists: &Lists) -> Vec<Row> {
-    let mut rows = Row::options(&options::rows(id, front()));
+    let mut rows = Row::options(&exceptions::options_of(id));
     match id {
         "general" => {
             rows.push(Row::heading("All Settings"));
             rows.push(Row::new(RowKind::Buttons, "all", "").buttons(vec![btn("export", "Export…").pictured("document-export"), btn("import", "Import…").pictured("document-import")]).help("With favorites and connections, without passwords and keys"));
         }
-        "appearance" if front() == Front::Gtk => return appearance(rows),
+        "appearance" if Exception::ColorsOfTheme.here() => return appearance(rows),
         "appearance" => rows.extend(colours()),
         // Below the heading.
         "keys" => drop(rows.splice(1..1, super::keys::store_rows())),
         // Qt has tables with buttons for these lists, which stand on pages of their own.
-        "columns" if qt() => rows = lists.columns(),
-        "editing" if qt() => rows.push(lists.commands(List::Editors)),
-        "commands" if qt() => rows.push(lists.commands(List::Commands)),
+        "columns" if Exception::ListsAsTables.here() => rows = lists.columns(),
+        "editing" if Exception::ListsAsTables.here() => rows.push(lists.commands(List::Editors)),
+        "commands" if Exception::ListsAsTables.here() => rows.push(lists.commands(List::Commands)),
         "columns" => rows.extend(columns()),
         // Qt has them above the options.
-        "toolbar" if qt() => drop(rows.splice(..0, super::toolbar::rows())),
+        "toolbar" if Exception::ToolbarInSettings.here() => drop(rows.splice(..0, super::toolbar::rows())),
         "toolbar" => {
             // GTK has them all in one picture of the toolbar.
-            rows.extend(for_gtk(Some(Row::heading("Items")), None));
+            rows.extend(Exception::ToolsAsDrawn.or(Some(Row::heading("Items")), None));
             rows.extend(super::toolbar::rows());
         }
         "editing" => rows.extend(command_list(List::Editors)),
@@ -311,7 +313,7 @@ fn page_rows(id: &str, lists: &Lists) -> Vec<Row> {
 fn found(text: &str) -> Vec<Row> {
     let mut rows = Vec::new();
     let mut last = String::new();
-    for r in options::search(text, front()) {
+    for r in exceptions::options_with(text) {
         let section = if r.section.is_empty() { options::page_title(&r.page).to_string() } else { format!("{} › {}", options::page_title(&r.page), r.section) };
         if section != last {
             rows.push(Row::heading(&section));
@@ -324,12 +326,12 @@ fn found(text: &str) -> Vec<Row> {
         rows.push(Row::heading("Pages"));
         let mut all: Vec<_> = pages.iter().map(|p| btn(p.id, p.title).icon(&page_icon(p))).collect();
         // Qt's version has them below each other.
-        let line = if qt() { 1 } else { all.len() };
+        let line = if Exception::PagesBelowEachOther.here() { 1 } else { all.len() };
         while !all.is_empty() {
             rows.push(Row::new(RowKind::Buttons, "pages", "").buttons(all.drain(..line).collect()));
         }
     }
-    if rows.is_empty() && front() == Front::Gtk {
+    if rows.is_empty() && Exception::PagesForMessages.here() {
         rows.push(Row { detail: format!("No setting has “{}”", text.trim()), ..Row::heading("Nothing found") });
     } else if rows.is_empty() {
         rows.push(Row::new(RowKind::Note, "", &format!("Nothing found for “{}”", text.trim())));
@@ -348,7 +350,7 @@ impl Window {
         spawn_local(async move {
             if let Some((title, text)) = options::takes_from(&id, keys.as_deref())
                 // GTK: Return gives it, without the colour.
-                && ask(Ask::new(&title, &text, vec![btn("cancel", "Cancel"), for_gtk(btn("use", "Use Here").usual(), btn("use", "Use Here").primary())]).within("Keyboard Shortcut", "question").short()).await.is_none_or(|a| a.button != "use")
+                && ask(Ask::new(&title, &text, vec![btn("cancel", "Cancel"), Exception::PlainOk.or(btn("use", "Use Here").usual(), btn("use", "Use Here").primary())]).within("Keyboard Shortcut", "question").short()).await.is_none_or(|a| a.button != "use")
             {
                 return;
             }
@@ -362,7 +364,7 @@ impl Window {
 
 fn page_icon(p: &options::Page) -> String {
     // Qt has the pictures of its desktop.
-    crate::look::of(if qt() { p.icons.1 } else { p.icons.0 }).into()
+    crate::look::of(if Exception::KdePictures.here() { p.icons.1 } else { p.icons.0 }).into()
 }
 
 impl Sheet for Window {
@@ -380,13 +382,13 @@ impl Sheet for Window {
             title: "Settings".into(),
             side: Some(side.collect()),
             // In letters; those of Qt's lists stand closer.
-            side_width: if qt() { 26.0 } else { 28.0 },
+            side_width: if Exception::NarrowLists.here() { 26.0 } else { 28.0 },
             side_find: Some(("Search settings".into(), search.clone())),
             // Qt's version says it only at the side.
-            heading: if qt() { String::new() } else if looking { "Search".into() } else { page.title.into() },
+            heading: if Exception::HeadingAtSide.here() { String::new() } else if looking { "Search".into() } else { page.title.into() },
             rows: if looking { found(&search) } else { page_rows(page.id, &self.lists) },
             // Qt has the two lists beside each other.
-            halves: qt() && !looking && page.id == "columns",
+            halves: Exception::ListsAsTables.here() && !looking && page.id == "columns",
             bad: true,
             status: self.problem.borrow().clone(),
             right: vec![btn("close", "Close")],

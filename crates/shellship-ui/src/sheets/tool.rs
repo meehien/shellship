@@ -10,8 +10,8 @@ use shellship_model::options::Shape;
 use shellship_model::settings;
 use shellship_model::tool::{Mark, News, Tell, Tool};
 
+use crate::exceptions::Exception;
 use crate::app::{JOBS, SHEETS, app};
-use crate::{Front, front};
 use crate::draw;
 use crate::menu::Item;
 use crate::sheet::{At, Line, Open, Row, Sheet, View, btn, col};
@@ -132,11 +132,11 @@ impl Sheet for Window {
             rows: t.rows().iter().map(Row::option).collect(),
             halves: t.halves(),
             // GTK: each form can go back to a default.
-            resets: front() == Front::Gtk,
+            resets: Exception::ResetsInForms.here(),
             columns: t.columns().into_iter().map(|c| col(c, 1.0)).collect(),
             count: t.count(),
             // The tables of KDE have the stripes that the lists of files have.
-            zebra: crate::qt() && settings::peek(|s| s.zebra),
+            zebra: Exception::StripesInTables.here() && settings::peek(|s| s.zebra),
             status: t.status(),
             left: t.buttons().into_iter().map(|(id, label, on)| btn(&format!("act:{id}"), label).when(on)).collect(),
             right,

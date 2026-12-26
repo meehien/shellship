@@ -15,7 +15,9 @@ use shellship_model::{askpass, conn, jobs, keeping, theme};
 mod act;
 mod app;
 mod bars;
+mod design;
 pub mod draw;
+mod exceptions;
 mod failed;
 mod files;
 mod heard;
@@ -42,24 +44,9 @@ use app::{App, JOBS, THEME, app};
 
 static FRONT: std::sync::OnceLock<Front> = std::sync::OnceLock::new();
 
-/// The version that runs. Some options are only for one of them.
-#[must_use]
-pub fn front() -> Front {
+/// The version that runs. Only exceptions.rs asks for it.
+fn front() -> Front {
     FRONT.get().copied().unwrap_or(Front::Desktop)
-}
-
-pub(crate) fn qt() -> bool {
-    front() == Front::Qt
-}
-
-/// The version for Windows and macOS. GTK and Qt share what a desktop of Linux wants.
-pub(crate) fn desktop() -> bool {
-    front() == Front::Desktop
-}
-
-/// The first one for the version with GTK, whose words and ways are GNOME's.
-pub(crate) fn for_gtk<T>(this: T, others: T) -> T {
-    if front() == Front::Gtk { this } else { others }
 }
 
 /// The program was started by ssh to ask for a password: answer, and end with this code. Call it before all others.
@@ -79,7 +66,7 @@ pub fn become_portable() {
 pub fn start(screen: Rc<dyn Screen>, system: &'static dyn System, front: Front, executor: impl Executor + 'static, open: impl IntoIterator<Item = OsString>) {
     // The second window of a test is of the same version.
     let _ = FRONT.set(front);
-    if qt() {
+    if exceptions::Exception::DesktopColors.here() {
         theme::for_qt();
     }
     system::install(system);

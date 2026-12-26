@@ -12,15 +12,15 @@ use shellship_model::vfs::Location;
 use shellship_model::views::{self, Group};
 use shellship_model::{options, sites, tags};
 
+use crate::exceptions::Exception;
 use crate::app::{JOBS, LAYOUT, PANES, SIDE, TOOLS, app};
 use crate::files;
 use crate::menu::{GroupStyle, Item, in_groups};
 use crate::sheets::{self, tool};
-use crate::{Front, front};
 
 /// Whether the menus are in a bar. In the version for GTK they are at the end of the title bar if the user has not chosen that.
 pub fn menu_bar() -> bool {
-    settings::peek(|s| if front() == Front::Gtk { s.toolbar.gtk_menu_bar } else { s.toolbar.menu_bar })
+    settings::peek(|s| if Exception::OwnMenuBarSetting.here() { s.toolbar.gtk_menu_bar } else { s.toolbar.menu_bar })
 }
 
 /// Do an action by its name.
@@ -107,7 +107,7 @@ pub fn run(id: &str) {
             a.change(JOBS);
         }
         // GTK and Qt: in a window of its own, where its text can be selected.
-        "show-log" if !crate::desktop() => sheets::log::open(),
+        "show-log" if Exception::LogInWindow.here() => sheets::log::open(),
         "show-log" => {
             a.bottom.toggle(1);
             a.change(JOBS);
@@ -173,7 +173,7 @@ pub fn run(id: &str) {
         "edit-commands" => sheets::settings::open("commands"),
         "show-menu-bar" => {
             let on = !menu_bar();
-            settings::update(Change::Toolbar, |s| if front() == Front::Gtk { s.toolbar.gtk_menu_bar = on } else { options::show_bars(s, None, Some(on)) });
+            settings::update(Change::Toolbar, |s| if Exception::OwnMenuBarSetting.here() { s.toolbar.gtk_menu_bar = on } else { options::show_bars(s, None, Some(on)) });
             if !on {
                 a.toast(&format!("The menus are at the end of the toolbar now{}", with_keys("show-menu-bar")));
             }
@@ -182,13 +182,13 @@ pub fn run(id: &str) {
             let on = !settings::peek(|s| s.toolbar.visible);
             settings::update(Change::Toolbar, |s| options::show_bars(s, Some(on), None));
             // Qt says how it comes back.
-            if !on && crate::qt() {
+            if !on && Exception::SaysHowToolbarReturns.here() {
                 a.toast("Toolbar hidden: Settings › Show Toolbar shows it again");
             }
         }
         "show-status-bar" => settings::update(Change::Layout, |s| s.status_bar = !s.status_bar),
         // GTK has it in a window of its own, too; the others only in the settings.
-        "customize-toolbar" if front() == Front::Gtk => sheets::toolbar::open(),
+        "customize-toolbar" if Exception::ToolbarWindow.here() => sheets::toolbar::open(),
         "customize-toolbar" => sheets::settings::open("toolbar"),
         "preferences" => sheets::settings::open(""),
         "shortcuts" => sheets::small::shortcuts(),
@@ -252,7 +252,7 @@ fn named(id: &'static str, label: &str) -> Item {
     let (enabled, on) = state(id);
     let mut i = Item::new(label, move || run(id)).id(id).when(enabled);
     // Qt's menus do not say that Return opens.
-    if let Some(k) = actions::keys(id).first().map(String::as_str).or(actions::fixed(id)).filter(|k| *k != "Return" || !crate::qt()) {
+    if let Some(k) = actions::keys(id).first().map(String::as_str).or(actions::fixed(id)).filter(|k| *k != "Return" || !Exception::NoReturnInMenus.here()) {
         i = i.keys(k);
     }
     match on {
@@ -398,7 +398,7 @@ pub fn context_menu(on_item: bool, at: (f32, f32)) {
     } else {
         let mut m = entries(actions::folder_menu());
         // A way back while a bar is hidden.
-        let (bar, tools) = (menu_bar() || front() == Front::Gtk || a.screen().is_mac(), settings::peek(|s| s.toolbar.visible));
+        let (bar, tools) = (menu_bar() || Exception::MenuInTitleBar.here() || a.screen().is_mac(), settings::peek(|s| s.toolbar.visible));
         if !bar || !tools {
             m.push(Item::line());
         }
@@ -431,7 +431,7 @@ pub fn head_menu(id: &str, at: (f32, f32)) {
         }
     }
     // GTK has one short title, as it has one list.
-    let gtk = front() == Front::Gtk;
+    let gtk = Exception::OneColumnMenu.here();
     let title = if gtk { "Show Columns" } else if remote { "Columns on Servers" } else { "Columns in Local Folders" };
     // GTK begins with its place.
     let mut m = if gtk { std::mem::take(&mut places) } else { Vec::new() };

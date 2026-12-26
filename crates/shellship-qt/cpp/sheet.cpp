@@ -204,16 +204,6 @@ private:
     QHash<QByteArray, QPushButton *> m_buttons;
 };
 
-// Whether nothing is to be filled in.
-bool onlyAsks(const bridge::Sheet &s) {
-    if (s.stand == bridge::Stand::About)
-        return true;
-    bool fields = false;
-    for (const bridge::Row &r : s.rows)
-        fields = fields || r.kind != bridge::RowKind::Code;
-    return s.stand == bridge::Stand::Question && !fields;
-}
-
 QuestionBox::QuestionBox(const bridge::Sheet &s, QWidget *parent) : Heard(s, parent) {
     setOption(Option::DontUseNativeDialog);
     if (s.icon.bytes() == "question")
@@ -243,7 +233,7 @@ QuestionBox::QuestionBox(const bridge::Sheet &s, QWidget *parent) : Heard(s, par
 void QuestionBox::show(const bridge::Sheet &s) {
     setWindowTitle(s.title);
     QString text = s.text;
-    if (s.stand == bridge::Stand::About) {
+    if (s.design.native == bridge::Native::About) {
         text = text.toHtmlEscaped();
         for (const bridge::Btn &b : s.left)
             text.replace(b.label, QStringLiteral("<a href=\"%1\">%2</a>").arg(b.tip, b.label));
@@ -291,7 +281,7 @@ private:
     void show(const bridge::List<bridge::Btn> &left, const bridge::List<bridge::Btn> &right, QBoxLayout *in, QStringList *now);
     QLineEdit *searchField(void (*told)(bridge::Text), bool sign);
 
-    const bridge::Stand m_stand;
+    const bridge::Design m_design;
     // `m_tools`: the buttons of a tab, when they are not those of the window.
     QBoxLayout *m_body = nullptr, *m_tools = nullptr, *m_foot = nullptr;
     QLabel *m_icon = nullptr, *m_heading = nullptr, *m_text = nullptr, *m_none = nullptr, *m_noneSign = nullptr, *m_status = nullptr, *m_problem = nullptr;
@@ -318,7 +308,7 @@ private:
     int m_focusTick = 0, m_scrollTick = 0;
 };
 
-SheetWindow::SheetWindow(const bridge::Sheet &s, QWidget *parent) : Heard(s, parent), m_stand(s.stand) {
+SheetWindow::SheetWindow(const bridge::Sheet &s, QWidget *parent) : Heard(s, parent), m_design(s.design) {
     build(s);
     show(s);
     ui::size(this, qRound(s.width), qRound(s.height));
@@ -446,7 +436,7 @@ void SheetWindow::build(const bridge::Sheet &s) {
         sides->addLayout(m_body, 1);
     }
     // The name of what is read stands in one line with the facts about it.
-    m_heading = m_stand == bridge::Stand::Reader ? new QLabel(this) : ui::title({}, this);
+    m_heading = m_design.named ? new QLabel(this) : ui::title({}, this);
     m_body->addWidget(m_heading);
 
     auto *said = new QHBoxLayout();
@@ -630,13 +620,13 @@ void SheetWindow::showTree(const bridge::List<bridge::Side> &all) {
 }
 
 void SheetWindow::showTexts(const bridge::Sheet &s) {
-    const bool named = m_stand == bridge::Stand::Reader && !s.heading.empty();
+    const bool named = s.design.named && !s.heading.empty();
     m_heading->setTextFormat(named ? Qt::RichText : Qt::PlainText);
     m_heading->setText(named ? QStringLiteral("<b>%1</b> — %2").arg(QString(s.heading).toHtmlEscaped(), QString(s.status).toHtmlEscaped()) : QString(s.heading));
     m_heading->setVisible(!s.heading.empty());
     m_heading->setToolTip(s.info);
     if (s.find && !m_find) {
-        m_find = searchField(bridge::user_find, m_stand == bridge::Stand::Palette);
+        m_find = searchField(bridge::user_find, s.design.lines == bridge::LineLook::Found);
         m_body->insertWidget(m_body->indexOf(m_scroll), m_find);
     }
     if (m_find)
@@ -658,13 +648,13 @@ void SheetWindow::showTexts(const bridge::Sheet &s) {
         picture = QPixmap::fromImageReader(&r);
     } else if (!s.icon.empty()) {
         const int size = style()->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, this);
-        picture = (m_stand == bridge::Stand::About ? windowIcon() : look::button(s.icon)).pixmap(size);
+        picture = look::button(s.icon).pixmap(size);
     }
     m_icon->setPixmap(picture);
     m_icon->setVisible(!picture.isNull());
 
     // A long text of a file has the room of the window; what is said stands beside its picture.
-    const bool page = s.text.there() && (s.mono || m_stand == bridge::Stand::Reader);
+    const bool page = s.design.long_;
     if (page && !m_page) {
         m_page = new QPlainTextEdit(this);
         m_page->setReadOnly(true);
@@ -693,7 +683,7 @@ void SheetWindow::showTexts(const bridge::Sheet &s) {
 
     m_status->setText(s.status);
     // What is said about the fields has its place from the start.
-    m_status->setVisible(!named && !s.bad && (!s.status.empty() || (m_stand == bridge::Stand::Question && s.form == bridge::Form::Fields && !m_page)));
+    m_status->setVisible(!named && !s.bad && (!s.status.empty() || (s.design.status_room && !m_page)));
     ui::showProblem(m_problem, s.bad ? QString(s.status) : QString());
     m_busy->setVisible(s.busy);
 }
@@ -829,7 +819,7 @@ void SheetWindow::showTable(const bridge::Sheet &s) {
         m_table->setRootIsDecorated(false);
         m_table->setItemsExpandable(false);
         m_table->setAllColumnsShowFocus(true);
-        m_table->setTextElideMode(m_stand == bridge::Stand::Palette ? Qt::ElideRight : Qt::ElideMiddle);
+        m_table->setTextElideMode(s.design.lines == bridge::LineLook::Found ? Qt::ElideRight : Qt::ElideMiddle);
         RowDelegate::selects(m_table);
         m_table->setAccessibleName(s.title);
         m_delegate = new RowDelegate(m_table);
@@ -844,15 +834,14 @@ void SheetWindow::showTable(const bridge::Sheet &s) {
     // A line can have more below its name.
     const bool tall = s.line_height > 26 && s.columns.size > 1;
     m_table->setUniformRowHeights(!tall);
-    m_table->setIconSize(tall || m_stand == bridge::Stand::Palette ? QSize(ui::icon(), ui::icon()) : QSize(ui::icon() - 4, ui::icon() - 4));
+    m_table->setIconSize(tall || s.design.lines == bridge::LineLook::Found ? QSize(ui::icon(), ui::icon()) : QSize(ui::icon() - 4, ui::icon() - 4));
     m_table->setAlternatingRowColors(s.zebra);
-    m_delegate->setHeight(m_stand == bridge::Stand::Task || m_stand == bridge::Stand::Palette ? ui::icon() + 8 : 0);
+    m_delegate->setHeight(s.design.roomy ? ui::icon() + 8 : 0);
     m_lines->setColumns(s.columns);
     m_lines->setNone(s.empty);
     m_lines->setList(s.lines);
-    if (m_stand == bridge::Stand::Reader)
-        for (int i = 0; i < m_lines->rowCount(); ++i)
-            m_table->setFirstColumnSpanned(i, {}, m_lines->row(i).header);
+    for (int i = 0; i < m_lines->rowCount(); ++i)
+        m_table->setFirstColumnSpanned(i, {}, m_lines->row(i).header);
     m_widths.clear();
     for (const bridge::Column &c : s.columns)
         m_widths << c.width;
@@ -903,7 +892,7 @@ void SheetWindow::show(const bridge::List<bridge::Btn> &left, const bridge::List
                 continue;
             }
             auto *b = new Button(this);
-            b->setAutoDefault(m_stand == bridge::Stand::Reader && i < qsizetype(left.size));
+            b->setAutoDefault(m_design.left_takes_return && i < qsizetype(left.size));
             b->setProperty("id", id.toUtf8());
             Button::tells(b, [](const QByteArray &id, bridge::At at) { bridge::user_button(id, at); });
             in->addWidget(b);
@@ -1006,7 +995,7 @@ void Sheets::show(const bridge::List<bridge::Sheet> &all) {
             continue;
         }
         QWidget *under = now.isEmpty() || s.beside ? m_main : now.last().window;
-        if (onlyAsks(s))
+        if (s.design.native == bridge::Native::Message || s.design.native == bridge::Native::About)
             open(new QuestionBox(s, under));
         else
             open(new SheetWindow(s, under));

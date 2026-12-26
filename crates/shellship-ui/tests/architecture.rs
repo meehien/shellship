@@ -99,6 +99,19 @@ fn values_come_from_the_shared_part() {
     report("A version could make its own", &faults);
 }
 
+/// What is different between the versions has a name and a reason in exceptions.rs, and nothing else asks which one runs.
+#[test]
+fn a_difference_is_an_exception_with_a_name() {
+    let mut faults = Vec::new();
+    for (file, text) in sources("shellship-ui", &["src"]) {
+        if ["shellship-ui/src/exceptions.rs", "shellship-ui/src/lib.rs"].contains(&file.as_str()) {
+            continue;
+        }
+        faults.extend(text.lines().enumerate().filter(|(_, l)| l.contains("Front::") || l.contains("front()")).map(|(n, l)| format!("{file}:{}: {}", n + 1, l.trim())));
+    }
+    report("A difference without a name", &faults);
+}
+
 /// The kinds of draw.rs and menu.rs.
 fn kinds() -> Vec<String> {
     let all = ["draw.rs", "menu.rs"].map(|f| read(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(f))).concat();

@@ -9,8 +9,8 @@ use shellship_model::fmt;
 use shellship_model::properties::{self, COLUMNS, Form, MODE_HELP, ROWS, Sheet as Properties};
 use shellship_model::vfs::{FileEntry, Location};
 
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, app};
-use crate::{Front, desktop, for_gtk, front, qt};
 use crate::sheet::{At, Row, RowKind, Sheet, View, btn};
 use crate::draw::{Cell as Tick, Form as Layout};
 
@@ -43,7 +43,7 @@ pub fn open() {
     }
     let w = Rc::new(Window { title, facts, size: RefCell::new("Counting…".into()), found: RefCell::default(), form: RefCell::default(), applying: Cell::new(false), rights: Cell::new(false) });
     super::show(w.clone(), "");
-    if front() == Front::Gtk {
+    if Exception::KeepsHeight.here() {
         // It keeps the height that it has before the owner and the permissions are known.
         app().render();
     }
@@ -141,7 +141,7 @@ impl Sheet for Window {
         match &*self.found.borrow() {
             None => {
                 // Only Qt says it in words, see `busy`.
-                if qt() && self.rights.get() {
+                if Exception::ReadingInWords.here() && self.rights.get() {
                     status = "Reading the permissions…".into();
                 }
             }
@@ -159,14 +159,14 @@ impl Sheet for Window {
                 rows.extend(grid(&v));
                 // Below the boxes, whose result it is. The same letters as in a terminal, if it is what one shows.
                 let numbers = v.preview.starts_with('0');
-                rows.push(match front() {
-                    Front::Desktop => Row::new(RowKind::Example, "result", "Result").value(v.preview.as_str()),
-                    _ if numbers => Row::new(for_gtk(RowKind::Note, RowKind::Example), "result", "").value(v.preview.as_str()),
-                    Front::Gtk => Row::new(RowKind::Note, "result", &v.preview),
-                    Front::Qt => Row::new(RowKind::Value, "result", "").value(v.preview.as_str()),
-                });
+                let shown = |kind, title| Row::new(kind, "result", title).value(v.preview.as_str());
+                rows.push(Exception::ResultOfPermissions.each(
+                    if numbers { shown(RowKind::Note, "") } else { Row::new(RowKind::Note, "result", &v.preview) },
+                    shown(if numbers { RowKind::Example } else { RowKind::Value }, ""),
+                    shown(RowKind::Example, "Result"),
+                ));
                 // GTK: what is to be said about it stands there, too.
-                let gtk = front() == Front::Gtk;
+                let gtk = Exception::SaidInForm.here();
                 if gtk {
                     let mut said = Row::new(RowKind::Note, "", v.problem.as_deref().or(v.warning).unwrap_or_default());
                     (said.bad, said.warns) = (v.problem.is_some(), v.problem.is_none() && v.warning.is_some());
@@ -188,18 +188,18 @@ impl Sheet for Window {
                     _ => Default::default(),
                 };
                 apply = apply.when(v.changes && v.problem.is_none() && !self.applying.get());
-                if !qt() {
+                if !Exception::ApplyFromStart.here() {
                     right.push(apply.clone());
                 }
             }
         }
         // It has its place there from the start.
-        if qt() {
+        if Exception::ApplyFromStart.here() {
             right.push(apply);
         }
         // GTK's window is as high as the facts, without a line for the reading; Qt's says it in words.
-        let busy = desktop() && self.rights.get() && self.found.borrow().is_none() || !qt() && self.applying.get();
-        View { title: self.title.clone(), form: qt().then_some(Layout::Groups), rows, status, bad, busy, right, ..View::default() }
+        let busy = Exception::ReadingWithSign.here() && self.rights.get() && self.found.borrow().is_none() || !Exception::ReadingInWords.here() && self.applying.get();
+        View { title: self.title.clone(), form: Exception::NamesBesideFields.here().then_some(Layout::Groups), rows, status, bad, busy, right, ..View::default() }
     }
 
     fn set(self: Rc<Self>, id: &str, value: &str) {

@@ -8,13 +8,14 @@ use shellship_model::afterwards::{self, Ended, SECONDS, Then};
 use shellship_model::conn;
 use shellship_model::exec::{every, spawn_local};
 
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, app};
 use crate::sheet::{At, Sheet, View, btn};
 
 pub fn done(ended: &Ended) {
     if !ended.text.is_empty() {
         // Qt says it only in a notice of the desktop.
-        if !crate::qt() {
+        if !Exception::NoticeOfDesktop.here() {
             app().toast(&ended.text);
         }
         app().screen().attention(&ended.text);
@@ -65,7 +66,7 @@ impl Sheet for Countdown {
     fn view(&self) -> View {
         let (title, text, now) = self.then.question(self.left.get());
         let (cancel, now) = (btn("cancel", "Cancel"), btn("now", now));
-        if crate::qt() {
+        if Exception::QuestionsAreWindows.here() {
             // As its other questions: in a window with a name, and Return changes nothing.
             return View { title: shellship_model::about::NAME.into(), heading: title, text: Some(text), icon: "question".into(), right: vec![cancel.primary(), now], ..View::default() };
         }

@@ -7,11 +7,12 @@ use std::rc::Rc;
 use shellship_model::log::{self, Kind};
 use shellship_model::options;
 
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, app};
 use crate::draw::Mark;
 use crate::sheet::{At, Line, Row, Sheet, Side, View, btn, sign};
 use crate::sheets::ask::{Ask, ask};
-use crate::{files, for_gtk};
+use crate::files;
 
 struct Log {
     kind: Cell<Kind>,
@@ -56,7 +57,7 @@ impl Sheet for Log {
             title: "Log".into(),
             tabs: true,
             // GTK's list at the side has pictures.
-            side: Some(Kind::ALL.iter().map(|(k, title)| Side { title: (*title).into(), icon: for_gtk(if *k == Kind::Transfers { "transfers" } else { "server" }, "").into(), on: *k == kind, ..Side::blank() }).collect()),
+            side: Some(Kind::ALL.iter().map(|(k, title)| Side { title: (*title).into(), icon: Exception::SymbolicPictures.or(if *k == Kind::Transfers { "transfers" } else { "server" }, "").into(), on: *k == kind, ..Side::blank() }).collect()),
             rows: options::row_of("log-level").filter(|_| kind == Kind::Connections).iter().map(Row::option).collect(),
             log: true,
             count: lines.len(),

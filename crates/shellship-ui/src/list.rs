@@ -15,12 +15,13 @@ use shellship_model::vfs::{self, FileEntry, Location};
 use shellship_model::views::{self, Group, Groups, Header, View};
 use shellship_model::{fmt, tags};
 
+use crate::exceptions::Exception;
 use crate::app::{PANES, app};
 use crate::draw::{self, Colour, Entry};
 use crate::rows::Rows;
 use crate::screen::ListText;
 use crate::words::DOCUMENT;
-use crate::{Front, for_gtk, front, system};
+use crate::system;
 
 /// A row: an entry of the folder, or one that the list adds.
 #[derive(Clone, Debug, PartialEq)]
@@ -65,7 +66,7 @@ impl Beside {
     fn arrange(&self, view: &View) {
         let mut view = View { group: Group::None, ..view.clone() };
         // GTK: these are by name, however the files are sorted.
-        if front() == Front::Gtk {
+        if Exception::BesideByName.here() {
             view.sort = "name".into();
             view.descending = false;
         }
@@ -73,7 +74,7 @@ impl Beside {
         let rows = arrange(&self.loc, &all, &view, &Narrow::default(), false);
         let mut rows: Vec<FileEntry> = rows.into_iter().filter_map(|r| if let Shown::Entry(i) = r { Some(all[i].clone()) } else { None }).collect();
         // Qt's are in the plain order of the names, folders and files alike.
-        if crate::qt() {
+        if Exception::BesidePlain.here() {
             rows.sort_by(|a, b| a.name.cmp(&b.name));
         }
         self.rows.replace(rows);
@@ -82,14 +83,14 @@ impl Beside {
     /// `on`: the one that is selected.
     fn entries(&self, on: Option<&str>) -> Vec<Entry> {
         // Qt's have one picture for all files.
-        let icon = |e: &FileEntry| if crate::qt() && !e.is_dir { "text-x-generic".into() } else { icon_of(e, Some(&self.loc)) };
+        let icon = |e: &FileEntry| if Exception::OnePictureBeside.here() && !e.is_dir { "text-x-generic".into() } else { icon_of(e, Some(&self.loc)) };
         self.rows.borrow().iter().map(|e| Entry { name: e.name.clone(), icon: icon(e), selected: on == Some(e.name.as_str()), ..Entry::blank() }).collect()
     }
 }
 
 /// How many of the enclosing folders are beside the list. GTK has a wide view that is scrolled.
 fn parents() -> usize {
-    for_gtk(3, 1)
+    Exception::WideColumns.or(3, 1)
 }
 
 pub struct Tab {
@@ -185,14 +186,14 @@ fn extension(e: &FileEntry) -> String {
 pub fn kind_of(e: &FileEntry, folder: Option<&Location>) -> String {
     if e.is_dir {
         // GTK has the kind that the desktop gives it.
-        return if e.is_parent_row() && front() != Front::Gtk { ENCLOSING } else { "Folder" }.into();
+        return if e.is_parent_row() && !Exception::UpIsFolder.here() { ENCLOSING } else { "Folder" }.into();
     }
     if let Some(known) = system::file_kind(&e.name, folder) {
         return known.kind;
     }
     let what = match own_icon(e, None) {
         // GTK knows a type without a name of its own by fewer pictures.
-        icon if front() == Front::Gtk => {
+        icon if Exception::FewerKinds.here() => {
             return match icon {
                 "shellship-config" => "Configuration file",
                 "shellship-code" => "Source code",
@@ -226,11 +227,7 @@ pub fn kind_of(e: &FileEntry, folder: Option<&Location>) -> String {
 
 /// What a file manager says about "..": those of GNOME have a size for it, too, those of KDE only the kind.
 fn up_cells(columns: &[String]) -> Vec<String> {
-    let said: &[&str] = match front() {
-        Front::Gtk => &["size", "kind"],
-        Front::Qt => &["kind"],
-        Front::Desktop => return Vec::new(),
-    };
+    let said: &[&str] = Exception::UpCells.each(&["size", "kind"], &["kind"], &[]);
     let up = FileEntry::parent_row();
     columns.iter().map(|c| if said.contains(&c.as_str()) { cell(&up, c, None) } else { String::new() }).collect()
 }
@@ -333,7 +330,7 @@ impl Tab {
                 filtering: Cell::new(false),
                 editing: Cell::new(false),
                 // Qt's new tab is an empty list until loading takes a moment.
-                state: RefCell::new(if crate::qt() { State::List } else { State::Loading }),
+                state: RefCell::new(if Exception::LoadsInSilence.here() { State::List } else { State::Loading }),
                 rows: RefCell::default(),
                 selected: RefCell::default(),
                 current: Cell::new(0),
@@ -383,7 +380,7 @@ impl Tab {
                     self.narrow.replace(Narrow::default());
                     self.filtering.set(false);
                     // Qt says nothing about the free space until it is known for the new folder.
-                    if crate::qt() {
+                    if Exception::LoadsInSilence.here() {
                         self.free.set(None);
                     }
                 }
@@ -474,7 +471,7 @@ impl Tab {
         // Qt's other kind of list covers the words about an empty folder, until something else in it is different.
         if (&old.sort, old.descending, old.group, old.show_hidden, old.folders_first) != (&new.sort, new.descending, new.group, new.show_hidden, new.folders_first) {
             self.silent.set(false);
-        } else if crate::qt() && old.mode != new.mode {
+        } else if Exception::WordsAreCovered.here() && old.mode != new.mode {
             self.silent.set(true);
         }
         if self.is_listed() {
@@ -493,7 +490,7 @@ impl Tab {
         system::forget_kinds();
         let name = self.name_at(self.current.get());
         // GTK shows it above the columns, too.
-        let parent = settings::peek(|s| s.parent_row) && (front() == Front::Gtk || self.view.borrow().mode != "columns");
+        let parent = settings::peek(|s| s.parent_row) && (Exception::UpInColumns.here() || self.view.borrow().mode != "columns");
         let rows = arrange(&self.loc(), &self.browser.entries(), &self.view.borrow(), &self.narrow.borrow(), parent);
         let same = rows.len() == self.rows.borrow().len();
         self.rows.replace(rows);
@@ -501,7 +498,7 @@ impl Tab {
         self.selected.borrow_mut().retain(|n| there.contains(n));
         let found = name.as_ref().and_then(|n| self.row_of(n));
         // In Qt nothing is chosen any more when that went out of the list.
-        if crate::qt() && (self.count() == 0 || name.is_some() && found.is_none()) {
+        if Exception::NothingPicked.here() && (self.count() == 0 || name.is_some() && found.is_none()) {
             self.picked.set(false);
         }
         let at = found.unwrap_or(self.current.get());
@@ -547,12 +544,12 @@ impl Tab {
     fn row(&self, n: usize) -> Option<Entry> {
         let rows = self.rows.borrow();
         // Qt marks no row before the user has chosen one.
-        let current = n == self.current.get() && (self.picked.get() || !crate::qt());
+        let current = n == self.current.get() && (self.picked.get() || !Exception::NothingPicked.here());
         let columns = self.columns.borrow();
         Some(match rows.get(n)? {
             Shown::Header(h) => Entry { name: h.text(), icon: if h.open { "down" } else { "right" }.into(), header: true, open: h.open, current, ..Entry::blank() },
             // GTK: dim and without a tip, as it is always there. Qt: it can be selected as the others.
-            Shown::Up => Entry { name: "..".into(), icon: if crate::qt() { "go-up" } else { "folder-up" }.into(), current, selected: crate::qt() && (current || self.picked.get() && n == self.anchor.get()), dim: front() == Front::Gtk, tip: for_gtk("", ENCLOSING).into(), cells: up_cells(&columns), ..Entry::blank() },
+            Shown::Up => Entry { name: "..".into(), icon: if Exception::KdePictures.here() { "go-up" } else { "folder-up" }.into(), current, selected: Exception::NothingPicked.here() && (current || self.picked.get() && n == self.anchor.get()), dim: Exception::UpIsDim.here(), tip: Exception::UpIsDim.or("", ENCLOSING).into(), cells: up_cells(&columns), ..Entry::blank() },
             Shown::Entry(i) => {
                 let (entries, loc) = (self.browser.entries(), self.loc());
                 let e = entries.get(*i)?;
@@ -560,9 +557,9 @@ impl Tab {
                 let long = e.name.chars().count() as f32 * app().screen().metrics().character + 44.0 > self.name_width.get();
                 // GTK shows a name that is cut by itself, so its tips say only what the row does not.
                 let tip = match mark {
-                    Some(m) if front() == Front::Gtk => m.text().into(),
+                    Some(m) if Exception::TipsWithoutName.here() => m.text().into(),
                     Some(m) => format!("{}\n{}", e.name, m.text()),
-                    None if front() == Front::Gtk => if e.is_link { "Symbolic link" } else { "" }.into(),
+                    None if Exception::TipsWithoutName.here() => if e.is_link { "Symbolic link" } else { "" }.into(),
                     None if long => e.name.clone(),
                     None => String::new(),
                 };
@@ -899,7 +896,7 @@ impl Tab {
         let Some(side) = side else { return };
         let Some(e) = side.rows.borrow().get(n).cloned() else { return };
         // GTK: a folder in the selected one is opened as well.
-        if e.is_dir && (column.is_some() || front() == Front::Gtk) {
+        if e.is_dir && (column.is_some() || Exception::WideColumns.here()) {
             self.browser.navigate(side.loc.join(&e.name));
         } else {
             self.browser.navigate_selecting(side.loc.clone(), &e.name);
@@ -912,7 +909,7 @@ impl Tab {
     #[must_use]
     pub fn status(&self) -> String {
         // Qt counts what is in the list while the next folder loads, too.
-        if if crate::qt() { matches!(*self.state.borrow(), State::Message(_)) } else { !self.is_listed() } {
+        if if Exception::CountsWhileLoading.here() { matches!(*self.state.borrow(), State::Message(_)) } else { !self.is_listed() } {
             return String::new();
         }
         let rows = self.rows.borrow();
@@ -920,7 +917,7 @@ impl Tab {
         let shown = rows.iter().filter(|r| matches!(r, Shown::Entry(_))).count() + closed as usize;
         let mut text = format!("{shown} item{}", if shown == 1 { "" } else { "s" });
         // Qt also counts what a filter leaves out.
-        let hidden = if crate::qt() { self.browser.entries().len().saturating_sub(shown) } else { self.hidden() };
+        let hidden = if Exception::CountsFiltered.here() { self.browser.entries().len().saturating_sub(shown) } else { self.hidden() };
         if hidden > 0 {
             text += &format!(" ({hidden} hidden)");
         }
@@ -929,7 +926,7 @@ impl Tab {
             let known = chosen.iter().filter(|e| !e.is_dir || e.counted).map(|e| e.size).sum::<u64>();
             text += &format!(", {} selected", chosen.len());
             // GTK leaves out a size of nothing.
-            if for_gtk(known > 0, chosen.iter().any(|e| !e.is_dir || e.counted)) {
+            if Exception::NoSizeOfNothing.or(known > 0, chosen.iter().any(|e| !e.is_dir || e.counted)) {
                 text += &format!(" ({})", fmt::human_size(known));
             }
         }
@@ -947,12 +944,12 @@ impl Tab {
     #[must_use]
     pub fn empty(&self) -> String {
         // GTK: only where the parent folder is not shown either.
-        let gtk = front() == Front::Gtk;
+        let gtk = Exception::EmptyOnlyAlone.here();
         if self.silent.get() || !self.is_listed() || self.rows.borrow().iter().any(|r| gtk || *r != Shown::Up) {
             return String::new();
         }
         // For Qt what a tag leaves out is hidden, too.
-        let (narrow, hidden) = if crate::qt() { (!self.narrow.borrow().text.is_empty(), self.browser.entries().len()) } else { (*self.narrow.borrow() != Narrow::default(), self.hidden()) };
+        let (narrow, hidden) = if Exception::CountsFiltered.here() { (!self.narrow.borrow().text.is_empty(), self.browser.entries().len()) } else { (*self.narrow.borrow() != Narrow::default(), self.hidden()) };
         if narrow {
             return format!("Nothing found\nEscape shows everything again.");
         }

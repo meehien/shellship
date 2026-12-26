@@ -8,9 +8,9 @@ use std::time::Duration;
 use shellship_model::exec;
 use tokio::sync::oneshot;
 
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, app};
 use crate::draw::BtnKind;
-use crate::desktop;
 use crate::sheet::{At, Btn, Row, RowKind, Sheet, View, btn};
 
 /// What is wrong with the text, if that is to be said, and whether it will do.
@@ -54,14 +54,14 @@ impl Ask {
     /// Yes or no. A question that needs no more words is the text itself. GTK and Qt have it as the heading.
     #[must_use]
     pub fn sure(title: &str, text: &str, yes: Btn) -> Ask {
-        let (title, text) = if text.is_empty() && desktop() { (yes.label.to_string(), title) } else { (title.to_string(), text) };
+        let (title, text) = if text.is_empty() && Exception::QuestionWithoutHeading.here() { (yes.label.to_string(), title) } else { (title.to_string(), text) };
         Ask::new(&title, text, vec![btn("cancel", "Cancel"), yes])
     }
 
     /// Qt has questions in windows of their own, with a name and a picture.
     #[must_use]
     pub fn within(mut self, window: &str, icon: &'static str) -> Ask {
-        if crate::qt() {
+        if Exception::QuestionsAreWindows.here() {
             (self.window, self.icon) = (Some(window.into()), icon);
         }
         self
@@ -80,7 +80,7 @@ impl Ask {
     /// Qt: Return gives the answer that changes nothing.
     #[must_use]
     pub fn calm(mut self) -> Ask {
-        self.buttons[0].usual |= crate::qt();
+        self.buttons[0].usual |= Exception::SafeReturn.here();
         self
     }
 }
@@ -206,7 +206,7 @@ impl Btn {
     /// Qt's version answers a short question with "Yes".
     #[must_use]
     pub(crate) fn or_yes(mut self) -> Btn {
-        if crate::qt() {
+        if Exception::YesInQuestions.here() {
             self.label = "Yes".into();
         }
         self

@@ -16,9 +16,9 @@ use shellship_model::jobs::{self, Item, Op};
 use shellship_model::secrets::LocalFuture;
 use shellship_model::vfs::Location;
 
+use crate::exceptions::Exception;
 use crate::app::{PANES, app};
 use crate::draw::{self, Panes};
-use crate::{Front, front};
 use crate::list::Tab;
 use crate::sheet::btn;
 use crate::sheets::ask::{Ask, Field, ask};
@@ -75,7 +75,7 @@ fn started(start: Start) {
     spawn_local(async move {
         let older = q.older().then(|| btn("older", "Replace Older"));
         let mut buttons = vec![btn("cancel", "Cancel"), btn("skip", "Skip")];
-        if front() == Front::Gtk {
+        if Exception::DangerLast.here() {
             // What cannot be undone has the colour, and comes last.
             buttons.push(btn("keep", "Keep Both").usual());
             buttons.extend(older);

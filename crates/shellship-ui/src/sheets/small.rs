@@ -16,9 +16,9 @@ use shellship_model::settings::{self, Change, Workspace};
 use shellship_model::vfs::{FileEntry, Location, Server};
 use shellship_model::views;
 
+use crate::exceptions::Exception;
 use crate::app::{PANES, SHEETS, SIDE, app};
 use crate::draw::Form;
-use crate::{Front, for_gtk, front, qt};
 use crate::menu::Item;
 use crate::system::system;
 use crate::sheet::{At, Btn, Line, Row, RowKind, Sheet, View, btn, col, sign};
@@ -44,7 +44,7 @@ struct QuickOpen {
 pub fn quick_open(text: &str) {
     let a = app();
     // The active pane comes first.
-    let gtk = front() == Front::Gtk;
+    let gtk = Exception::QuickOpenAsShown.here();
     let there = |t: &crate::list::Tab| match gtk {
         // What its lists show, in their order.
         true => (0..t.count()).filter_map(|n| t.entry(n)).filter(|e| !e.is_parent_row()).collect(),
@@ -75,12 +75,12 @@ impl Sheet for QuickOpen {
         View {
             title: "Quick Open".into(),
             // Qt marks a hint for a field with dots.
-            find: Some((if qt() { "Folder, file, favorite or server…" } else { "Folder, file, favorite or server" }.into(), self.text.borrow().clone())),
+            find: Some((if Exception::DotsInHints.here() { "Folder, file, favorite or server…" } else { "Folder, file, favorite or server" }.into(), self.text.borrow().clone())),
             columns: vec![col("", 1.0)],
             count,
             tall: true,
             // Qt's is only the field and the list.
-            right: if qt() { Vec::new() } else { vec![btn("close", "Close"), btn("open", "Open").primary().when(count > 0)] },
+            right: if Exception::BareQuickOpen.here() { Vec::new() } else { vec![btn("close", "Close"), btn("open", "Open").primary().when(count > 0)] },
             ..View::default()
         }
     }
@@ -142,7 +142,7 @@ impl Sheet for QuickSelect {
         let n = self.matching().len();
         let how = self.how.borrow().clone();
         // A form as the others have it, with their words.
-        if qt() {
+        if Exception::NamesBesideFields.here() {
             return View {
                 title: "Select by Pattern".into(),
                 form: Some(Form::Fields),
@@ -156,7 +156,7 @@ impl Sheet for QuickSelect {
             };
         }
         // GTK: the question says enough.
-        let name = |t: &'static str| for_gtk("", t);
+        let name = |t: &'static str| Exception::NamesInFields.or("", t);
         View {
             title: "Select by Pattern".into(),
             rows: vec![
@@ -164,7 +164,7 @@ impl Sheet for QuickSelect {
                 Row::new(RowKind::Choice, "how", name("What happens")).choices(HOW.map(|(v, l)| (v.into(), l.into())).to_vec()).value(how),
             ],
             // GTK: it keeps its line, so that nothing moves.
-            status: if front() == Front::Gtk && p.trim().is_empty() { " ".into() } else { format!("{n} match{}", if n == 1 { "" } else { "es" }) },
+            status: if Exception::StatusKeepsLine.here() && p.trim().is_empty() { " ".into() } else { format!("{n} match{}", if n == 1 { "" } else { "es" }) },
             right: vec![btn("close", "Cancel"), btn("select", "Select").primary().when(!p.trim().is_empty())],
             ..View::default()
         }
@@ -271,7 +271,7 @@ impl Sheet for Workspaces {
     fn view(&self) -> View {
         let count = all_workspaces().len();
         // GTK has rows with their buttons, as settings, and a field for the new one.
-        if front() == Front::Gtk {
+        if Exception::WorkspacesAsRows.here() {
             let mut rows = vec![Row::heading("Workspaces")];
             rows.extend((0..count).map(|n| {
                 let l = self.line(n);
@@ -293,15 +293,15 @@ impl Sheet for Workspaces {
             tall: true,
             empty: "No workspaces yet".into(),
             // Qt says it in the list alone, and the names of its buttons are short.
-            status: if count == 0 && !qt() { "No workspaces yet".into() } else { String::new() },
-            left: vec![btn("save", "Save Current Tabs…").pictured("document-save"), btn("delete", if qt() { "Delete" } else { "Delete…" }).when(one).pictured("edit-delete")],
+            status: if count == 0 && !Exception::WorkspacesByName.here() { "No workspaces yet".into() } else { String::new() },
+            left: vec![btn("save", "Save Current Tabs…").pictured("document-save"), btn("delete", if Exception::ShortNames.here() { "Delete" } else { "Delete…" }).when(one).pictured("edit-delete")],
             right: vec![btn("close", "Close"), btn("open", "Open").primary().when(one).pictured("document-open")],
             ..View::default()
         }
     }
     fn line(&self, n: usize) -> Line {
         let Some(w) = all_workspaces().into_iter().nth(n) else { return Line::blank() };
-        if qt() {
+        if Exception::WorkspacesByName.here() {
             // Its lines have one height.
             return Line { cells: vec![w.name], icon: "project-development".into(), ..Line::blank() };
         }
@@ -343,7 +343,7 @@ impl Sheet for Workspaces {
             ("open", Some(n)) => self.open(n),
             ("save", _) => spawn_local(async move {
                 // Qt's windows have a name, and its fields one of their own.
-                let (title, text) = if qt() { ("Save Workspace", "Name:") } else { ("Save Current Tabs", "") };
+                let (title, text) = if Exception::QuestionsAreWindows.here() { ("Save Workspace", "Name:") } else { ("Save Current Tabs", "") };
                 let mut q = Ask::new(title, text, vec![btn("cancel", "Cancel"), btn("save", "Save").primary()]);
                 q.field = Some(Field { check: Some(Box::new(|t| (None, !t.trim().is_empty()))), ..Field::default() });
                 let Some(answer) = ask(q).await.filter(|a| a.button == "save") else { return };
@@ -353,7 +353,7 @@ impl Sheet for Workspaces {
                 let Some(name) = all_workspaces().into_iter().nth(n).map(|w| w.name) else { return };
                 let question = format!("Delete the workspace “{name}”?");
                 // Qt asks in a window with a name.
-                let sure = if qt() { !settings::peek(|s| s.confirm_remove) || sure(("Delete Workspace", "question"), &question, "", btn("delete", "Delete").danger().or_yes()).await } else { super::connection::may_remove(&name, "").await };
+                let sure = if Exception::QuestionsAreWindows.here() { !settings::peek(|s| s.confirm_remove) || sure(("Delete Workspace", "question"), &question, "", btn("delete", "Delete").danger().or_yes()).await } else { super::connection::may_remove(&name, "").await };
                 if sure {
                     settings::update(Change::Session, |s| s.workspaces.retain(|w| w.name != name));
                     redraw();
@@ -423,11 +423,11 @@ impl Sheet for Facts {
     fn view(&self) -> View {
         let copy = !self.text.borrow().is_empty();
         // The shortcuts are a table with names above it, a server's facts are fields.
-        if qt() {
+        if Exception::FactsInForm.here() {
             return self.view_qt(copy);
         }
         // GTK: groups of rows, and a page that says what went wrong.
-        let rows = front() == Front::Gtk;
+        let rows = Exception::FactsAsRows.here();
         let kind = if self.size == "shortcuts" { RowKind::Item } else { RowKind::Value };
         let problem = self.problem.borrow().clone();
         let failed = rows && !problem.is_empty();
@@ -565,8 +565,8 @@ impl Sheet for Page {
 pub fn errors(all: &[String]) {
     let title = if all.len() == 1 { "1 Error".into() } else { format!("{} Errors", all.len()) };
     // Qt shows it as a text that can be selected.
-    let left = if qt() { Vec::new() } else { vec![sign("copy", "copy", "Copy All")] };
-    Page::show("errors", Text { title, text: Some(all.join("\n")), mono: !qt(), left, right: vec![btn("close", "Close").primary()], ..Text::default() });
+    let left = if Exception::ErrorsAsText.here() { Vec::new() } else { vec![sign("copy", "copy", "Copy All")] };
+    Page::show("errors", Text { title, text: Some(all.join("\n")), mono: !Exception::ErrorsAsText.here(), left, right: vec![btn("close", "Close").primary()], ..Text::default() });
 }
 
 /// What there is to see of a file.
@@ -610,7 +610,7 @@ pub fn preview() {
     let t = app().tab();
     let Some(e) = t.chosen().into_iter().find(|e| !e.is_dir) else { return app().toast("Select a file to preview") };
     let dir = t.loc();
-    if qt() {
+    if Exception::PreviewAtOnce.here() {
         // Its window opens at once and fills later; the others wait for the file.
         return preview_at_once(&dir, e);
     }
@@ -622,7 +622,7 @@ pub fn preview() {
         let mut t = Text { title: e.name.clone(), status: format!("{} · {}", dir.display(), fmt::human_size(e.size)), right: vec![btn("close", "Close").primary()], ..Text::default() };
         let mut size = if read(&e.name, &file, &mut t) { "preview" } else { "answer" };
         // GTK shows it as a page of its preview.
-        if size == "answer" && front() == Front::Gtk {
+        if size == "answer" && Exception::PagesForMessages.here() {
             (t.icon, t.heading, t.text) = (crate::list::icon_of(&e, None), e.name.clone(), Some(format!("{} · no preview for this kind of file", fmt::human_size(e.size))));
             size = "preview";
         } else if size == "answer" {
@@ -640,7 +640,7 @@ impl Sheet for About {
     }
     fn view(&self) -> View {
         use shellship_model::about;
-        if qt() {
+        if Exception::AboutOfKde.here() {
             // Its parts are laid out as KDE has them, with links.
             let text = format!("{}\n\n{}\n{}\n\n{}", about::WHAT, about::COPYRIGHT, about::home(), about::LICENSE);
             // A button whose words stand in the text is a link there.
@@ -682,7 +682,7 @@ impl Sheet for Copying {
     fn view(&self) -> View {
         let f = self.form.borrow();
         // GTK: each form can go back to a default.
-        View { title: f.title().into(), rows: Row::options(&f.rows()), resets: front() == Front::Gtk, right: vec![btn("close", "Cancel"), btn("copy", "Copy").primary()], ..View::default() }
+        View { title: f.title().into(), rows: Row::options(&f.rows()), resets: Exception::ResetsInForms.here(), right: vec![btn("close", "Cancel"), btn("copy", "Copy").primary()], ..View::default() }
     }
     fn set(self: Rc<Self>, id: &str, value: &str) {
         self.form.borrow_mut().set(id, value);
@@ -714,7 +714,7 @@ pub fn quit() {
     spawn_local(async move {
         if let Some((title, text)) = question
             // GTK: Quit has no colour, as it does what was asked for.
-            && !ask(Ask::new(&title, &text, vec![btn("cancel", "Keep Running"), for_gtk(btn("quit", "Quit"), btn("quit", "Quit").primary())]).within(shellship_model::about::NAME, "question").calm()).await.is_some_and(|a| a.button == "quit")
+            && !ask(Ask::new(&title, &text, vec![btn("cancel", "Keep Running"), Exception::PlainOk.or(btn("quit", "Quit"), btn("quit", "Quit").primary())]).within(shellship_model::about::NAME, "question").calm()).await.is_some_and(|a| a.button == "quit")
         {
             return;
         }

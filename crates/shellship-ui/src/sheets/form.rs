@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use tokio::sync::oneshot;
 
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, app};
 use crate::draw::Form;
 use crate::sheet::{At, Btn, Row, Sheet, View, btn};
@@ -58,7 +59,7 @@ pub async fn fill(fields: Fields, first: Values, focus: &str) -> Option<Values> 
 
 impl Sheet for Window {
     fn size(&self) -> &'static str {
-        if self.fields.wide && crate::qt() { "form" } else { "answer" }
+        if self.fields.wide && Exception::NamesBesideFields.here() { "form" } else { "answer" }
     }
 
     fn view(&self) -> View {
@@ -73,7 +74,7 @@ impl Sheet for Window {
             text: Some(self.fields.text.clone()).filter(|t| !t.is_empty()),
             rows: rows.collect(),
             // Qt has the names of the fields beside them.
-            form: crate::qt().then_some(Form::Fields),
+            form: Exception::NamesBesideFields.here().then_some(Form::Fields),
             right: vec![btn("close", "Cancel"), self.fields.button.clone().when(problem.is_none())],
             bad: true,
             status: problem.unwrap_or_default(),

@@ -19,7 +19,8 @@ All of this is compiled into one program. There is no language of our own and no
 | An option in the settings or of a connection | `shellship-model/src/ui/options.rs`, `shellship-model/src/sites.rs` |
 | The items of the toolbar, where the parts of the window are, the size of a window | `toolbar.rs`, `arrange.rs` and `layout.rs` in the same folder |
 | Colors and icons | `theme.rs`, `icons.rs` and `signs.rs` in the same folder |
-| Where a window is, i.e. beside the main one or inside it | `Stand` in `shellship-ui/src/draw.rs`: the kind of a window decides this, and a window can only choose its kind |
+| Where a window opens, where its buttons are and how it is drawn | `Stand` in `shellship-ui/src/design.rs`: a window chooses its kind, and everything else follows from it |
+| What is different in one version | `shellship-ui/src/exceptions.rs` |
 | What a window shows and does | `shellship-ui/src/sheets/`, one file for each kind of window |
 | What a click or a key does | `shellship-ui/src/act.rs` for actions, `user.rs` for everything else |
 | A word that a version draws by itself, e.g. the hover text of the button for a new tab | `shellship-ui/src/words.rs` |
@@ -40,13 +41,16 @@ The Qt version is written in C++, therefore `cbindgen` makes its header from the
 
 ## Where the versions are different
 
-Some things are different on purpose, e.g. the buttons that close a window are on the left on macOS. Such a difference is a condition in the shared crates and has its reason beside it, because a version should not decide this by itself. To find all of them one can search `shellship-ui` for `front()` and the functions in `lib.rs` that use it.
+Some things are different on purpose, because each desktop has its own conventions. All of them are in one list (`shellship-ui/src/exceptions.rs`), where each has a name, the versions it is for, and its reason. The code asks for an exception by its name, so nothing in it depends on a version directly. [exceptions.md](exceptions.md) shows this list and is made from it.
+
+To add an exception one writes a line in this list and uses its name where the difference is. To make the versions alike again the line is deleted, and the compiler then names each place that used it.
 
 ## What makes sure that it stays like this
 
 Nobody has to remember these rules, because each of them is checked by one of the following:
 
 - **The compiler:** a version does not have the engine or the model among its dependencies, so it cannot use them. The values of `draw.rs` can only be made by `shellship-ui`, because they have no public constructor.
+- **The kind of a window** is private to `shellship-ui`. A version only gets what follows from it (`Design` in `draw.rs`), therefore it cannot decide by the kind.
 - **`shellship-ui/tests/architecture.rs`** refuses a version that depends on more than `shellship-ui`, has words of its own, or has one answer for several kinds that it does not know.
 - **The reference** has every window of all versions with each text and control, its state, place and size. The tests open all windows again and compare them with it. `tests/reference.rs` does this for Windows and macOS, and `scripts/reference.sh` for GTK and Qt.
 - **`scripts/checked.sh`** remembers which state of the code has passed all checks. The hook in `scripts/hooks` refuses to push anything else to `main`, and nothing else is packaged or installed.

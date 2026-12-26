@@ -8,7 +8,7 @@ use std::ffi::c_void;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use shellship_ui::draw::{self, BtnKind, Colour, Fold, Form, Line as DrawnLine, Mark, PaneState, Panes, RowKind, Rows, Sort, Stand, ToolKind, ToolsAt, ViewMode};
+use shellship_ui::draw::{self, BtnKind, Colour, Design, Fold, Form, Line as DrawnLine, Mark, PaneState, Panes, RowKind, Rows, Sort, ToolKind, ToolsAt, ViewMode};
 use shellship_ui::menu::Group;
 
 use crate::lists::{self, RowsChange};
@@ -256,7 +256,7 @@ pub struct Find {
 /// `lines` is the number of a list, see `line()`.
 #[repr(C)]
 pub struct Sheet {
-    pub stand: Stand,
+    pub design: Design,
     pub beside: bool,
     pub id: Text,
     pub title: Text,
@@ -463,7 +463,7 @@ macro_rules! itself {
         }
     )*};
 }
-itself!(bool, i32, usize, f32, BtnKind, Colour, Fold, Form, Mark, PaneState, Panes, RowKind, Sort, Stand, ToolKind, ToolsAt, ViewMode);
+itself!(bool, i32, usize, f32, BtnKind, Colour, Design, Fold, Form, Mark, PaneState, Panes, RowKind, Sort, ToolKind, ToolsAt, ViewMode);
 
 impl Give for (u32, u32, u32) {
     type C = Range;
@@ -595,7 +595,7 @@ same! {
     Side { title, detail, icon, header, colour, on, sign, tip, depth, fold, pinned }
     Find { hint, text }
     Sheet {
-        stand, beside, log, tabs, id, title, width, height, info, side, side_width, side_tree, side_find, side_buttons, heading, rows, below, form, halves, find, columns, lines, line_height, zebra,
+        design, beside, log, tabs, id, title, width, height, info, side, side_width, side_tree, side_find, side_buttons, heading, rows, below, form, halves, find, columns, lines, line_height, zebra,
         table, heads, empty, resets, text, mono, icon, picture, status, bad, busy, left, right, scroll_tick, scroll_line, focus_tick, focus,
     }
     Tool { id, label, icon, tip, shown, on, enabled, switches, opens, kind, place }

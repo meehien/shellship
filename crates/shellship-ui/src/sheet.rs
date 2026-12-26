@@ -9,9 +9,10 @@ use std::rc::Rc;
 use shellship_model::options::{self, Shape};
 use shellship_model::theme;
 
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, app};
-use crate::draw::{self, BtnKind, Colour, Column, Form, Stand};
-use crate::for_gtk;
+use crate::design::{Buttons, Stand, stand};
+use crate::draw::{self, BtnKind, Colour, Column, Form};
 use crate::menu::Item;
 use crate::rows::Rows;
 
@@ -168,7 +169,7 @@ impl Row {
             Shape::Colour => {
                 row.hint = "#rrggbb".into();
                 // Qt has them as a list.
-                if crate::qt() {
+                if Exception::ColorsAsList.here() {
                     let own = r.id.strip_prefix("colour:");
                     row.choices = theme::choices(own.unwrap_or("accent"));
                     // Those of a theme always have a colour.
@@ -239,12 +240,12 @@ impl Btn {
     /// Qt's buttons have pictures beside their words, by the names that all desktops know.
     #[must_use]
     pub(crate) fn pictured(self, icon: &str) -> Btn {
-        if crate::qt() { self.icon(icon) } else { self }
+        if Exception::PicturesOnButtons.here() { self.icon(icon) } else { self }
     }
     /// The same for one that is only a picture elsewhere: Qt's says what the others have as a tip.
     #[must_use]
     pub(crate) fn worded(mut self, icon: &str) -> Btn {
-        if crate::qt() {
+        if Exception::WordsOnButtons.here() {
             self.label = std::mem::take(&mut self.tip);
         }
         self.pictured(icon)
@@ -413,6 +414,8 @@ pub struct Open {
     lines: Rc<Rows<Line>>,
     count: Cell<usize>,
     last: RefCell<Option<Rc<draw::Sheet>>>,
+    /// The button that Return presses.
+    usual: RefCell<Option<String>>,
     /// The choices of the rows, as they are on the screen.
     choices: RefCell<HashMap<String, Vec<(String, String)>>>,
     /// A shortcut is being recorded for this row.
@@ -423,7 +426,7 @@ pub struct Open {
 
 impl Open {
     fn new(id: u64, sheet: Rc<dyn Sheet>, over: Option<u64>) -> Rc<Open> {
-        let own = (stand(&*sheet, "").is_beside() || sheet.passes() && crate::qt()) && app().screen().has_windows();
+        let own = (stand(&*sheet, "").is_beside() || sheet.passes() && Exception::QuestionsAreWindows.here()) && app().screen().has_windows();
         let (selected, current) = (Rc::new(RefCell::new(BTreeSet::new())), Rc::new(Cell::new(0)));
         let (s, sel, cur) = (Rc::downgrade(&sheet), selected.clone(), current.clone());
         let lines = Rows::new(move |n| {
@@ -431,7 +434,7 @@ impl Open {
             let selected = sel.borrow();
             Some(Line { selected: selected.contains(&n), current: cur.get() == n && selected.len() > 1, ..line })
         });
-        Rc::new(Open { id, sheet, own, over: over.filter(|_| !own), selected, current, anchor: Cell::new(0), lines, count: Cell::new(0), last: RefCell::default(), choices: RefCell::default(), recording: RefCell::default(), focus: RefCell::default(), scroll: Cell::default() })
+        Rc::new(Open { id, sheet, own, over: over.filter(|_| !own), selected, current, anchor: Cell::new(0), lines, count: Cell::new(0), last: RefCell::default(), usual: RefCell::default(), choices: RefCell::default(), recording: RefCell::default(), focus: RefCell::default(), scroll: Cell::default() })
     }
 
     /// A window of its own.
@@ -551,14 +554,13 @@ impl Open {
 
     /// The button that Enter presses.
     pub fn default_button(&self) -> Option<String> {
-        let strong = |b: &Btn| matches!(b.kind, BtnKind::Primary | BtnKind::Danger);
-        self.of_last(|s| s.right.iter().find(|b| b.usual).or_else(|| s.right.iter().find(|b| strong(b))).filter(|b| b.enabled).map(|b| b.id.clone())).flatten()
+        self.usual.borrow().clone()
     }
 
     /// As it has to be drawn.
     fn show(&self, room: (f32, f32)) -> Rc<draw::Sheet> {
         let room = if self.own { (f32::from(u16::MAX), f32::from(u16::MAX)) } else { room };
-        let v = self.sheet.view();
+        let mut v = self.sheet.view();
         let m = app().screen().metrics();
         let size = shellship_model::layout::window(self.sheet.size(), m.character as i32, m.line as i32, (room.0 as i32, room.1 as i32));
         let width = (size.0 as f32).min(room.0 - 4.0 * m.unit);
@@ -576,13 +578,18 @@ impl Open {
         self.count.set(v.count);
         let find = |f: Find| f.map(|(hint, text)| draw::Find { hint, text });
         let focus = self.focus.borrow();
+        let strong = |b: &&Btn| matches!(b.kind, BtnKind::Primary | BtnKind::Danger);
+        self.usual.replace(v.right.iter().find(|b| b.usual).or_else(|| v.right.iter().find(strong)).filter(|b| b.enabled).map(|b| b.id.clone()));
+        let kind = stand(&*self.sheet, &v.icon);
+        let design = kind.design(&v, self.own, size.1 == 0);
+        let Buttons { bar, left, right } = kind.buttons(&mut v, self.own);
         let s = Rc::new(draw::Sheet {
             beside: self.own,
             over: self.over.map(|o| o.to_string()).unwrap_or_default(),
             log: v.log,
             tabs: v.tabs,
             id: self.id.to_string(),
-            stand: stand(&*self.sheet, &v.icon),
+            design,
             title: v.title,
             width,
             height: size.1 as f32,
@@ -613,8 +620,9 @@ impl Open {
             status: v.status,
             bad: v.bad,
             busy: v.busy,
-            left: v.left,
-            right: v.right,
+            bar,
+            left,
+            right,
             scroll_tick: self.scroll.get(),
             scroll_line: self.current.get() as i32,
             focus_tick: focus.0,
@@ -630,26 +638,6 @@ impl Open {
     }
 }
 
-/// The kind of a window. `icon`: of the question that is about the program.
-fn stand(sheet: &dyn Sheet, icon: &str) -> Stand {
-    if let Some(own) = sheet.stand() {
-        return own;
-    }
-    match sheet.size() {
-        "quick-open" => Stand::Palette,
-        // GTK opens it at its button.
-        "icons" => for_gtk(Stand::Popover, Stand::Choice),
-        "answer" if icon == "shellship" => Stand::About,
-        "answer" => Stand::Question,
-        "form" => Stand::Form,
-        // GTK: its groups are as wide as those of the settings.
-        "command" => for_gtk(Stand::Form, Stand::Task),
-        "tool-form" | "tool-list" | "sync" | "saved" => Stand::Task,
-        "preview" | "errors" | "checksums" | "checksums-two" | "info" | "shortcuts" | "server" => Stand::Reader,
-        _ => Stand::Page,
-    }
-}
-
 fn row(r: Row, recording: Option<&str>) -> draw::Row {
     let colours = if r.kind == RowKind::Colour { r.choices.iter().map(|(v, _)| Colour::parse(v).unwrap_or(Colour { r: 0, g: 0, b: 0, a: 0 })).collect() } else { Vec::new() };
     // Command lines are long.
@@ -657,7 +645,7 @@ fn row(r: Row, recording: Option<&str>) -> draw::Row {
     let choice = match r.choices.iter().find(|(v, _)| *v == r.value) {
         Some((_, label)) => label.clone(),
         // Qt's list has one more line for it.
-        None if r.kind == RowKind::Colour && crate::qt() => format!("Custom ({})", r.value),
+        None if r.kind == RowKind::Colour && Exception::ColorsAsList.here() => format!("Custom ({})", r.value),
         None => r.value.clone(),
     };
     draw::Row {

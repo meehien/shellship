@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use shellship_model::actions::{self, Entry};
 
+use crate::exceptions::Exception;
 use crate::app::app;
 use crate::draw::Colour;
 
@@ -147,7 +148,7 @@ impl Item {
     }
     /// Qt's menus have pictures, by the names that all desktops know.
     pub(crate) fn pictured(self, icon: &str) -> Item {
-        if crate::qt() { self.picture(icon, None) } else { self }
+        if Exception::PicturesInMenus.here() { self.picture(icon, None) } else { self }
     }
     pub(crate) fn detail(mut self, detail: String) -> Item {
         self.detail = detail;

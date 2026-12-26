@@ -7,11 +7,12 @@ use shellship_model::{actions, settings};
 use shellship_model::shortcut::Shortcut;
 use shellship_model::vfs::Location;
 
+use crate::exceptions::Exception;
 use crate::app::{PANES, SHEETS, SIDE, app};
 use crate::draw::{Colour, Panes, ViewMode};
 use crate::menu::{self, Item};
 use crate::sheet::{Open, Sheet};
-use crate::{Front, act, bars, files};
+use crate::{act, bars, files};
 
 /// Further than any list goes.
 const FAR: isize = 1 << 40;
@@ -37,7 +38,7 @@ fn enter_pane(p: usize) {
 
 /// The right button, and a press beside the files or on something of the pane. GTK: the keyboard goes only where GTK takes it.
 fn point_at_pane(p: usize) {
-    if crate::front() == Front::Gtk { app().activate(p) } else { enter_pane(p) }
+    if Exception::GtkMovesKeys.here() { app().activate(p) } else { enter_pane(p) }
 }
 
 // ---- the panes -----------------------------------------------------------------------------------
@@ -143,7 +144,7 @@ user! {
         let t = app().tab();
         if !keep {
             t.end_filter();
-        } else if crate::front() == Front::Gtk {
+        } else if Exception::FilterTakesFirst.here() {
             // GTK: the first one that is found, always.
             t.first();
         } else if t.chosen().is_empty() {
@@ -334,7 +335,7 @@ user! {
     fn place(i: usize, new_tab: bool) {
         app().bars.place(i, new_tab);
         // Qt's sidebar has the keyboard after a click, as all lists of its desktop.
-        if !crate::qt() {
+        if !Exception::SidebarHasKeys.here() {
             app().focus();
         }
     }
@@ -709,7 +710,7 @@ fn list_key(key: &str, held: Held) -> bool {
             "End" => FAR,
             _ => return false,
         };
-        let alone = crate::front() == Front::Gtk && held.ctrl && !(held.alt || held.meta || held.shift);
+        let alone = Exception::CtrlWalks.here() && held.ctrl && !(held.alt || held.meta || held.shift);
         if alone {
             t.walk(by);
         }
@@ -721,7 +722,7 @@ fn list_key(key: &str, held: Held) -> bool {
         "Left" if mode == ViewMode::Icons => t.step(-1, held.shift),
         "Right" if mode == ViewMode::Icons => t.step(1, held.shift),
         // GTK leaves these keys to the window.
-        "Left" | "Right" if mode == ViewMode::Columns && crate::front() == Front::Gtk => return false,
+        "Left" | "Right" if mode == ViewMode::Columns && Exception::NoKeysInColumns.here() => return false,
         "Left" if mode == ViewMode::Columns => t.browser.up(),
         "Right" if mode == ViewMode::Columns => {
             if t.entry(t.current()).is_some_and(|e| e.is_dir) {

@@ -6,12 +6,12 @@ use shellship_model::exec::spawn_local;
 use shellship_model::vfs::{Location, Server};
 use shellship_model::{conn, keys, rt, sshconfig};
 
+use crate::exceptions::Exception;
 use crate::app::app;
 use crate::draw::Btn;
 use crate::list::Tab;
 use crate::sheet::btn;
 use crate::sheets::ask::sure;
-use crate::{Front, front};
 
 /// The picture, the words (a title in the first line) and the buttons for it.
 pub fn page(t: &Tab, message: &str) -> (&'static str, String, Vec<Btn>) {
@@ -22,7 +22,7 @@ pub fn page(t: &Tab, message: &str) -> (&'static str, String, Vec<Btn>) {
         _ => ("warning", format!("Can't Open “{}”", loc.name())),
     };
     // GNOME has a page with a title for it.
-    let text = if front() == Front::Gtk { format!("{title}\n{}", in_brief(message)) } else { message.to_string() };
+    let text = if Exception::PagesForMessages.here() { format!("{title}\n{}", in_brief(message)) } else { message.to_string() };
     let mut b = vec![btn("retry", if server.is_some() { "Reconnect" } else { "Try Again" }).primary()];
     if server.is_some() {
         // A shell still works where SFTP does not, or to look into the problem.

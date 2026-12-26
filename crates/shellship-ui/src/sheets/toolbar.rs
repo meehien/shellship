@@ -7,17 +7,17 @@ use shellship_model::settings::{self, Change, ToolbarLayout, Zone};
 use shellship_model::toolbar::{self, Kind, Payload};
 
 use super::settings::begin;
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, app};
 use crate::draw::{Tool, ToolKind};
 use crate::menu::Item;
 use crate::sheet::{At, Row, RowKind, Sheet, View, btn, sign};
-use crate::{desktop, for_gtk, qt};
 
 const ZONES: [(Zone, &str); 3] = [(Zone::Start, "Items at the Left"), (Zone::Center, "Items in the Middle"), (Zone::End, "Items at the Right")];
 
 /// The toolbar in the settings: a list for each of its parts, or items to drag as the desktops of Linux have them.
 pub fn rows() -> Vec<Row> {
-    if !desktop() {
+    if Exception::ToolbarByDragging.here() {
         return chips();
     }
     let l = settings::peek(|s| s.toolbar.clone());
@@ -73,7 +73,7 @@ fn tool_menu(zone: Zone, at: usize) -> Vec<Item> {
     let usual = "Text as Set for the Whole Toolbar";
     let mut m = Vec::new();
     // Qt's items are dragged to another place.
-    if qt() {
+    if Exception::ToolbarInSettings.here() {
         if let Some(p) = text {
             let shown = l.shows_label(&id, p.main);
             m.extend([label(if shown { "Hide Text" } else { "Show Text" }, Some(!shown)), label(usual, None), Item::line()]);
@@ -105,8 +105,8 @@ fn chips() -> Vec<Row> {
     let chip = |id: String, p: &toolbar::Item, tip: &str| {
         let (kind, icon) = match p.kind {
             // GTK draws the buttons of each as they are on the toolbar.
-            Kind::BackForward => (ToolKind::Button, for_gtk("back forward", p.icon)),
-            Kind::Views => (ToolKind::Button, for_gtk("view-list view-icons view-columns", p.icon)),
+            Kind::BackForward => (ToolKind::Button, Exception::ToolsAsDrawn.or("back forward", p.icon)),
+            Kind::Views => (ToolKind::Button, Exception::ToolsAsDrawn.or("view-list view-icons view-columns", p.icon)),
             Kind::Action | Kind::Toggle | Kind::Favorites | Kind::Connections => (ToolKind::Button, p.icon),
             Kind::Search => (ToolKind::Search, p.icon),
             Kind::Space => (ToolKind::Space, ""),
@@ -120,21 +120,21 @@ fn chips() -> Vec<Row> {
         let mut r = Row::new(RowKind::Chips, &format!("tools:{}", zone.id()), title).hint("Drop items here").among("tools");
         for (n, p) in l.zone(zone).iter().enumerate().filter_map(|(n, id)| Some((n, all.iter().find(|p| p.id == *id)?))) {
             // GTK has only the picture here, and Qt also the name.
-            let mut t = chip(format!("tool:{}:{n}", zone.id()), p, for_gtk(&p.label, &p.tip));
-            if qt() && p.has_text() && !l.shows_label(&p.id, p.main) {
+            let mut t = chip(format!("tool:{}:{n}", zone.id()), p, Exception::ToolsAsDrawn.or(&p.label, &p.tip));
+            if Exception::ToolbarInSettings.here() && p.has_text() && !l.shows_label(&p.id, p.main) {
                 t.label.push_str(" (no text)");
             }
             r.tools.push(t);
         }
         out.push(r);
     }
-    let help = for_gtk("Drag items to the toolbar and back", "Drag items to the toolbar and back. Right-click one there to show or hide its text");
+    let help = Exception::ToolsAsDrawn.or("Drag items to the toolbar and back", "Drag items to the toolbar and back. Right-click one there to show or hide its text");
     let mut r = Row::new(RowKind::Chips, "tools:", "Available Items").help(help).among("tools");
     let used = |p: &toolbar::Item| !toolbar::repeatable(&p.id) && l.contains(&p.id);
     r.tools = all.iter().map(|p| Tool { on: used(p), ..chip(format!("new::{}", p.id), p, &p.tip) }).collect();
     let reset = vec![btn("reset", "Restore Defaults").pictured("edit-undo")];
     // Qt has the button beside the title.
-    if qt() {
+    if Exception::ToolbarInSettings.here() {
         out.push(r.buttons(reset));
     } else {
         out.push(r);
@@ -152,7 +152,7 @@ pub fn press(id: &[&str], button: &str, at: At) {
         (["tools", ..], _) => menu(new_tools(zone)),
         (["new", _, id], _) => change_tools(|l| {
             // Qt: one that is there goes to the end.
-            if qt() || toolbar::repeatable(id) || !l.contains(id) {
+            if Exception::ToolbarInSettings.here() || toolbar::repeatable(id) || !l.contains(id) {
                 toolbar::apply_drop(l, Payload::New((*id).into()), Some((Zone::End, usize::MAX)));
             }
         }),

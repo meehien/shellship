@@ -13,10 +13,10 @@ use shellship_model::keystore::{self, State};
 use shellship_model::{offer, places, rt};
 use shellship_model::vfs::Server;
 
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, app};
 use crate::menu::Item;
 use crate::draw::{Badge, Tone};
-use crate::{Front, desktop, for_gtk, front, qt};
 use crate::sheet::{At, Col, Line, Row, RowKind, Sheet, Side, View, btn, col, sign};
 use crate::sheets::ask::sure;
 use crate::sheets::form::{Check, Fields, Values, fill, get};
@@ -67,7 +67,7 @@ pub fn open(what: &'static str) {
 
 /// GTK shows the keys as rows with their buttons, as settings; the others have a table.
 fn in_rows() -> bool {
-    for_gtk(true, false)
+    Exception::KeysAsRows.or(true, false)
 }
 
 fn owner(key: &Path) -> Owner {
@@ -80,7 +80,7 @@ fn toast(text: &str) {
 
 /// What is chosen in a fresh list: Qt's begins with nothing.
 fn first() -> std::ops::Range<usize> {
-    0..usize::from(!qt())
+    0..usize::from(!Exception::NothingPicked.here())
 }
 
 impl Window {
@@ -165,7 +165,7 @@ impl Window {
             let what = [keys::type_label(&k.kind), &k.comment].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ");
             let to = used.get(n).filter(|u| !u.is_empty()).map(|u| format!("\nOffered to: {u}")).unwrap_or_default();
             let mut r = Row::new(RowKind::Item, &n.to_string(), &k.name()).on(self.chosen.get() == Some(n)).buttons(vec![btn("open", "")]);
-            (r.icon, r.badges, r.detail) = (for_gtk("shellship-key-symbolic", "key").into(), self.badges(k), format!("{what}\n{}{to}", k.fingerprint));
+            (r.icon, r.badges, r.detail) = (Exception::SymbolicPictures.or("shellship-key-symbolic", "key").into(), self.badges(k), format!("{what}\n{}{to}", k.fingerprint));
             rows.push(r);
         }
         if keys.is_empty() && !self.busy.get() {
@@ -227,7 +227,7 @@ impl Window {
             item(&format!("{MOVE_TO_TRASH}…"), Window::trash)
         };
         // What removes it stands alone in Qt's menu.
-        match (qt(), k.encrypted) {
+        match (Exception::TrashAlone.here(), k.encrypted) {
             (true, _) => m.push(Item::line()),
             (false, Some(_)) => m.insert(m.len() - usize::from(k.in_store || k.is_usable() && !k.own), Item::line()),
             (false, None) => {}
@@ -247,7 +247,7 @@ impl Window {
     fn forget(self: &Rc<Self>, k: Key) {
         self.work(async move {
             // GTK says it in a toast, which has no title.
-            rt::blocking(move || system().keep_secret(&owner(&k.private), "")).await.map_err(|e| for_gtk(format!("Keyring: {e}"), e))?;
+            rt::blocking(move || system().keep_secret(&owner(&k.private), "")).await.map_err(|e| Exception::ErrorsWithContext.or(format!("Keyring: {e}"), e))?;
             Ok("Saved passphrase forgotten".into())
         });
     }
@@ -406,7 +406,7 @@ impl Window {
             let kind = if names.is_empty() || in_rows() { RowKind::Text } else { RowKind::Combo };
             let title = format!("Install {} on a Server", k.name());
             // The name of Qt's window says what the field is.
-            let field = if qt() { "" } else { "Server" };
+            let field = if Exception::QuestionsAreWindows.here() { "" } else { "Server" };
             let mut f = Fields::new(&title, "Install", move |_| {
                 let known = Row::new(RowKind::Choice, "known", "Known servers").choices(names.clone());
                 let server = Row::new(kind, "server", field).hint("alias, host or user@host[:port]").choices(names.clone());
@@ -446,11 +446,7 @@ impl Window {
                 rows.push(Row::new(RowKind::Text, "comment", "Comment"));
                 if own {
                     // Beside each other in Qt, and with the hint alone in GTK.
-                    let (hint, name, again) = match front() {
-                        Front::Gtk => ("Passphrase (recommended)", "", "Passphrase again"),
-                        Front::Qt => ("recommended", "", "again"),
-                        Front::Desktop => ("recommended", "Again", ""),
-                    };
+                    let (hint, name, again) = Exception::PassphraseHints.each(("Passphrase (recommended)", "", "Passphrase again"), ("recommended", "", "again"), ("recommended", "Again", ""));
                     rows.push(Row::new(RowKind::Password, "first", "Passphrase").hint(hint));
                     rows.push(Row::new(RowKind::Password, "again", name).hint(again));
                 }
@@ -500,7 +496,7 @@ impl Window {
             let text = "The next connection will show its key again and ask whether to trust it.";
             if sure((FORGET_HOST, "question"), &format!("Forget the key of {name}?"), text, btn("forget", "Forget").danger().or_yes()).await {
                 // Qt's list shows it.
-                me.work(async move { keys::remove_known_host_lines(&keys::known_hosts_file(), &[h.line]).map(|()| if qt() { String::new() } else { format!("Forgot {name}") }) });
+                me.work(async move { keys::remove_known_host_lines(&keys::known_hosts_file(), &[h.line]).map(|()| if Exception::SavesInSilence.here() { String::new() } else { format!("Forgot {name}") }) });
             }
         });
     }
@@ -533,7 +529,7 @@ fn not_again(id: &'static str, wrong: String, text: &str) -> Check {
 /// The passphrase of a key in the keyring.
 async fn keep_passphrase(key: PathBuf, secret: String) -> Result<(), String> {
     // GTK says it in a toast, which has no title.
-    rt::blocking(move || system().keep_secret(&owner(&key), &secret)).await.map_err(|e| for_gtk(format!("The passphrase can't be saved: {e}"), e))
+    rt::blocking(move || system().keep_secret(&owner(&key), &secret)).await.map_err(|e| Exception::ErrorsWithContext.or(format!("The passphrase can't be saved: {e}"), e))
 }
 
 /// What a new password is for: a key, a file that leaves the program, the key store, or the key store again.
@@ -549,16 +545,25 @@ impl For {
     /// The present one, the new one with its hint, and that again. GTK shows the names as hints in the fields; those
     /// of Qt are short, beside them.
     fn fields(self, old: bool) -> [&'static str; 4] {
-        match (front(), self) {
-            (Front::Gtk, For::Key) => ["Current passphrase", "New passphrase, empty for none", "", "New passphrase again"],
-            (Front::Gtk, For::File) => ["", "Passphrase (recommended)", "", "Again"],
-            (Front::Gtk, For::StoreAgain) => ["Current master password", "New master password", "", "Again"],
-            (Front::Qt, For::Key) if old => ["Current", "New", "empty for none", "Again"],
-            (Front::Qt, For::Key | For::File) => ["", "Passphrase", "recommended", "Again"],
-            (Front::Qt, For::StoreAgain) => ["Current", "New", "", "Again"],
-            (Front::Desktop, For::Key | For::File) => ["Current passphrase", "New passphrase", "empty for none", "Again"],
-            (_, For::Store | For::StoreAgain) => ["Current password", "Master password", "", "Again"],
-        }
+        let store = ["Current password", "Master password", "", "Again"];
+        Exception::PassphraseHints.each(
+            match self {
+                For::Key => ["Current passphrase", "New passphrase, empty for none", "", "New passphrase again"],
+                For::File => ["", "Passphrase (recommended)", "", "Again"],
+                For::StoreAgain => ["Current master password", "New master password", "", "Again"],
+                For::Store => store,
+            },
+            match self {
+                For::Key if old => ["Current", "New", "empty for none", "Again"],
+                For::Key | For::File => ["", "Passphrase", "recommended", "Again"],
+                For::StoreAgain => ["Current", "New", "", "Again"],
+                For::Store => store,
+            },
+            match self {
+                For::Key | For::File => ["Current passphrase", "New passphrase", "empty for none", "Again"],
+                For::Store | For::StoreAgain => store,
+            },
+        )
     }
 }
 
@@ -566,7 +571,7 @@ impl For {
 async fn new_password(title: &str, text: &str, button: &str, old: bool, what: For) -> Option<(String, String)> {
     let [present, new, hint, again] = what.fields(old);
     let mut f = Fields::new(title, button, move |_| {
-        let named = |id, name, hint| Row::new(RowKind::Password, id, for_gtk("", name)).hint(for_gtk(name, hint));
+        let named = |id, name, hint| Row::new(RowKind::Password, id, Exception::NamesInFields.or("", name)).hint(Exception::NamesInFields.or(name, hint));
         let mut rows = vec![named("old", present, ""), named("new", new, hint), named("again", again, "")];
         rows.drain(..usize::from(!old));
         rows
@@ -591,7 +596,7 @@ pub fn store_rows() -> Vec<Row> {
     let buttons = keystore::controls().into_iter().map(|(id, label)| btn(id, label)).collect();
     let state = |id: &str| Row::new(RowKind::Value, id, "Encrypted key store").value(keystore::describe()).help(keystore::HINT);
     // Windows and macOS: the buttons have a line of their own, the rows there have little room.
-    if desktop() {
+    if Exception::ButtonsBelowStore.here() {
         return vec![state(""), Row::new(RowKind::Buttons, "store", "").buttons(buttons)];
     }
     vec![state("store").buttons(buttons)]
@@ -637,8 +642,8 @@ impl Sheet for Window {
         let v = View {
             title: "SSH Keys".into(),
             // Qt has the pictures of its desktop, and tabs instead of a list at the side.
-            side: Some(vec![page("Keys", if qt() { "dialog-password" } else { "key" }, !hosts), page("Known Hosts", if qt() { "network-server" } else { "server" }, hosts)]),
-            tabs: qt(),
+            side: Some(vec![page("Keys", if Exception::KdePictures.here() { "dialog-password" } else { "key" }, !hosts), page("Known Hosts", if Exception::KdePictures.here() { "network-server" } else { "server" }, hosts)]),
+            tabs: Exception::TabsForPages.here(),
             side_width: 20.0,
             busy: self.busy.get(),
             right: vec![btn("close", "Close")],
@@ -652,14 +657,14 @@ impl Sheet for Window {
                 return View { find, rows: self.host_rows(), right: Vec::new(), ..v };
             }
             // Qt has a column as wide as its texts.
-            let parts = if qt() { [1.0, 0.0, 1.0] } else { [1.3, 0.7, 2.0] };
+            let parts = if Exception::KeyDetailsBelow.here() { [1.0, 0.0, 1.0] } else { [1.3, 0.7, 2.0] };
             let none = if all == 0 { "No known hosts yet" } else if found == 0 { "No matches" } else { "" };
             return View {
                 find,
-                columns: vec![col("Host", parts[0]), col("Type", parts[1]), Col { mono: !qt(), ..col("Fingerprint", parts[2]) }],
+                columns: vec![col("Host", parts[0]), col("Type", parts[1]), Col { mono: !Exception::KeyDetailsBelow.here(), ..col("Fingerprint", parts[2]) }],
                 count: found,
                 empty: if all == 0 { none } else { "" }.into(),
-                status: if qt() { "" } else { none }.into(),
+                status: if Exception::KeyDetailsBelow.here() { "" } else { none }.into(),
                 left: vec![btn("forget", "Forget This Key…").when(one && found > 0).pictured("edit-delete")],
                 ..v
             };
@@ -674,7 +679,7 @@ impl Sheet for Window {
             Some(n) => format!("ssh-agent has {n} keys"),
         };
         let tools = vec![btn("import", "Import…").pictured("document-import"), btn("new", "New Key…").pictured("list-add"), sign("more", "more", "More").opens().when(one).worded("overflow-menu")];
-        if qt() {
+        if Exception::KeyDetailsBelow.here() {
             // Who gets it is among the details of the key.
             return View { columns: vec![col("Key", 1.0), col("Status", 0.0)], count, tall: true, empty: if self.busy.get() { String::new() } else { "No keys yet".into() }, status: agent, left: tools, ..v };
         }
@@ -696,7 +701,7 @@ impl Sheet for Window {
         if self.hosts_page.get() {
             let Some(h) = self.found().into_iter().nth(n) else { return Line::blank() };
             // Qt's lists have a picture in every line.
-            let icon = if qt() { "network-server" } else { "" };
+            let icon = if Exception::KdePictures.here() { "network-server" } else { "" };
             return Line { tip: h.fingerprint.clone(), cells: vec![host_name(&h), host_kind(&h), h.fingerprint], icon: icon.into(), ..Line::blank() };
         }
         let all = self.keys.borrow();
@@ -705,7 +710,7 @@ impl Sheet for Window {
         let about: Vec<&str> = [keys::type_label(&k.kind), &k.comment, &k.fingerprint].into_iter().filter(|t| !t.is_empty()).collect();
         let used = self.used.borrow().get(n).cloned().unwrap_or_default();
         // Qt has two columns: the rest is below the name.
-        if qt() {
+        if Exception::KeyDetailsBelow.here() {
             let (first, last) = about.split_at(about.len() - usize::from(!k.fingerprint.is_empty()));
             let mut detail: Vec<String> = [first.join(" · "), last.concat()].into_iter().filter(|t| !t.is_empty()).collect();
             if !used.is_empty() {

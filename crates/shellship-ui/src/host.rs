@@ -15,7 +15,7 @@ use shellship_model::rt;
 use shellship_model::secrets::{LocalFuture, Owner, SecretStore};
 use shellship_model::vfs::Location;
 
-use crate::{Front, desktop, front};
+use crate::exceptions::Exception;
 use crate::app::{SHEETS, app};
 use crate::sheet::btn;
 use crate::sheets::ask::{Ask, Field, ask};
@@ -51,8 +51,8 @@ impl Prompts for Questions {
     fn notice(&self, host: &str, text: &str) {
         // GNOME has no color on a button that only closes.
         let ok = btn("ok", "OK");
-        let mut q = Ask::new(host, text, vec![if front() == Front::Gtk { ok } else { ok.primary() }]).within(host, "information").short();
-        if !desktop() {
+        let mut q = Ask::new(host, text, vec![if Exception::PlainOk.here() { ok } else { ok.primary() }]).within(host, "information").short();
+        if Exception::PassingNotice.here() {
             // ssh does not say when it is over.
             q = q.passing();
         }
@@ -71,12 +71,12 @@ impl Prompts for Questions {
             let text = "ShellShip has not connected to this server before. Compare the fingerprint of its key with the one from the server's administrator.";
             let mut q = Ask::new(&format!("Trust {host}?"), text, vec![btn("cancel", "Cancel"), btn("trust", "Trust and Connect").primary()]).within("Unknown Server", "question");
             q.code = lines.join("\n");
-            if !desktop() {
+            if Exception::SafeHostKey.here() {
                 // What is to be compared alone, and nothing is trusted by a Return too many.
                 q.more = std::mem::take(&mut q.code);
                 let finger = lines.iter().find(|l| l.contains("fingerprint is")).map_or("", |l| l.trim_end_matches('.'));
                 // Qt: a part of the text.
-                if crate::qt() { q.text += &format!("\n\n{finger}") } else { q.code = finger.into() }
+                if Exception::NoCodeInQuestions.here() { q.text += &format!("\n\n{finger}") } else { q.code = finger.into() }
                 q.buttons[0].usual = true;
             }
             ask(q).await.is_some_and(|a| a.button == "trust")
@@ -195,7 +195,7 @@ impl Printed {
 
     fn changed(self: &Rc<Self>) {
         // GTK and Qt show it in a window.
-        if desktop() { app().printed(self) } else { app().change(SHEETS) }
+        if !Exception::LogInWindow.here() { app().printed(self) } else { app().change(SHEETS) }
     }
 }
 
@@ -210,7 +210,7 @@ impl Output for Writer {
             let mut t = p.text.borrow_mut();
             t.push_str(&text.replace('\0', "␀"));
             // GTK's view of a text becomes slow with more.
-            if front() == Front::Gtk && t.len() > KEPT {
+            if Exception::ShortLog.here() && t.len() > KEPT {
                 // Whole lines, and not again with the next one.
                 let from = t.ceil_char_boundary(t.len() - KEPT / 4 * 3);
                 let from = t[from..].find('\n').map_or(from, |n| from + n + 1);
@@ -223,7 +223,7 @@ impl Output for Writer {
     fn finished(&self, how: &str) {
         if let Some(p) = self.0.upgrade() {
             // GTK says it at the bottom of the window.
-            if front() != Front::Gtk {
+            if !Exception::EndInStatus.here() {
                 let mut t = p.text.borrow_mut();
                 if !t.is_empty() && !t.ends_with('\n') {
                     t.push('\n');

@@ -1,6 +1,7 @@
 //! What a drawing part has to know of the model: the pictures that are lines, the colour of folders, and what became of
 //! the settings that the system's own parts of a window follow.
 
+use crate::exceptions::Exception;
 use std::borrow::Cow;
 
 use shellship_model::settings;
@@ -96,7 +97,7 @@ pub fn listen(f: impl Fn(Change) + 'static) {
 #[must_use]
 pub(crate) fn of(desktop: &str) -> Cow<'static, str> {
     // GTK and Qt have the desktop's pictures.
-    if !crate::desktop() {
+    if Exception::OwnPictures.here() {
         return desktop.to_string().into();
     }
     line(desktop).into()
