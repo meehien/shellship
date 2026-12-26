@@ -12,7 +12,6 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
-#include <QMoveEvent>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -179,6 +178,8 @@ public:
             this->setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
             parent->window()->installEventFilter(this);
             m_veil = new Veil(parent->window());
+            // Not larger than that one: its rows scroll.
+            this->setMaximumSize(parent->window()->size());
         } else {
             // It belongs to no other window: the desktop would keep it above that one and leave out its buttons.
             this->setWindowFlags(Qt::Window);
@@ -199,15 +200,19 @@ protected:
         return Window::event(event);
     }
     bool eventFilter(QObject *watched, QEvent *event) override {
-        if (event->type() == QEvent::Move && watched == this->parentWidget()->window() && this->windowFlags().testFlag(Qt::FramelessWindowHint)) {
-            const auto *e = static_cast<QMoveEvent *>(event);
-            this->move(this->pos() + e->pos() - e->oldPos());
+        if ((event->type() == QEvent::Move || event->type() == QEvent::Resize) && watched == this->parentWidget()->window() && this->isSheet()) {
+            this->setMaximumSize(this->parentWidget()->window()->size());
+            this->toMiddle();
         }
         return Window::eventFilter(watched, event);
     }
+    void resizeEvent(QResizeEvent *event) override {
+        Window::resizeEvent(event);
+        this->toMiddle();
+    }
     void paintEvent(QPaintEvent *event) override {
         Window::paintEvent(event);
-        if (this->windowFlags().testFlag(Qt::FramelessWindowHint)) {
+        if (this->isSheet()) {
             QPainter p(this);
             p.setPen(this->palette().color(QPalette::Mid));
             p.drawRect(this->rect().adjusted(0, 0, -1, -1));
@@ -227,6 +232,13 @@ protected:
     const QByteArray m_id;
 
 private:
+    bool isSheet() const { return this->windowFlags().testFlag(Qt::FramelessWindowHint); }
+    // A sheet is in the middle of its window, also when it grows with what is in it.
+    void toMiddle() {
+        if (this->isSheet())
+            this->move(this->parentWidget()->window()->geometry().center() - this->rect().center());
+    }
+
     QPointer<QWidget> m_veil;
 };
 

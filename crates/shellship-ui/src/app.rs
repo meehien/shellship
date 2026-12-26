@@ -42,6 +42,8 @@ pub struct App {
     active: Cell<usize>,
     pub sync_browsing: Cell<bool>,
     marking: Cell<bool>,
+    /// The pane whose status bar has something to say about the transfers.
+    says: Cell<Option<usize>>,
     /// A step is being repeated in the other pane.
     repeating: Cell<bool>,
     pub sidebar: Cell<bool>,
@@ -128,6 +130,7 @@ impl App {
             active: Cell::new(0),
             sync_browsing: Cell::new(false),
             marking: Cell::new(false),
+            says: Cell::new(None),
             repeating: Cell::new(false),
             sidebar: Cell::new(false),
             sizes: Cell::new(sizes),
@@ -460,15 +463,22 @@ impl App {
             let drag = self.dragged.borrow().clone();
             drawn.drag.show(drag, |d| screen.drag(d.as_ref()));
         }
-        if has(PANES | LAYOUT) && self.panes.borrow().iter().all(|p| !p.tabs.borrow().is_empty()) {
+        let summary = (parts & (JOBS | PANES | LAYOUT) != 0).then(|| self.bottom.summary());
+        // The status bar of its pane is there while it says something, also if the user has hidden the others.
+        let says = summary.as_ref().map_or(self.says.get(), |s| Some(s.at).filter(|_| !s.summary.is_empty() || s.saved.is_some()));
+        let turned = self.says.replace(says) != says;
+        if (turned || has(PANES | LAYOUT)) && self.panes.borrow().iter().all(|p| !p.tabs.borrow().is_empty()) {
             let (active, over) = (self.active.get(), self.over.get());
             for (n, p) in self.panes().iter().enumerate() {
-                let new = (p.show(n == active, over == Some(n)), p.spot());
+                let new = (p.show(n == active, over == Some(n), says == Some(n)), p.spot());
                 drawn.panes[n].show(new, |(p, s)| screen.pane(n, p, s));
             }
             // GTK and Qt have the folder in the tab alone.
             let folder = if Exception::FolderInCaption.here() { format!("{} — ", self.tab().loc().display()) } else { String::new() };
             drawn.caption.show(folder + "ShellShip", |c| screen.caption(c));
+        }
+        if let Some(s) = summary {
+            drawn.summary.show(s, |s| screen.summary(s));
         }
         if self.focus.take() {
             screen.focus();
@@ -480,9 +490,7 @@ impl App {
             drawn.places.show(self.bars.places(), |p| screen.places(p));
         }
         if has(JOBS) {
-            let (summary, bottom) = self.bottom.show();
-            drawn.summary.show(summary, |s| screen.summary(s));
-            if let Some(b) = bottom {
+            if let Some(b) = self.bottom.show() {
                 drawn.bottom.show(b, |b| screen.bottom(b));
             }
         }

@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use shellship_ui::{Front, look};
 
-use crate::bridge::{Host, List, Take, Text};
+use crate::bridge::{At, Host, List, Take, Text};
 use crate::{HOST, exec, screen, system};
 
 /// The program is asked by ssh for a password: the answer is given, and this is what the program ends with. Below 0: it
@@ -101,6 +101,12 @@ pub extern "C" fn layout_unit(line: i32) -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn layout_highest(room: i32) -> i32 {
     look::highest(room)
+}
+
+/// The least size of the main window, in characters and in lines.
+#[unsafe(no_mangle)]
+pub extern "C" fn layout_least() -> At {
+    At { x: look::LEAST.0 as f32, y: look::LEAST.1 as f32 }
 }
 
 /// The size of the picture of the program in the bar at the top of the window.

@@ -540,18 +540,13 @@ drawn! {
         /// Changes when the end of the log has to come into view.
         log_tick: i32,
     }
-    /// The line at the bottom of the window.
+    /// The transfers, at the right end of the status bar of pane `at`: how many there are and, while some run, how far all of
+    /// them are together. `busy`: they run, and `part` is None while nobody knows how much there is.
     Summary {
-        summary: String, summary_part: Option<f32>,
+        at: usize, summary: String, part: Option<f32>, busy: bool,
         /// Opens the list of the transfers, and the one of what is kept in sync (`bad`: something is wrong there). Both are
         /// pressed with [`user::run`](crate::user::run).
         jobs: Btn, saved: Option<Btn>, bad: bool,
-        /// Its picture while nothing runs, how far the first transfer is, and what waits or went wrong.
-        icon: String, status: String, queue: String,
-        /// Something runs now. `pause`: there is something to pause or to resume.
-        busy: bool, pause: Option<Btn>,
-        /// Hidden by the user it still says what runs and what went wrong.
-        shown: bool,
     }
     Layout {
         sidebar: bool, sidebar_width: f32,

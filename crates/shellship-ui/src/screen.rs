@@ -51,6 +51,7 @@ pub trait Screen {
     fn places(&self, all: &[Place]);
     /// The panel at the bottom, while it is shown.
     fn bottom(&self, b: &Bottom);
+    /// In the status bar of the pane that it names. After that pane.
     fn summary(&self, s: &Summary);
     /// The windows and sheets, the last one on top. A sheet holds up the one that it is a part of.
     fn frames(&self, all: &[Rc<Frame>]);

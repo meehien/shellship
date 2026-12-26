@@ -8,7 +8,9 @@
 #include <QMouseEvent>
 #include <QScreen>
 #include <QSplitter>
-#include <QStatusBar>
+#include <QProgressBar>
+#include <QStyleOptionToolButton>
+#include <QStylePainter>
 #include <QToolButton>
 
 #include <functional>
@@ -94,10 +96,27 @@ QSplitterHandle *Divided::createHandle() { return new Divider(this); }
 
 namespace {
 
+/// Its text is cut if there is no room for it.
+class StatusButton : public QToolButton {
+    using QToolButton::QToolButton;
+    void paintEvent(QPaintEvent *) override {
+        QStylePainter p(this);
+        QStyleOptionToolButton o;
+        initStyleOption(&o);
+        if (const int missing = sizeHint().width() - width(); missing > 0)
+            o.text = fontMetrics().elidedText(o.text, Qt::ElideRight, fontMetrics().horizontalAdvance(o.text) - missing);
+        p.drawComplexControl(QStyle::CC_ToolButton, o);
+    }
+};
+
 QToolButton *statusButton(QWidget *parent) {
-    auto *b = new QToolButton(parent);
+    auto *b = new StatusButton(parent);
+    b->setMinimumWidth(b->iconSize().width() + ui::unit());
     b->setAutoRaise(true);
     b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    b->setIconSize(QSize(16, 16));
+    // Not higher than the status bar.
+    b->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Ignored);
     Button::tells(b, [](const QByteArray &id, bridge::At) { bridge::user_run(id); });
     return b;
 }
@@ -111,6 +130,8 @@ MainWindow::MainWindow() {
     // On X11 this has the place on the screen too.
     QByteArray place;
     bridge::place_before(&place, [](void *to, bridge::Text x) { *static_cast<QByteArray *>(to) = QByteArray::fromBase64(x.bytes()); });
+    const bridge::At least = bridge::layout_least();
+    setMinimumSize(ui::chars(int(least.x)), int(least.y) * fontMetrics().lineSpacing());
     if (!restoreGeometry(place)) {
         resize(before.width, before.height);
         if (before.maximized)
@@ -133,12 +154,11 @@ MainWindow::MainWindow() {
 
     m_kept = statusButton(this);
     m_transfers = statusButton(this);
-    statusBar()->addPermanentWidget(m_kept);
-    statusBar()->addPermanentWidget(m_transfers);
-    connect(statusBar(), &QStatusBar::messageChanged, this, &MainWindow::showStatus);
-    statusBar()->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(statusBar(), &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) { bridge::user_status_menu(at(statusBar(), pos)); });
-
+    m_part = new QProgressBar(this);
+    m_part->setTextVisible(false);
+    m_part->setFixedWidth(ui::chars(14));
+    m_part->setMaximumHeight(ui::unit() * 2);
+    m_toast = new ToastLabel(this);
 
     m_frames = new Frames(this);
     // Keys come here before they go to what has the focus.
@@ -294,7 +314,46 @@ void MainWindow::showActions(const bridge::List<bridge::Action> &all) {
     }
 }
 
-// ---- the status bar -----------------------------------------------------------------------
+// ---- the status bar, and messages ---------------------------------------------------------
+
+ToastLabel::ToastLabel(QWidget *over) : QLabel(over) {
+    setFrameShape(QFrame::StyledPanel);
+    setAutoFillBackground(true);
+    setBackgroundRole(QPalette::ToolTipBase);
+    setForegroundRole(QPalette::ToolTipText);
+    setMargin(2 * ui::unit());
+    setWordWrap(true);
+    setAlignment(Qt::AlignCenter);
+    hide();
+    over->installEventFilter(this);
+}
+
+void ToastLabel::say(const QString &text) {
+    setText(text);
+    setVisible(!text.isEmpty());
+    if (!text.isEmpty()) {
+        place();
+        raise();
+    }
+}
+
+void ToastLabel::place() {
+    const QWidget *over = parentWidget();
+    const int most = over->width() - 8 * ui::unit();
+    setWordWrap(false);
+    const int wide = qMin(sizeHint().width(), most);
+    setWordWrap(true);
+    const int high = heightForWidth(wide);
+    setGeometry((over->width() - wide) / 2, over->height() - high - 6 * ui::unit() - fontMetrics().lineSpacing(), wide, high);
+}
+
+bool ToastLabel::eventFilter(QObject *watched, QEvent *event) {
+    if (event->type() == QEvent::Resize && isVisible())
+        place();
+    return QLabel::eventFilter(watched, event);
+}
+
+void ToastLabel::mousePressEvent(QMouseEvent *) { bridge::user_toast(); }
 
 void MainWindow::showSummary(const bridge::Summary &s) {
     Button::set(m_transfers, s.jobs);
@@ -302,11 +361,11 @@ void MainWindow::showSummary(const bridge::Summary &s) {
     m_kept->setVisible(s.saved);
     if (s.saved)
         Button::set(m_kept, *s.saved);
-    m_statusShown = s.shown;
-    showStatus();
+    m_part->setVisible(s.busy);
+    m_part->setRange(0, s.part < 0 ? 0 : 1000);
+    m_part->setValue(qRound(s.part * 1000));
+    m_panes[qMin(s.at, size_t(1))]->takeSummary({m_kept, m_transfers, m_part});
 }
-
-void MainWindow::showStatus() { statusBar()->setVisible(m_statusShown || !statusBar()->currentMessage().isEmpty()); }
 
 void MainWindow::showTheme(const bridge::Theme &t) {
     look::apply(t);
@@ -426,7 +485,7 @@ void MainWindow::give(bridge::Host &h) {
     h.frames = [](bridge::List<bridge::Frame> all) { the()->m_frames->show(all); };
     h.theme = [](const bridge::Theme *t) { the()->showTheme(*t); };
     h.caption = [](bridge::Text text) { the()->setWindowTitle(text); };
-    h.toast = [](bridge::Text text) { the()->statusBar()->showMessage(text); };
+    h.toast = [](bridge::Text text) { the()->m_toast->say(text); };
     h.focus = [] { the()->focusList(); };
     h.drag_files = Pane::drag;
     h.menu = [](bridge::MenuRequest m) { the()->openMenu(m); };

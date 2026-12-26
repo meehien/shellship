@@ -9,7 +9,7 @@ use shellship_model::theme::{self, Rgb};
 
 pub use shellship_model::arrange::{new_tab, program_icon};
 pub use shellship_model::icons::{LINES, WIDTH, path, svg};
-pub use shellship_model::layout::{highest, unit};
+pub use shellship_model::layout::{LEAST, highest, unit};
 
 /// The pictures of files, which have colours of their own. Each version has them as files.
 pub const FILES: &[&str] = &[

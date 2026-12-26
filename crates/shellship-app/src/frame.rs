@@ -49,9 +49,7 @@ impl Frames {
             match there {
                 Some(o) => {
                     o.show(s);
-                    if s.kind == FrameKind::Window {
-                        o.fit(s);
-                    }
+                    o.fit(s);
                 }
                 None => {
                     let o = Shown::new(s, &self.menus);
@@ -357,6 +355,14 @@ impl Shown {
 
     /// What scrolls begins as high as what is in it: a scrolled window asks for less where a text can wrap.
     fn fit(&self, s: &Content) {
+        // A sheet as well, but not higher than its window, where its rows scroll.
+        if let (Shell::Sheet(d), Some(p)) = (&self.dialog, &self.parts)
+            && let Some(rows) = p.rows.child()
+            && s.height == 0.0
+        {
+            let high = |w: &gtk::Widget| w.measure(gtk::Orientation::Vertical, s.width as i32).1;
+            d.set_content_height(high(self.toasts.upcast_ref()) - high(p.rows.upcast_ref()) + high(&rows));
+        }
         // A window goes on to grow with it, e.g. when the facts about a file have come.
         if let Shell::Window(w) = &self.dialog
             && s.height == 0.0
@@ -536,7 +542,8 @@ impl Parts {
         body.append(&self.above);
         // What is read has its fields below it.
         let below = s.design.read && s.table;
-        let form = if whole || below {
+        // The rows of a sheet scroll when its window is small.
+        let form = if whole && window || below {
             &form
         } else {
             self.rows.set_child(Some(&form));

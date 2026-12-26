@@ -32,6 +32,16 @@ namespace {
 
 enum Page { ListPage, LoadingPage, MessagePage };
 
+// A line of text that ends with … if there is no room for all of it.
+class Line : public QLabel {
+    using QLabel::QLabel;
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        const QRect room = contentsRect();
+        style()->drawItemText(&p, room, Qt::AlignLeft | Qt::AlignVCenter, palette(), isEnabled(), fontMetrics().elidedText(text(), Qt::ElideRight, room.width()), foregroundRole());
+    }
+};
+
 // Says when its tabs have other places.
 class Tabs : public QTabBar {
 public:
@@ -85,11 +95,22 @@ Pane::Pane(int side, QWidget *parent) : QWidget(parent), m_side(side) {
     makeTabs();
     makePath();
     makeViews();
-    m_status = new QLabel(this);
-    m_status->setContentsMargins(ui::unit(), ui::unit() / 3, ui::unit(), ui::unit() / 3);
+    m_statusBar = new QWidget(this);
+    m_statusBar->installEventFilter(this);
+    m_statusBar->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_statusBar, &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) { bridge::user_status_menu(MainWindow::at(m_statusBar, pos)); });
+    auto *line = new QHBoxLayout(m_statusBar);
+    line->setContentsMargins(ui::unit(), 0, ui::unit(), 0);
+    // As high with the transfers as without them.
+    m_statusBar->setFixedHeight(qMax(fontMetrics().height(), 16) + ui::unit());
+    line->setSpacing(ui::unit());
+    m_status = new Line(m_statusBar);
+    m_status->setTextFormat(Qt::PlainText);
     m_status->setForegroundRole(QPalette::PlaceholderText);
-    m_status->installEventFilter(this);
-    layout->addWidget(m_status);
+    // It gives way to what is at the right.
+    m_status->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    line->addWidget(m_status, 1);
+    layout->addWidget(m_statusBar);
     m_drop = new QRubberBand(QRubberBand::Rectangle, this);
 }
 
@@ -564,6 +585,17 @@ QAbstractItemView *Pane::view() const {
     return m_views->currentWidget() == m_icons ? m_icons : m_middle;
 }
 
+void Pane::takeSummary(std::initializer_list<QWidget *> parts) {
+    QLayout *line = m_statusBar->layout();
+    for (QWidget *w : parts)
+        if (w->parentWidget() != m_statusBar) {
+            // Another parent hides it.
+            const bool shown = !w->isHidden();
+            line->addWidget(w);
+            w->setVisible(shown);
+        }
+}
+
 void Pane::showWays(const bridge::List<bridge::Btn> &ways) {
     QStringList now;
     for (const bridge::Btn &b : ways)
@@ -685,7 +717,7 @@ void Pane::show(const bridge::Pane &p, const bridge::Spot &s) {
     m_empty->setVisible(!p.empty.empty());
     m_empty->raise();
 
-    m_status->setVisible(p.status_bar);
+    m_statusBar->setVisible(p.status_bar);
     m_status->setText(s.status);
     m_current = s.scroll_row;
     if (std::exchange(m_topTick, s.top_tick) != s.top_tick)

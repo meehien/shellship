@@ -3,6 +3,7 @@
 
 #include <functional>
 
+#include <QLabel>
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QPointer>
@@ -19,6 +20,7 @@ class Toolbar;
 class WindowTop;
 class QAbstractButton;
 class QKeyEvent;
+class QProgressBar;
 class QToolButton;
 
 // A field that shows its keys to shellship-ui before it takes them.
@@ -32,6 +34,20 @@ protected:
 
 private:
     const Tell m_tell;
+};
+
+// A short message over the window, for as long as shellship-ui says. A click ends it.
+class ToastLabel : public QLabel {
+public:
+    explicit ToastLabel(QWidget *over);
+    void say(const QString &text);
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+
+private:
+    void place();
 };
 
 class MainWindow : public QMainWindow {
@@ -82,6 +98,8 @@ private:
     WindowTop *m_top = nullptr;
     QPointer<QWidget> m_icon;
     QToolButton *m_kept, *m_transfers;
+    QProgressBar *m_part;
+    ToastLabel *m_toast;
     Frames *m_frames;
     QHash<QString, QAction *> m_actions;
     QStringList m_titles;
@@ -89,5 +107,5 @@ private:
     // Where the pointer or the keys were last.
     QPointer<QWidget> m_from;
     size_t m_active = 0;
-    bool m_statusShown = true, m_asked = false, m_painted = false;
+    bool m_asked = false, m_painted = false;
 };

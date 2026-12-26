@@ -301,6 +301,8 @@ component SideList inherits Rectangle {
 export component PaneView inherits Rectangle {
     in property <Pane> p;
     in property <Spot> spot;
+    // So much of the status bar has something else at its right end.
+    in property <length> taken;
     in property <int> n;
     clip: true;
 
@@ -561,7 +563,7 @@ export component PaneView inherits Rectangle {
                     if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) { Act.status-menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
                 }
             }
-            Label { x: 1.5 * M.unit; width: parent.width - 3 * M.unit; text: spot.status; font-size: M.small; color: C.secondary; overflow: elide; may-elide: true; }
+            Label { x: 1.5 * M.unit; width: max(0px, parent.width - 3 * M.unit - root.taken); text: spot.status; font-size: M.small; color: C.secondary; overflow: elide; may-elide: true; }
         }
     }
 }

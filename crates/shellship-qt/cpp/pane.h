@@ -30,6 +30,8 @@ public:
     void redraw(const bridge::Theme &t);
     void focusList();
     int headHeight() const;
+    // The transfers are in the status bar of this pane now, in this order.
+    void takeSummary(std::initializer_list<QWidget *> parts);
     float textWidth(const QString &text, bridge::ListText of) const;
     // What a cell needs for more than its text.
     int besideText(bool picture) const;
@@ -105,6 +107,8 @@ private:
     QListView *m_after;
     RowDelegate *m_delegate;
     QLabel *m_empty, *m_message, *m_messageIcon, *m_status;
+    // With the transfers at its end in one of the panes.
+    QWidget *m_statusBar;
     QHBoxLayout *m_ways;
     QStringList m_shownWays;
     QRubberBand *m_drop;

@@ -214,6 +214,10 @@ pub extern "C" fn user_panel_button(id: Text, at: At) {
     user::panel_button(&id.str(), at.into());
 }
 #[unsafe(no_mangle)]
+pub extern "C" fn user_toast() {
+    user::toast();
+}
+#[unsafe(no_mangle)]
 pub extern "C" fn user_then(n: usize) {
     user::then(n);
 }

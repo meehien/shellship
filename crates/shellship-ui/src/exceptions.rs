@@ -122,8 +122,6 @@ exceptions! {
     }
     "Jobs" {
         ChoiceForThen [Gtk Qt] "What comes after the last job is a choice below the list; Windows and macOS have a button for it.";
-        FirstJobInStatusBar [Gtk] "The status bar has the first job with its buttons.";
-        JobsCounted [Qt] "The status bar counts the jobs that are left and says how much of all is done.";
     }
     "Keyboard and mouse" {
         GtkMovesKeys [Gtk] "The keyboard goes only where GTK takes it.";
@@ -151,12 +149,6 @@ const NOT_DRAWN: &[(&str, &str, &str)] = &[
     ("shellship-qt", "Panel.kind", "The only panel is that of the transfers."),
     ("shellship-qt", "Bottom.log", "The log and what a command prints have windows of their own."),
     ("shellship-qt", "Bottom.log_tick", "The log and what a command prints have windows of their own."),
-    ("shellship-qt", "Summary.summary_part", "The status bar only counts the transfers, and each has its row in the panel."),
-    ("shellship-qt", "Summary.icon", "The status bar only counts the transfers, and each has its row in the panel."),
-    ("shellship-qt", "Summary.status", "The status bar only counts the transfers, and each has its row in the panel."),
-    ("shellship-qt", "Summary.queue", "The status bar only counts the transfers, and each has its row in the panel."),
-    ("shellship-qt", "Summary.busy", "The status bar only counts the transfers, and each has its row in the panel."),
-    ("shellship-qt", "Summary.pause", "The status bar only counts the transfers, and each has its row in the panel."),
     ("shellship-qt", "Summary.bad", "The button for what is kept in sync has the picture of a warning then."),
     ("shellship-qt", "Theme.dark", "KDE's style draws this from the color scheme that the theme gives it."),
     ("shellship-qt", "Theme.card", "KDE's style draws this from the color scheme that the theme gives it."),
@@ -221,10 +213,6 @@ const NOT_DRAWN: &[(&str, &str, &str)] = &[
     ("shellship-desktop", "Frame.log", "The log and what a command prints are in the panel at the bottom."),
     ("shellship-desktop", "Frame.form", "All forms are rows with the title at one side."),
     ("shellship-desktop", "Frame.below", "Nothing is below the lines of a table but the buttons."),
-    ("shellship-desktop", "Summary.icon", "The status bar has the number of transfers, and the panel their pictures."),
-    ("shellship-desktop", "Summary.status", "The panel says how far each transfer is."),
-    ("shellship-desktop", "Summary.queue", "The panel says what waits or went wrong."),
-    ("shellship-desktop", "Summary.pause", "The panel has the buttons to pause and to resume."),
     ("shellship-desktop", "Job.stage", "The picture, the text and the color of a transfer say it already."),
     ("shellship-desktop", "Theme.desktop_icons", "Windows and macOS have no icon theme to take pictures from."),
 ];

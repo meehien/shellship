@@ -9,7 +9,7 @@ use shellship_model::actions;
 use shellship_model::afterwards::{self, Then};
 use shellship_model::conn::{self, Status};
 use shellship_model::favorite::Favorite;
-use shellship_model::jobs::{self, Job, Op, State};
+use shellship_model::jobs::{self, Job, State};
 use shellship_model::log::{self, Kind};
 use shellship_model::settings::{self, ToolbarStyle, Zone};
 use shellship_model::signs::{self, Sign};
@@ -312,6 +312,8 @@ pub struct Bottom {
     kind: Cell<Kind>,
     outputs: RefCell<Vec<Rc<Printed>>>,
     shown_jobs: RefCell<Vec<Rc<Job>>>,
+    /// See `together`.
+    batch: RefCell<Vec<Rc<Job>>>,
     text: Rc<RefCell<Vec<(String, bool)>>>,
     lines: Rc<Rows<Line>>,
     /// The last line of the log that is in `text`.
@@ -324,7 +326,7 @@ impl Bottom {
         let text: Rc<RefCell<Vec<(String, bool)>>> = Rc::default();
         let t = text.clone();
         let lines = Rows::new(move |n| t.borrow().get(n).map(|(s, bad)| Line { detail: s.clone(), mark: if *bad { Mark::Problem } else { Mark::Usual }, ..Line::blank() }));
-        Bottom { shown: Cell::new(false), at: Cell::new(0), kind: Cell::new(Kind::Transfers), outputs: RefCell::default(), shown_jobs: RefCell::default(), text, lines, last: Cell::new(0), tick: Cell::new(0) }
+        Bottom { shown: Cell::new(false), at: Cell::new(0), kind: Cell::new(Kind::Transfers), outputs: RefCell::default(), shown_jobs: RefCell::default(), batch: RefCell::default(), text, lines, last: Cell::new(0), tick: Cell::new(0) }
     }
 
     /// Show or hide one of its parts.
@@ -500,12 +502,18 @@ impl Bottom {
         app().change(JOBS);
     }
 
-    /// The line at the bottom of the window, and the panel while it is open.
-    pub fn show(&self) -> (draw::Summary, Option<draw::Bottom>) {
+    /// The transfers in the status bar. Hidden by the user it still says what runs and what went wrong.
+    pub fn summary(&self) -> draw::Summary {
         let all = jobs::shown();
-        let summary = summary(&all);
+        together(&mut self.batch.borrow_mut(), &all);
+        summary(&all, &self.batch.borrow())
+    }
+
+    /// The panel while it is open.
+    pub fn show(&self) -> Option<draw::Bottom> {
+        let all = jobs::shown();
         if !self.shown.get() {
-            return (summary, None);
+            return None;
         }
         let mut panels = vec![panel("Transfers", false, PanelKind::Jobs)];
         if self.has_log() {
@@ -537,7 +545,7 @@ impl Bottom {
             made: Made::new(),
         };
         self.shown_jobs.replace(all);
-        (summary, Some(bottom))
+        Some(bottom)
     }
 
     /// GTK and Qt: it has a window of its own, as what a command prints.
@@ -602,77 +610,61 @@ fn foot() -> String {
     })
 }
 
-/// The line at the bottom of the window in GTK, which is about the first transfer.
-fn first(all: &[Rc<Job>], s: &mut draw::Summary) {
-    let active: Vec<_> = all.iter().filter(|j| matches!(*j.state.borrow(), State::Running | State::Paused)).collect();
-    let (waiting, failed) = (count(all, |s| *s == State::Queued), count(all, |s| matches!(s, State::Failed(_))));
-    s.queue = [(waiting, "queued"), (failed, "failed")].iter().filter(|w| w.0 > 0).map(|(n, w)| format!("{n} {w}")).collect::<Vec<_>>().join(" · ");
-    s.icon = "check".into();
-    let Some(j) = active.first() else {
-        let last = all.iter().find(|j| j.state.borrow().finished());
-        s.summary = last.map_or("No transfers".into(), |j| format!("{} · {}", j.title(), jobs::status(j)));
-        if last.is_some_and(|j| matches!(*j.state.borrow(), State::Failed(_))) {
-            s.icon = "error".into();
+/// The jobs that belong together: all from the first one that began until none is left, so that a bar for them never goes back
+/// when one of them is done.
+fn together(batch: &mut Vec<Rc<Job>>, all: &[Rc<Job>]) {
+    let left = |j: &Rc<Job>| matches!(*j.state.borrow(), State::Queued | State::Running | State::Paused);
+    if !all.iter().any(left) {
+        return batch.clear();
+    }
+    batch.retain(|b| all.iter().any(|j| Rc::ptr_eq(b, j)) || matches!(*b.state.borrow(), State::Done));
+    let new = all.iter().filter(|j| left(j) && !batch.iter().any(|b| Rc::ptr_eq(b, j))).cloned().collect::<Vec<_>>();
+    batch.extend(new);
+}
+
+/// How far all of these are together.
+fn part_of(batch: &[Rc<Job>]) -> Option<f32> {
+    let one = |j: &Rc<Job>| {
+        let size = j.total.get().or_else(|| (!j.items.iter().any(|i| i.is_dir)).then(|| j.items.iter().map(|i| i.size).sum())).filter(|s| *s > 0);
+        match *j.state.borrow() {
+            // What failed or was stopped is not waited for.
+            State::Failed(_) | State::Stopped => None,
+            State::Done => Some((size, 1.0)),
+            State::Queued | State::Running | State::Paused => Some((size, jobs::fraction(j).unwrap_or(0.0))),
         }
-        return;
     };
-    let verb = match j.op {
-        Op::Delete => "Deleting",
-        Op::Move => "Moving",
-        Op::Copy => "Copying",
-        Op::Properties => "Changing permissions of",
-        Op::Compress => "Compressing",
-        Op::Extract => "Extracting",
-    };
-    let running = active.iter().any(|j| *j.state.borrow() == State::Running);
-    s.summary = format!("{verb} {}", j.title());
-    s.busy = *j.state.borrow() == State::Running;
-    s.summary_part = jobs::fraction(j).or(j.waits().then_some(0.0)).map(|p| p as f32);
-    s.status = jobs::status(j);
-    if active.len() > 1 {
-        s.status.push_str(&format!("  ·  {} more", active.len() - 1));
-    }
-    s.pause = Some(sign("pause", if running { "pause" } else { "play" }, "Pause or resume all transfers"));
+    // Nothing is done yet, and what runs can't say how far it is, e.g. while files are compressed.
+    let told = |j: &Rc<Job>| *j.state.borrow() == State::Done || jobs::fraction(j).is_some();
+    batch.iter().any(told).then(|| in_all(&batch.iter().filter_map(one).collect::<Vec<_>>())).flatten()
 }
 
-/// The line at the bottom of the window.
-fn summary(all: &[Rc<Job>]) -> draw::Summary {
-    let (keeping, keeping_bad) = shellship_model::keeping::summary();
+/// The part of all, by the sizes. One whose size is not known yet counts as an average one. None: no size is known.
+fn in_all(all: &[(Option<u64>, f64)]) -> Option<f32> {
+    let known: Vec<f64> = all.iter().filter_map(|(size, _)| size.map(|s| s as f64)).collect();
+    let average = known.iter().sum::<f64>() / known.len().max(1) as f64;
+    let weight = |size: Option<u64>| size.map_or(average, |s| s as f64);
+    let whole: f64 = all.iter().map(|(size, _)| weight(*size)).sum();
+    (whole > 0.0).then(|| (all.iter().map(|(size, part)| weight(*size) * part).sum::<f64>() / whole) as f32)
+}
+
+/// The transfers in the status bar.
+fn summary(all: &[Rc<Job>], batch: &[Rc<Job>]) -> draw::Summary {
+    let (keeping, bad) = shellship_model::keeping::summary();
     let is = |f| count(all, f);
-    let (busy, paused) = (is(|s| matches!(s, State::Running | State::Queued)), is(|s| *s == State::Paused));
-    let failed = is(|s| matches!(s, State::Failed(_)));
-    let part = all.iter().find(|j| *j.state.borrow() == State::Running).and_then(|j| jobs::fraction(j));
-    let words = [(busy, if busy == 1 { "transfer" } else { "transfers" }), (paused, "paused"), (failed, "failed")];
-    let text: Vec<String> = words.iter().filter(|w| w.0 > 0).map(|(n, w)| format!("{n} {w}")).collect();
-    // Hidden by the user it still says what runs and what went wrong.
-    let shown = settings::peek(|s| s.status_bar) || !text.is_empty() || !keeping.is_empty();
-    let part = part.map(|p| p as f32);
-    let saved = (!keeping.is_empty()).then(|| Btn { label: keeping, ..sign("saved", if keeping_bad { "warning" } else { "sync" }, crate::words::SAVED) });
-    let mut s = draw::Summary { shown, summary: text.join(", "), summary_part: part, jobs: sign("show-transfers", "transfers", &menu::tip(crate::words::TRANSFERS, "show-transfers")), saved, bad: keeping_bad, icon: String::new(), status: String::new(), queue: String::new(), busy: part.is_some(), pause: None, made: Made::new() };
-    // GTK shows the first job with its buttons, Qt how many there are and how far; Windows and macOS have only the text above.
-    if Exception::FirstJobInStatusBar.here() {
-        first(all, &mut s);
-    } else if Exception::JobsCounted.here() {
-        s.summary = left(all, paused);
+    let (left, paused, failed) = (is(|s| matches!(s, State::Running | State::Queued)), is(|s| *s == State::Paused), is(|s| matches!(s, State::Failed(_))));
+    let words = [(left, if left == 1 { "transfer" } else { "transfers" }), (paused, "paused"), (failed, "failed")];
+    let busy = is(|s| *s == State::Running) > 0;
+    draw::Summary {
+        // The right or the lower pane, or the only one.
+        at: if draw::Panes::now() == draw::Panes::One { app().active() } else { 1 },
+        summary: words.iter().filter(|w| w.0 > 0).map(|(n, w)| format!("{n} {w}")).collect::<Vec<_>>().join(", "),
+        part: busy.then(|| part_of(batch)).flatten(),
+        busy,
+        jobs: sign("show-transfers", "transfers", &menu::tip(crate::words::TRANSFERS, "show-transfers")),
+        saved: (!keeping.is_empty()).then(|| Btn { label: keeping, ..sign("saved", if bad { "warning" } else { "sync" }, crate::words::SAVED) }),
+        bad,
+        made: Made::new(),
     }
-    s
-}
-
-/// The same in Qt, which counts what is not finished and says how much of all of it is done.
-fn left(all: &[Rc<Job>], paused: usize) -> String {
-    let left: Vec<_> = all.iter().filter(|j| matches!(*j.state.borrow(), State::Running | State::Queued) || (*j.state.borrow() == State::Paused && !j.waits())).collect();
-    let parts: Vec<f64> = left.iter().filter_map(|j| jobs::fraction(j)).collect();
-    let mut text = match left.len() {
-        0 if paused > 0 => format!("{paused} paused"),
-        // It is a button there, which opens the panel.
-        0 => "No transfers".into(),
-        1 => "1 transfer".into(),
-        n => format!("{n} transfers"),
-    };
-    if !left.is_empty() && !parts.is_empty() {
-        text += &format!(" · {}%", (parts.iter().sum::<f64>() / parts.len() as f64 * 100.0) as i32);
-    }
-    text
 }
 
 fn panel(title: &str, closes: bool, kind: PanelKind) -> draw::Panel {
@@ -741,3 +733,16 @@ fn job(j: &Rc<Job>) -> draw::Job {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bar_for_all_transfers() {
+        // By size: the small one is done, the large one has just begun.
+        assert_eq!(in_all(&[(Some(100), 1.0), (Some(900), 0.0)]), Some(0.1));
+        // One without a size counts as an average one.
+        assert_eq!(in_all(&[(Some(100), 1.0), (None, 0.0)]), Some(0.5));
+        assert_eq!((in_all(&[(None, 0.0)]), in_all(&[])), (None, None));
+    }
+}

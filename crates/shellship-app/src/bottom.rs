@@ -244,52 +244,29 @@ fn progress(r: &Row, status: &str, fraction: f32, busy: bool) {
 /// The line under the panes: what runs, or that nothing does.
 pub struct Summed {
     pub widget: gtk::Box,
-    icon: gtk::Image,
-    spinner: adw::Spinner,
     what: gtk::Label,
     bar: gtk::ProgressBar,
-    status: gtk::Label,
-    queue: gtk::Label,
-    /// The buttons: what is kept in sync, and the one to pause.
     saved: gtk::Box,
-    pause: gtk::Box,
     list: gtk::ToggleButton,
     shown: RefCell<Option<Summary>>,
 }
 
 impl Summed {
     pub fn new() -> Summed {
-        let widget = gtk::Box::builder().spacing(layout::units(2)).css_classes(["activitybar"]).build();
-        let icon = gtk::Image::builder().css_classes(["dim-label"]).build();
-        let spinner = adw::Spinner::builder().width_request(layout::lines(1)).height_request(layout::lines(1)).visible(false).build();
-        let what = gtk::Label::builder().ellipsize(gtk::pango::EllipsizeMode::Middle).css_classes(["meta"]).build();
-        let bar = gtk::ProgressBar::builder().valign(gtk::Align::Center).width_request(layout::chars(26)).visible(false).build();
-        let status = gtk::Label::builder().ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["meta"]).build();
-        let queue = gtk::Label::builder().css_classes(["meta"]).build();
-        let (saved, pause) = (gtk::Box::default(), gtk::Box::default());
+        let widget = gtk::Box::builder().spacing(layout::units(1)).css_classes(["activitybar"]).build();
+        let what = gtk::Label::builder().css_classes(["meta"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
+        let bar = gtk::ProgressBar::builder().valign(gtk::Align::Center).width_request(layout::chars(14)).visible(false).build();
+        let saved = gtk::Box::default();
         let list = gtk::ToggleButton::builder().css_classes(["flat"]).build();
         list.connect_clicked(|b| {
             // A press alone does not switch it: it shows what is so.
             b.set_active(!b.is_active());
             user::run(&b.widget_name());
         });
-        for w in [icon.upcast_ref::<gtk::Widget>(), spinner.upcast_ref(), what.upcast_ref(), bar.upcast_ref(), status.upcast_ref()] {
+        for w in [saved.upcast_ref::<gtk::Widget>(), list.upcast_ref(), what.upcast_ref(), bar.upcast_ref()] {
             widget.append(w);
         }
-        widget.append(&gtk::Box::builder().hexpand(true).build());
-        widget.append(&saved);
-        widget.append(&queue);
-        widget.append(&pause);
-        widget.append(&list);
-        let click = gtk::GestureClick::builder().button(gtk::gdk::BUTTON_SECONDARY).build();
-        click.connect_pressed(|g, _, x, y| {
-            g.set_state(gtk::EventSequenceState::Claimed);
-            if let Some(w) = g.widget() {
-                user::status_menu(layout::at(&w, x, y));
-            }
-        });
-        widget.add_controller(click);
-        Summed { widget, icon, spinner, what, bar, status, queue, saved, pause, list, shown: RefCell::default() }
+        Summed { widget, what, bar, saved, list, shown: RefCell::default() }
     }
 
     /// The list of the transfers is open.
@@ -297,26 +274,18 @@ impl Summed {
         self.list.set_active(on);
     }
 
-    pub fn show(&self, s: &Summary) {
-        let Summary { summary, summary_part, jobs, saved, bad, icon, status, queue, busy, pause, shown, made: _ } = s;
+    /// The pane whose status bar has this.
+    pub fn show(&self, s: &Summary) -> usize {
+        let Summary { at, summary, part, busy, jobs, saved, bad, made: _ } = s;
         let was = self.shown.replace(Some(s.clone()));
         let was = was.as_ref();
-        let active = *busy || pause.is_some();
         self.what.set_label(summary);
-        layout::class(&self.what, "what", active);
-        layout::class(&self.what, "meta", !active);
-        self.icon.set_visible(!active);
-        self.icon.set_icon_name(icons::sign(icon).icon_name().as_deref());
-        self.spinner.set_visible(*busy);
-        self.bar.set_visible(active);
-        match summary_part {
+        self.what.set_visible(!summary.is_empty());
+        self.bar.set_visible(*busy);
+        match part {
             Some(part) => self.bar.set_fraction(f64::from(*part)),
-            None => self.bar.pulse(),
-        }
-        self.status.set_label(status);
-        self.queue.set_label(queue);
-        if was.is_none_or(|w| w.pause != *pause) {
-            fill(&self.pause, pause.iter().map(|b| button(b, user::panel_button)));
+            None if *busy => self.bar.pulse(),
+            None => {}
         }
         if was.is_none_or(|w| (&w.saved, w.bad) != (saved, *bad)) {
             fill(&self.saved, saved.iter().map(|b| {
@@ -332,6 +301,6 @@ impl Summed {
             self.list.set_tooltip_text(Some(&jobs.tip));
             self.list.set_sensitive(jobs.enabled);
         }
-        self.widget.set_visible(*shown);
+        *at
     }
 }

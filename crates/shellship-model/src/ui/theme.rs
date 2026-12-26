@@ -263,8 +263,7 @@ pub fn variables(s: &Settings) -> Vec<(&'static str, String)> {
         ("--shellship-chip", window.mix(text, if dark { 0.1 } else { 0.12 }).hex()),
         ("--shellship-chip-fg", text.mix(window, 0.1).hex()),
         ("--shellship-panel", window.mix(list, 0.5).hex()),
-        ("--shellship-activity", window.mix(toolbar, 0.3).hex()),
-        ("--shellship-trough", list.mix(text, if dark { 0.13 } else { 0.1 }).hex()),
+        ("--shellship-trough", list.mix(text, 0.2).hex()),
         ("--shellship-paused", secondary.hex()),
     ];
     v.push(("--shellship-selected-meta", accent_fg.alpha(85)));

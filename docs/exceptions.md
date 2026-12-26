@@ -95,8 +95,6 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | Exception | For | Reason |
 |---|---|---|
 | `ChoiceForThen` | GTK, Qt | What comes after the last job is a choice below the list; Windows and macOS have a button for it. |
-| `FirstJobInStatusBar` | GTK | The status bar has the first job with its buttons. |
-| `JobsCounted` | Qt | The status bar counts the jobs that are left and says how much of all is done. |
 
 ## Keyboard and mouse
 
@@ -124,12 +122,6 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | `Panel.kind` | Qt | The only panel is that of the transfers. |
 | `Bottom.log` | Qt | The log and what a command prints have windows of their own. |
 | `Bottom.log_tick` | Qt | The log and what a command prints have windows of their own. |
-| `Summary.summary_part` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
-| `Summary.icon` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
-| `Summary.status` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
-| `Summary.queue` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
-| `Summary.busy` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
-| `Summary.pause` | Qt | The status bar only counts the transfers, and each has its row in the panel. |
 | `Summary.bad` | Qt | The button for what is kept in sync has the picture of a warning then. |
 | `Theme.dark` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
 | `Theme.card` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
@@ -194,9 +186,5 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | `Frame.log` | Windows, macOS | The log and what a command prints are in the panel at the bottom. |
 | `Frame.form` | Windows, macOS | All forms are rows with the title at one side. |
 | `Frame.below` | Windows, macOS | Nothing is below the lines of a table but the buttons. |
-| `Summary.icon` | Windows, macOS | The status bar has the number of transfers, and the panel their pictures. |
-| `Summary.status` | Windows, macOS | The panel says how far each transfer is. |
-| `Summary.queue` | Windows, macOS | The panel says what waits or went wrong. |
-| `Summary.pause` | Windows, macOS | The panel has the buttons to pause and to resume. |
 | `Job.stage` | Windows, macOS | The picture, the text and the color of a transfer say it already. |
 | `Theme.desktop_icons` | Windows, macOS | Windows and macOS have no icon theme to take pictures from. |

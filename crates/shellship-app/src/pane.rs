@@ -41,6 +41,8 @@ pub struct Pane {
     message: adw::StatusPage,
     ways: gtk::Box,
     status: gtk::Label,
+    /// With the transfers at its end in one of the panes.
+    status_bar: gtk::Box,
     list: Rc<List<Entry>>,
     files: gtk::ColumnView,
     columns: RefCell<Vec<(String, gtk::ColumnViewColumn)>>,
@@ -110,6 +112,16 @@ fn scrolled(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
 }
 
 impl Pane {
+    /// The transfers are in the status bar of this pane now.
+    pub fn take_summary(&self, w: &gtk::Box) {
+        if w.parent().as_ref() != Some(self.status_bar.upcast_ref()) {
+            if let Some(before) = w.parent().and_downcast::<gtk::Box>() {
+                before.remove(w);
+            }
+            self.status_bar.append(w);
+        }
+    }
+
     pub fn new(n: usize, menus: &Rc<Menus>) -> Rc<Pane> {
         let widget = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["shellship-pane"]).width_request(layout::chars(38)).build();
         // The tabs are the bar alone: what is below it is the same for all of them.
@@ -181,8 +193,10 @@ impl Pane {
             _ => f.scroll_to(at, None, how, None),
         });
         list.chosen(move |rows| user::choose(n, &rows));
-        let status = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["panestatus"]).build();
-        for w in [tabs.upcast_ref::<gtk::Widget>(), view.upcast_ref(), place.upcast_ref(), narrow.upcast_ref(), pages.upcast_ref(), status.upcast_ref()] {
+        let status = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).hexpand(true).build();
+        let status_line = gtk::Box::builder().css_classes(["panestatus"]).build();
+        status_line.append(&status);
+        for w in [tabs.upcast_ref::<gtk::Widget>(), view.upcast_ref(), place.upcast_ref(), narrow.upcast_ref(), pages.upcast_ref(), status_line.upcast_ref()] {
             widget.append(w);
         }
         let p = Rc::new(Pane {
@@ -202,6 +216,7 @@ impl Pane {
             message,
             ways,
             status,
+            status_bar: status_line,
             list,
             files,
             columns: RefCell::default(),
@@ -385,7 +400,7 @@ impl Pane {
         });
         let click = gtk::GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
         click.connect_pressed(|g, _, x, y| g.widget().into_iter().for_each(|w| user::status_menu(layout::at(&w, x, y))));
-        self.status.add_controller(click);
+        self.status_bar.add_controller(click);
     }
 
     /// A button of the page that says why there is no list.
@@ -650,7 +665,7 @@ impl Pane {
             self.message.set_icon_name(icons::sign(message_icon).icon_name().as_deref());
             crate::bottom::fill(&self.ways, ways.iter().map(|b| self.way(b)));
         }
-        self.status.set_visible(*status_bar);
+        self.status_bar.set_visible(*status_bar);
         self.place.set_visible_child_name(if *editing { "path" } else { "crumbs" });
         if *editing && was.is_none_or(|w| !w.editing) {
             self.path.set_text(path);

@@ -62,7 +62,7 @@ impl Window {
     pub fn start(app: &adw::Application) -> Rc<Window> {
         let ((width, height), big) = look::window();
         // The least size, which a window with breakpoints needs.
-        let win = adw::ApplicationWindow::builder().application(app).default_width(width).default_height(height).maximized(big).width_request(layout::chars(90)).height_request(layout::lines(24)).build();
+        let win = adw::ApplicationWindow::builder().application(app).default_width(width).default_height(height).maximized(big).width_request(layout::chars(look::LEAST.0)).height_request(layout::lines(look::LEAST.1)).build();
         let menus: Rc<Menus> = Rc::default();
         let bars = Bars::new(&menus);
         win.add_breakpoint(bars.narrow.clone());
@@ -87,7 +87,6 @@ impl Window {
         let all = adw::ToolbarView::builder().content(&over).build();
         all.add_top_bar(&bars.top);
         all.add_bottom_bar(&bars.bottom);
-        all.add_bottom_bar(&summed.widget);
         win.set_content(Some(&all));
         let frames = Frames::new(&win, &menus);
         let w = Rc::new(Window {
@@ -299,7 +298,8 @@ impl Screen for Window {
         self.panel.show(b);
     }
     fn summary(&self, s: &draw::Summary) {
-        self.summed.show(s);
+        let at = self.summed.show(s);
+        self.panes[at.min(1)].take_summary(&self.summed.widget);
     }
     fn frames(&self, all: &[Rc<draw::Frame>]) {
         self.frames.show(all);

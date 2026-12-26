@@ -411,10 +411,13 @@ pub struct Bottom {
     pub foot: Text,
 }
 
+/// `part`: below 0 while nobody knows it.
 #[repr(C)]
 pub struct Summary {
-    pub shown: bool,
+    pub at: usize,
     pub summary: Text,
+    pub part: f32,
+    pub busy: bool,
     pub jobs: Btn,
     pub saved: *const Btn,
 }
@@ -652,9 +655,7 @@ same! {
     Panel { title, closes: _, kind: _, made: _ }
     Then { label, choices, chosen, tip, made: _ }
     Bottom { panels, panel, panel_buttons, then, jobs, log: _, panel_empty, about, foot, log_tick: _, made: _ }
-    Summary {
-        summary, summary_part: _, jobs, saved, bad: _, icon: _, status: _, queue: _, busy: _, pause: _, shown, made: _
-    }
+    Summary { at, summary, part, busy, jobs, saved, bad: _, made: _ }
     Layout { sidebar, sidebar_width, panes, active, share, bottom, bottom_height, made: _ }
     Theme {
         dark: _, window, text, list, toolbar, sidebar, popover, card: _, accent, accent_text, on_accent, border: _, zebra,

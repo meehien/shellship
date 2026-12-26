@@ -318,7 +318,8 @@ impl Pane {
         out
     }
 
-    pub fn show(&self, active: bool, drop: bool) -> Rc<draw::Pane> {
+    /// `says`: its status bar has something to say about the transfers.
+    pub fn show(&self, active: bool, drop: bool, says: bool) -> Rc<draw::Pane> {
         let t = self.tab();
         let loc = t.loc();
         let columns = self.columns(&t);
@@ -382,7 +383,7 @@ impl Pane {
             row_height: Exception::RowsByDensity.or(view.density.row_height() as f32, view.density.height_for(text_size())),
             icon_size: icon_size(view.density, ViewMode::of(&view.mode)),
             zebra: settings::peek(|s| s.zebra),
-            status_bar: settings::peek(|s| s.status_bar),
+            status_bar: says || settings::peek(|s| s.status_bar),
             name_width: t.name_width.get(),
             state,
             message,

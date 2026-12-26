@@ -49,8 +49,8 @@ component SummaryButton inherits Rectangle {
         padding-right: M.unit;
         spacing: M.unit;
         VerticalLayout { alignment: center; Picture { name: b.icon; size: 14px; } }
-        if root.text != "": Label { text: root.text; font-size: M.small; color: root.tone; }
-        if root.part >= 0 || root.busy: VerticalLayout { alignment: center; Bar { width: 100px; value: root.part; busy: root.part < 0; } }
+        if root.text != "": Label { text: root.text; font-size: M.small; color: root.tone; overflow: elide; may-elide: true; }
+        if root.busy: VerticalLayout { alignment: center; Bar { width: 100px; value: root.part; busy: root.part < 0; } }
     }
 }
 
@@ -203,7 +203,8 @@ export component AppWindow inherits Window {
     in property <string> summary;
     in property <float> summary-part: -1;
     in property <bool> summary-busy;
-    in property <bool> summary-shown;
+    // The pane in whose status bar it is.
+    in property <int> summary-at;
     in property <Btn> summary-jobs;
     in property <Btn> summary-saved;
     in property <bool> has-saved;
@@ -288,6 +289,7 @@ export component AppWindow inherits Window {
                         n: 0;
                         p: root.pane0;
                         spot: root.spot0;
+                        taken: root.summary-at == 0 ? sum.width : 0;
                         visible: !area.one || root.active == 0;
                         x: 0;
                         y: 0;
@@ -298,11 +300,25 @@ export component AppWindow inherits Window {
                         n: 1;
                         p: root.pane1;
                         spot: root.spot1;
+                        taken: root.summary-at == 1 ? sum.width : 0;
                         visible: !area.one || root.active == 1;
                         x: area.side ? area.first + 1px : 0;
                         y: area.side || area.one ? 0 : area.first + 1px;
                         width: area.width - self.x;
                         height: area.height - self.y;
+                    }
+                    // The transfers, at the right end of the status bar.
+                    property <length> sum-end: area.side && root.summary-at == 0 ? area.first : area.width;
+                    property <length> sum-bottom: !area.side && !area.one && root.summary-at == 0 ? area.first : area.height;
+                    sum := HorizontalLayout {
+                        visible: root.summary-at == 0 ? root.pane0.status-bar : root.pane1.status-bar;
+                        x: area.sum-end - self.width;
+                        y: area.sum-bottom - 22px;
+                        // Not over the other pane.
+                        width: min(self.preferred-width, area.side && root.summary-at == 1 ? area.width - area.first - 1px : area.sum-end);
+                        height: 22px;
+                        if root.has-saved: SummaryButton { b: root.summary-saved; text: root.summary-saved.label; tone: root.saved-bad ? C.bad : C.secondary; }
+                        SummaryButton { b: root.summary-jobs; text: root.summary; part: root.summary-part; busy: root.summary-busy; }
                     }
                     if !area.one: Divider {
                         upright: area.side;
@@ -345,20 +361,6 @@ export component AppWindow inherits Window {
                 menu: root.tools-menu;
                 more: root.tools-more;
                 line-above: true;
-            }
-            // What runs now
-            if root.summary-shown: Rectangle {
-                height: 24px;
-                background: C.window;
-                Rectangle { y: 0; height: 1px; background: C.border; }
-                HorizontalLayout {
-                    padding-left: M.unit;
-                    padding-right: M.unit;
-                    spacing: 2 * M.unit;
-                    alignment: end;
-                    if root.has-saved: SummaryButton { b: root.summary-saved; text: root.summary-saved.label; tone: root.saved-bad ? C.bad : C.secondary; }
-                    SummaryButton { b: root.summary-jobs; text: root.summary; part: root.summary-part; busy: root.summary-busy; }
-                }
             }
         }
 

@@ -19,8 +19,9 @@
  872  142   88   30 title Size
  960  142  160   30 title Modified
 1120  142  160   30 title Kind
- 641  142  639  601 QLabel Empty folder
- 641  743  639   22 QLabel 0 items — 0 GB available
+ 641  142  639  634 QLabel Empty folder
+ 647  776  583   24 QLabel 0 items — 0 GB available
+1236  776   38   24 QToolButton Transfers (Ctrl+Shift+T)
    2   78   96   30 tab Local
  100   79   28   28 QToolButton New Tab
    6  110   30   30 QToolButton /
@@ -74,7 +75,7 @@
  232  142   88   30 title Size
  320  142  160   30 title Modified
  480  142  160   30 title Kind
-   0  743  640   22 QLabel 0 items, 0 selected (0 B) — 0 GB available
+   6  776  628   24 QLabel 0 items, 0 selected (0 B) — 0 GB available
    6   36   34   34 QToolButton off Sidebar
   40   36   34   34 QToolButton disabled Back
   74   36   34   34 QToolButton disabled Forward
@@ -94,7 +95,6 @@
 1196    0   28   28 QToolButton Minimize
 1224    0   28   28 QToolButton Maximize
 1252    0   28   28 QToolButton Close ShellShip
-1146  768  114   30 QToolButton No transfers
 
 == quick-open: Quick Open 532 x 432
   10   10  512   32 QLineEdit (Folder, file, favorite or server)

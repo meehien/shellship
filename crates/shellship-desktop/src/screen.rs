@@ -275,11 +275,11 @@ impl Screen for Window {
 
     fn summary(&self, s: &draw::Summary) {
         let ui = &self.ui;
-        let draw::Summary { summary, summary_part, jobs, saved, bad, icon: _, status: _, queue: _, busy, pause: _, shown, made: _ } = s;
+        let draw::Summary { at, summary, part, busy, jobs, saved, bad, made: _ } = s;
         ui.set_summary(summary.into());
-        ui.set_summary_part(summary_part.unwrap_or(-1.0));
+        ui.set_summary_part(part.unwrap_or(-1.0));
         ui.set_summary_busy(*busy);
-        ui.set_summary_shown(*shown);
+        ui.set_summary_at(*at as i32);
         ui.set_summary_jobs(button(jobs));
         ui.set_has_saved(saved.is_some());
         ui.set_summary_saved(saved.as_ref().map(button).unwrap_or_default());

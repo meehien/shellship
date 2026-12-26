@@ -5,6 +5,10 @@
 /// Of the screen, at most.
 const SHARE: i32 = 90;
 
+/// The least size of the main window in characters and lines: its bars and both panes can be used, and each sheet has room for
+/// its buttons.
+pub const LEAST: (i32, i32) = (90, 24);
+
 /// Window, width in characters, height in lines (0: as high as its content).
 const WINDOWS: &[(&str, i32, i32)] = &[
     ("answer", 60, 0),

@@ -697,6 +697,18 @@ pub fn scenes() -> Vec<Scene> {
     };
     add("transfer-that-failed", failed(false));
     add("list-with-a-transfer-that-failed", failed(true));
+    // One that has done 40 % and stays there, for the bar in the status bar.
+    add("running-transfer", Box::new(|a| {
+        if a.bottom.is_shown(0) {
+            a.bottom.toggle(0);
+        }
+        let all = shellship_model::jobs::shown();
+        let Some(j) = all.last() else { return };
+        j.total.set(Some(1000));
+        j.progress.borrow().bytes.store(400, std::sync::atomic::Ordering::Relaxed);
+        *j.state.borrow_mut() = shellship_model::jobs::State::Running;
+        a.change(app::JOBS);
+    }));
     all
 }
 
