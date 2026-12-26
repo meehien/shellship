@@ -64,8 +64,12 @@ fn with_folders(now: &str, listed: &[String], home: &Path) -> String {
     all.join(":")
 }
 
+/// Not through the Finder: that needs a permission, which is gone with each new version because the app has no certificate.
 pub fn trash(path: &Path) -> Result<(), String> {
-    trash::delete(path).map_err(|e| e.to_string())
+    use trash::macos::{DeleteMethod, TrashContextExtMacos};
+    let mut how = trash::TrashContext::new();
+    how.set_delete_method(DeleteMethod::NsFileManager);
+    how.delete(path).map_err(|e| e.to_string())
 }
 
 /// With the program that macOS has for it.
@@ -132,6 +136,21 @@ pub fn devices() -> Vec<(PathBuf, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deleted_files_are_in_the_trash() {
+        let name = format!("shellship-trash-test-{}", std::process::id());
+        let (file, folder) = (std::env::temp_dir().join(&name), std::env::temp_dir().join(format!("{name} folder")));
+        std::fs::write(&file, "x").unwrap();
+        std::fs::create_dir(&folder).unwrap();
+        for p in [&file, &folder] {
+            trash(p).unwrap();
+            assert!(!p.exists());
+            let there = Path::new(&std::env::var("HOME").unwrap()).join(".Trash").join(p.file_name().unwrap());
+            assert!(there.exists());
+            if there.is_dir() { std::fs::remove_dir(there).unwrap() } else { std::fs::remove_file(there).unwrap() }
+        }
+    }
 
     #[test]
     fn folders_of_programs() {

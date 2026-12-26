@@ -16,6 +16,10 @@ same() { # what, two trees
         out+=(':(exclude)crates/shellship-app' ':(exclude)crates/shellship-qt' ':(exclude)scripts/reference' ':(exclude)scripts/security/reviewed.txt')
         for f in check checked security-check test-integration press-everything password-question reference; do out+=(":(exclude)scripts/$f.sh"); done ;;
     esac
+    # What only the other one of the two compiles.
+    local own=crates/shellship-desktop/src/system
+    [ "$1" != windows ] || out+=(":(exclude)$own/macos.rs" ":(exclude)$own/mac_window.rs")
+    [ "$1" != mac ] || out+=(":(exclude)$own/windows.rs")
     git diff --quiet "$2" "$3" -- . "${out[@]}"
 }
 case ${1:-} in
