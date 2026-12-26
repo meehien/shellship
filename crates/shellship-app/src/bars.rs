@@ -6,7 +6,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::{gdk, glib};
 use shellship_ui::draw::{self, Tool, ToolKind, ToolsAt};
-use shellship_ui::user;
+use shellship_ui::{user, words};
 
 use crate::menu::{self, Menus};
 use crate::{icons, layout, window};
@@ -15,6 +15,72 @@ use crate::{icons, layout, window};
 struct Drawn {
     tool: Tool,
     widget: gtk::Widget,
+}
+
+/// What goes when the window has no room for the whole toolbar: first the words of the buttons, then the buttons from the last one on,
+/// which are in a menu instead.
+#[derive(Default)]
+struct Room {
+    words: RefCell<Vec<gtk::Label>>,
+    tools: RefCell<Vec<gtk::Widget>>,
+    more: RefCell<Option<gtk::MenuButton>>,
+    /// 0: all is there, 1: no words, 2: also without the last button, and so on.
+    step: Cell<usize>,
+    /// One for each step but the first.
+    points: RefCell<Vec<adw::Breakpoint>>,
+}
+
+impl Room {
+    /// The number of the first button that has no room.
+    fn from(&self) -> usize {
+        self.tools.borrow().len().saturating_sub(self.step.get().saturating_sub(1))
+    }
+
+    fn set(&self, step: usize) {
+        self.step.set(step);
+        self.words.borrow().iter().for_each(|w| w.set_visible(step == 0));
+        let from = self.from();
+        self.tools.borrow().iter().enumerate().for_each(|(n, w)| w.set_visible(n < from));
+        self.more.borrow().iter().for_each(|m| m.set_visible(step > 1));
+    }
+
+    /// Each step begins where the one before it has no room any more. That is measured, once the bar has its style. `beside` is what
+    /// the window has in the same direction.
+    fn measure(self: &Rc<Room>, bar: &gtk::Widget, way: gtk::Orientation, beside: i32) {
+        let Some(win) = bar.root().and_downcast::<adw::ApplicationWindow>() else { return };
+        let (kind, least) = match way {
+            gtk::Orientation::Horizontal => (adw::BreakpointConditionLengthType::MaxWidth, win.width_request()),
+            _ => (adw::BreakpointConditionLengthType::MaxHeight, win.height_request()),
+        };
+        let now = self.step.get();
+        let mut needs = Vec::new();
+        for step in 0..=self.tools.borrow().len() {
+            self.set(step);
+            let need = bar.measure(way, -1).0 + beside;
+            if need <= least {
+                break;
+            }
+            needs.push(need);
+        }
+        self.set(now);
+        while self.points.borrow().len() < needs.len() {
+            let point = adw::Breakpoint::new(under(kind, 1));
+            let (step, of) = (self.points.borrow().len() + 1, Rc::downgrade(self));
+            point.connect_apply(move |_| of.upgrade().iter().for_each(|r| r.set(step)));
+            let of = Rc::downgrade(self);
+            point.connect_unapply(move |_| of.upgrade().iter().for_each(|r| r.set(0)));
+            // Of those that apply the window takes the last one.
+            win.add_breakpoint(point.clone());
+            self.points.borrow_mut().push(point);
+        }
+        for (n, point) in self.points.borrow().iter().enumerate() {
+            point.set_condition(Some(&under(kind, needs.get(n).copied().unwrap_or(1))));
+        }
+    }
+}
+
+fn under(kind: adw::BreakpointConditionLengthType, size: i32) -> adw::BreakpointCondition {
+    adw::BreakpointCondition::new_length(kind, f64::from((size - 1).max(1)), adw::LengthUnit::Px)
 }
 
 pub struct Bars {
@@ -29,20 +95,12 @@ pub struct Bars {
     menu_bar: RefCell<Option<gtk::PopoverMenuBar>>,
     /// The text of the search field is set, not typed.
     setting: Rc<Cell<bool>>,
-    /// The words of the buttons, which go while the window is narrower than the bar with them.
-    words: Rc<RefCell<Vec<gtk::Label>>>,
-    pub narrow: adw::Breakpoint,
+    room: Rc<Room>,
 }
 
 impl Bars {
     pub fn new(menus: &Rc<Menus>) -> Bars {
         let bin = adw::Bin::new;
-        let words: Rc<RefCell<Vec<gtk::Label>>> = Rc::default();
-        let narrow = adw::Breakpoint::new(narrower(1));
-        let w = words.clone();
-        narrow.connect_apply(move |_| w.borrow().iter().for_each(|l| l.set_visible(false)));
-        let w = words.clone();
-        narrow.connect_unapply(move |_| w.borrow().iter().for_each(|l| l.set_visible(true)));
         Bars {
             top: gtk::Box::new(gtk::Orientation::Vertical, 0),
             bottom: bin(),
@@ -53,8 +111,7 @@ impl Bars {
             drawn: RefCell::default(),
             menu_bar: RefCell::default(),
             setting: Rc::default(),
-            words,
-            narrow,
+            room: Rc::default(),
         }
     }
 
@@ -102,7 +159,8 @@ impl Bars {
 
     fn build(&self, b: &draw::Bars) {
         self.drawn.borrow_mut().clear();
-        self.words.borrow_mut().clear();
+        self.room.words.borrow_mut().clear();
+        self.room.tools.borrow_mut().clear();
         while let Some(c) = self.top.first_child() {
             self.top.remove(&c);
         }
@@ -127,8 +185,10 @@ impl Bars {
             if let Some(m) = &b.menu {
                 title.pack_end(&self.main_menu(m, b));
             }
-            title.pack_end(&zone(&b.tools_end, gtk::Orientation::Horizontal));
-            self.fit(title.upcast_ref());
+            let last = zone(&b.tools_end, gtk::Orientation::Horizontal);
+            last.append(&self.more());
+            title.pack_end(&last);
+            self.fit(title.upcast_ref(), gtk::Orientation::Horizontal);
             return;
         }
         title.add_css_class("shellship-slim");
@@ -154,6 +214,7 @@ impl Bars {
         let start = zone(&b.tools_start, way);
         let center = (!b.tools_center.is_empty()).then(|| zone(&b.tools_center, way));
         let last = zone(&b.tools_end, way);
+        last.append(&self.more());
         if let Some(m) = &b.menu {
             last.append(&self.main_menu(m, b));
         }
@@ -172,9 +233,7 @@ impl Bars {
             ToolsAt::Left => self.left.set_child(Some(&scrolled(&bar))),
             ToolsAt::Right => self.right.set_child(Some(&scrolled(&bar))),
         }
-        if !side {
-            self.fit(bar.upcast_ref());
-        }
+        self.fit(bar.upcast_ref(), way);
     }
 
     /// Its buttons, the first ones of `Back` and `Forward` and the like joined.
@@ -201,6 +260,7 @@ impl Bars {
 
     fn tool(&self, t: &Tool, way: gtk::Orientation, bars: &draw::Bars) -> gtk::Widget {
         let w = self.made(t, way, bars);
+        self.room.tools.borrow_mut().push(w.clone());
         self.drawn.borrow_mut().push(Drawn { tool: t.clone(), widget: w.clone() });
         w
     }
@@ -245,7 +305,7 @@ impl Bars {
         let word = gtk::Label::new(Some(label));
         b.append(&word);
         if bars.tools_pictures {
-            self.words.borrow_mut().push(word);
+            self.room.words.borrow_mut().push(word);
         }
         b.upcast()
     }
@@ -291,11 +351,27 @@ impl Bars {
         e.upcast()
     }
 
-    /// The words go below the least width of the bar with them, which is known once it has its style.
-    fn fit(&self, bar: &gtk::Widget) {
-        let (bar, narrow) = (bar.clone(), self.narrow.clone());
-        let any = !self.words.borrow().is_empty();
-        glib::idle_add_local_once(move || narrow.set_condition(Some(&narrower(if any { (bar.measure(gtk::Orientation::Horizontal, -1).0 - 1).max(1) } else { 1 }))));
+    fn fit(&self, bar: &gtk::Widget, way: gtk::Orientation) {
+        // The new widgets as the ones before them.
+        self.room.set(self.room.step.get());
+        let (bar, top, room) = (bar.clone(), self.top.clone(), self.room.clone());
+        glib::idle_add_local_once(move || {
+            let above = if way == gtk::Orientation::Vertical { top.measure(way, -1).0 } else { 0 };
+            room.measure(&bar, way, above);
+        });
+    }
+
+    /// The button for those that have no room.
+    fn more(&self) -> gtk::MenuButton {
+        let b = gtk::MenuButton::builder().child(&icons::icon("more")).tooltip_text(words::MORE_BUTTONS).css_classes(["flat", "image-button"]).build();
+        let room = Rc::downgrade(&self.room);
+        self.menus.button(&b, move |at| {
+            if let Some(room) = room.upgrade() {
+                user::tools_rest(room.from(), at);
+            }
+        });
+        self.room.more.replace(Some(b.clone()));
+        b
     }
 
     fn main_menu(&self, m: &Tool, bars: &draw::Bars) -> gtk::Widget {
@@ -335,10 +411,6 @@ fn program_icon(title: &adw::HeaderBar, size: i32) -> gtk::Image {
 /// Its buttons never make the window higher.
 fn scrolled(bar: &gtk::CenterBox) -> gtk::ScrolledWindow {
     gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vscrollbar_policy(gtk::PolicyType::External).child(bar).build()
-}
-
-fn narrower(width: i32) -> adw::BreakpointCondition {
-    adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MaxWidth, f64::from(width), adw::LengthUnit::Px)
 }
 
 /// The menu to change the bar. Before the title bar's own, which would open instead.

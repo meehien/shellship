@@ -65,7 +65,6 @@ impl Window {
         let win = adw::ApplicationWindow::builder().application(app).default_width(width).default_height(height).maximized(big).width_request(layout::chars(look::LEAST.0)).height_request(layout::lines(look::LEAST.1)).build();
         let menus: Rc<Menus> = Rc::default();
         let bars = Bars::new(&menus);
-        win.add_breakpoint(bars.narrow.clone());
         let side = Side::new();
         let panes = [0, 1].map(|n| Pane::new(n, &menus));
         let split = gtk::Paned::builder().start_child(&panes[0].widget).end_child(&panes[1].widget).css_classes(["shellship-panes"]).build();
