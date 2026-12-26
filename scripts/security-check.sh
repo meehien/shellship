@@ -2,7 +2,8 @@
 # Checks the security promises of docs/security.md and says PASS or FAIL for
 # each. As root inside the dev container (see docker/Dockerfile), with the
 # repository at /src:
-#   scripts/security-check.sh           all checks
+#   scripts/security-check.sh           all checks. The servers are left out if they have passed and nothing of what they test has
+#                                       changed since then (SERVERS=1: not left out)
 #   scripts/security-check.sh reviewed  only the list of reviewed code
 #   scripts/security-check.sh accept    write that list again, after a review
 #   SHELLSHIP_CLI=... scripts/security-check.sh hostile
@@ -48,6 +49,19 @@ result "S4  the desktop theme draws no question and picks no default button" $? 
 
 cargo audit > "$LOGS/audit" 2>&1
 result "S8  no known vulnerability in the $(grep -c '^name = ' Cargo.lock) packages of Cargo.lock" $? "$LOGS/audit"
+
+# All that the rest depends on: no window is part of it. A new compiler or another ssh counts as a change too.
+PASSED=${CARGO_TARGET_DIR:-target}/servers-have-passed
+tested() {
+    { find Cargo.toml Cargo.lock crates/shellship-core crates/shellship-model crates/shellship-cli scripts/security-check.sh scripts/test-integration.sh \
+        scripts/security scripts/network -type f ! -path 'crates/shellship-model/src/ui/*' ! -name '*.md' ! -name reviewed.txt -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+      rustc -V; ssh -V 2>&1; } | sha256sum | cut -d ' ' -f 1
+}
+[ "${1:-}" = hostile ] || now=$(tested)
+if [ -z "${1:-}${SERVERS:-}" ] && grep -q "^$now " "$PASSED" 2> /dev/null; then
+    echo "PASS  S1-S7, S10, S11  on servers: passed on $(sed "s/^$now //;q" "$PASSED"), and nothing of it has changed"
+    echo "All checks passed."; rm -rf "$LOGS"; exit 0
+fi
 
 # Every ssh-keygen that is started writes its arguments down.
 mkdir "$LOGS/bin"
@@ -118,6 +132,7 @@ done
 # This one runs on several kinds of servers.
 [ "$(grep -c "^test archives \.\.\. ok" "$LOGS/integration")" -ge 2 ] || result "the test archives ran with both engines" 1
 
+[ $failed != 0 ] || echo "$now $(date -u +%FT%TZ)" > "$PASSED"
 [ $failed = 0 ] && echo "All checks passed." || echo "Not all checks passed."
 rm -rf "$LOGS"
 exit $failed

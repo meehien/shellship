@@ -50,4 +50,4 @@ The program really deletes and moves files, and it can go to any folder. Therefo
 
 - In the GTK and Qt versions the test does not know whether a press has changed something in the picture, as it does in the version for Windows and macOS.
 - What the system does itself is left out, i.e. its file dialogs, its title bar and the clipboard. There are real mouse events for macOS in `examples/on-the-mac.rs`, which has to be started on a Mac.
-- `scripts/test-integration.sh` and [security.md](security.md) have the tests with servers, because these need a container with several kinds of them.
+- `scripts/test-integration.sh` and [security.md](security.md) have the tests with servers, because these need a container with several kinds of them. They are left out when nothing they depend on has changed since they passed (`SERVERS=1` runs them anyway).
