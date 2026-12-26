@@ -5,6 +5,7 @@
 #   scripts/check.sh static    only from the source: seconds
 #   scripts/check.sh all       as root in the container: also the security check with its servers, and everything is
 #                              pressed in the GTK and Qt versions $SHELLSHIP and $SHELLSHIP_QT (about 15 minutes)
+# The quick parts are first, and it ends after the first group in which something has failed.
 set -u -o pipefail
 cd "$(dirname "$0")/.." || exit 1
 LOGS=$(mktemp -d)
@@ -32,7 +33,9 @@ results() {
         else echo "FAIL  ${names[$i]}"; failed=1; grep -vE '^$|^running|^note:|\.\.\. ok$' "$log" | tail -n 60 | sed 's/^/      /'; fi
     done
     names=() pids=() counts=() logs=()
+    enough
 }
+enough() { [ $failed = 0 ] || { echo "Not all checks passed, and the rest was not started."; exit 1; }; }
 crate() { (cd "crates/$1" && "${@:2}"); }
 
 static=$(build -p shellship-model --test from_source --test same_in_all_front_ends) || { cat "$LOGS/build"; exit 1; }
@@ -58,14 +61,17 @@ if [ "${1:-}" != static ]; then
     results
 fi
 if [ "${1:-}" = all ]; then
+    echo "The quick parts have passed."   # whoever builds for other systems can begin now
     for version in "gtk ${SHELLSHIP:-}" "qt ${SHELLSHIP_QT:-}"; do
         read -r kind program <<< "$version"
         if [ -x "$program" ]; then
             scripts/reference.sh "$kind" "$program" || failed=1
+            enough
             scripts/press-everything.sh "$kind" "$program" || failed=1
             scripts/password-question.sh "$kind" "$program" || failed=1
         else echo "FAIL  $kind: there is no program to press, see \$SHELLSHIP and \$SHELLSHIP_QT"; failed=1; fi
     done
+    enough
     scripts/security-check.sh || failed=1
 fi
 [ $failed = 0 ] && echo "All checks passed in $((SECONDS - began)) s." || echo "Not all checks passed."

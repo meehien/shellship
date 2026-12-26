@@ -539,6 +539,15 @@ fn folder_kept_in_sync() {
         std::fs::rename(base.join("new"), base.join("sub/moved")).unwrap();
         until("another name", || read("sub/moved").is_some()).await;
         assert_eq!((inode("sub/moved"), read("new")), (was, None), "it was copied again");
+        // The two halves of a new name can come apart, and only sometimes.
+        let mut last = "sub/moved".to_string();
+        for n in 0..40 {
+            let next = if n % 2 == 0 { format!("name{n}") } else { "sub/moved".into() };
+            std::fs::rename(base.join(&last), base.join(&next)).unwrap();
+            until("one more name", || read(&next).is_some()).await;
+            assert_eq!((inode(&next), read(&last)), (was, None), "it was copied again as {next}");
+            last = next;
+        }
         std::fs::remove_file(base.join("one")).unwrap();
         until("a deleted file", || read("one").is_none()).await;
         std::fs::create_dir_all(base.join("a/b")).unwrap();

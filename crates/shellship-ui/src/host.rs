@@ -142,7 +142,7 @@ impl EditUi for Hands {
         exec::spawn_local(async move {
             while let Some(c) = hear.recv().await {
                 match c {
-                    Change::At(name) | Change::Renamed(_, name) => changed(OsStr::new(&name)),
+                    Change::At(name) | Change::Left(name) | Change::Renamed(_, name) => changed(OsStr::new(&name)),
                     Change::Lost => {}
                 }
             }

@@ -12,6 +12,8 @@ use notify::{Config, ErrorKind, Event, EventKind, EventKindMask, RecommendedWatc
 pub enum Change {
     /// It is new, has another content, or is gone.
     At(String),
+    /// It has gone from here. If it has only got another name `Renamed` follows at once, and nothing if it is outside now.
+    Left(String),
     Renamed(String, String),
     /// Too much happened, or the folder itself is gone: compare all of it.
     Lost,
@@ -26,9 +28,16 @@ pub fn folder(root: &Path, each: impl Fn(Change) + Send + 'static) -> Result<Wat
     let at = root.clone();
     // Windows tells of a new name in two events, one right after the other.
     let mut old = None;
+    // Linux in three: the old name, the new one, and then both.
+    let mut left = None;
     let heard = move |e: notify::Result<Event>| match e {
         Ok(e) if e.need_rescan() => each(Change::Lost),
         Ok(e) if cfg!(windows) && e.kind == EventKind::Modify(ModifyKind::Name(RenameMode::From)) => old = changes(&at, &e).pop(),
+        Ok(e) if cfg!(target_os = "linux") && e.kind == EventKind::Modify(ModifyKind::Name(RenameMode::From)) => {
+            left = e.tracker();
+            changes(&at, &e).into_iter().map(|c| if let Change::At(p) = c { Change::Left(p) } else { c }).for_each(&each);
+        }
+        Ok(e) if left.is_some() && e.tracker() == left && e.kind == EventKind::Modify(ModifyKind::Name(RenameMode::To)) => {}
         Ok(e) => {
             let mut all = changes(&at, &e);
             match (old.take(), all.as_slice()) {
@@ -115,7 +124,13 @@ mod tests {
         std::fs::rename(base.join("old/a.txt"), base.join("old/b.txt")).unwrap();
         next(if cfg!(target_os = "macos") { Change::At("old/b.txt".into()) } else { Change::Renamed("old/a.txt".into(), "old/b.txt".into()) });
         std::fs::rename(base.join("old/b.txt"), base.join("b.txt")).unwrap();
-        next(if cfg!(target_os = "linux") { Change::Renamed("old/b.txt".into(), "b.txt".into()) } else { Change::At("b.txt".into()) });
+        if cfg!(target_os = "linux") {
+            // Nothing says that the new name is another file.
+            let two = [(); 2].map(|()| rx.recv_timeout(Duration::from_secs(5)).unwrap());
+            assert_eq!(two, [Change::Left("old/b.txt".into()), Change::Renamed("old/b.txt".into(), "b.txt".into())]);
+        } else {
+            next(Change::At("b.txt".into()));
+        }
         std::fs::create_dir(base.join("new")).unwrap();
         next(Change::At("new".into()));
         std::fs::remove_file(base.join("b.txt")).unwrap();

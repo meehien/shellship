@@ -15,7 +15,7 @@ LOGS=$(mktemp -d)
 failed=0
 
 result() { # name, 0 = passed, log
-    if [ "$2" = 0 ]; then echo "PASS  $1"; else echo "FAIL  $1"; failed=1; [ -z "${3:-}" ] || tail -n 25 "$3" | sed 's/^/      /'; fi
+    if [ "$2" = 0 ]; then echo "PASS  $1"; else echo "FAIL  $1"; failed=1; [ -z "${3:-}" ] || tail -n 25 "$3" | sed 's/^/      /'; echo "The rest was not started."; exit 1; fi
 }
 
 # Code that can do harm when it is wrong: programs that are started, shells,

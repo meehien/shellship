@@ -34,7 +34,13 @@ enum Heard {
     Again,
     /// Some time has passed since it went wrong.
     Later,
+    /// What has left would have its new name by now.
+    Named,
 }
+
+/// The system tells of a new name in two events with nothing between them. It does not say if there will be a second one, so
+/// inotify(7) has a short time for it.
+const NAMED: Duration = Duration::from_millis(50);
 
 struct Keeper {
     name: String,
@@ -207,18 +213,37 @@ fn start(name: &str, plan: Plan, alone: Option<Box<dyn Fn(&State)>>) {
                 }
             }
             let mut next = heard.recv().await;
+            let (mut left, mut waits) = (Vec::new(), false);
             while let Some(h) = next {
                 match h {
-                    Heard::Of(c) => todo.push(c),
-                    Heard::Again => todo.push(Change::Lost),
                     // It can be in order again since then.
-                    Heard::Later if todo.is_empty() => {
+                    Heard::Later | Heard::Named if todo.is_empty() && left.is_empty() => {
                         next = heard.recv().await;
                         continue;
                     }
+                    Heard::Of(Change::Left(p)) => left.push(p),
+                    Heard::Of(c) => {
+                        if let Change::Renamed(old, _) = &c {
+                            left.retain(|l| l != old);
+                        }
+                        todo.push(c);
+                    }
+                    Heard::Again => todo.push(Change::Lost),
                     Heard::Later => {}
+                    Heard::Named => {
+                        todo.extend(left.drain(..).map(Change::At));
+                        waits = false;
+                    }
                 }
                 next = heard.try_recv().ok();
+                if next.is_none() && !left.is_empty() {
+                    if !waits {
+                        waits = true;
+                        let tell = tell.clone();
+                        crate::exec::after(NAMED, move || _ = tell.send(Heard::Named));
+                    }
+                    next = heard.recv().await;
+                }
             }
         }
     });
@@ -267,7 +292,13 @@ impl Keeper {
     async fn some(&self, root: &Path, changes: &[Change]) -> Result<(String, bool), String> {
         let Some((from, to)) = self.plan.ends() else { return Ok(Default::default()) };
         let (scope, delete) = (&self.plan.scope, self.plan.opts.delete);
-        let mut paths: BTreeSet<String> = changes.iter().filter_map(|c| if let Change::At(p) = c { Some(p.clone()) } else { None }).collect();
+        let names = |c: &Change| match c {
+            Change::At(p) | Change::Left(p) => vec![p.clone()],
+            // For one that has to be copied after all, e.g. because there is something with the new name.
+            Change::Renamed(old, new) => vec![old.clone(), new.clone()],
+            Change::Lost => Vec::new(),
+        };
+        let mut paths: BTreeSet<String> = changes.iter().flat_map(names).collect();
         let mut again = false;
         let there = |rel: &str| look_at(to.join(rel));
 
