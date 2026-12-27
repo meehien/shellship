@@ -58,6 +58,15 @@ pub trait System: Send + Sync {
     /// With the program that the system has for it.
     fn open(&self, path: &Path) -> Result<(), String>;
     fn trash(&self, path: &Path) -> Result<(), String>;
+    /// The system keeps some folders from every program until the user allows it one for all files: this one is allowed. None: there
+    /// is no such permission.
+    fn all_files(&self) -> Option<bool> {
+        None
+    }
+    /// Show where the user gives it. No program can ask for it in another way.
+    fn ask_for_all_files(&self) -> Result<(), String> {
+        Ok(())
+    }
     /// What the desktop knows of a file with this name. `local`: it is on this computer. None: ours.
     fn file_kind(&self, _name: &str, _local: Option<&Path>) -> Option<FileKind> {
         None

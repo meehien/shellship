@@ -5149,21 +5149,26 @@
  241  413  183   30 ListItem Transfers
  250  420   16   16 Image 
  275  420  140   16 text Transfers
- 448  441  580   33 Groupbox All Settings
+ 448  441  580   33 Groupbox Full Disk Access
  241  443  183   30 ListItem Editor and Terminal
  250  450   16   16 Image 
  275  450  140   16 text Editor and Terminal
- 448  453  580   15 text All Settings
+ 448  453  580   15 text Full Disk Access
  241  473  183   30 ListItem Commands
  448  474  580   34 Groupbox 
- 448  477   76   28 Button Export…
- 460  477   52   28 text Export…
- 530  477   76   28 Button Import…
- 542  477   52   28 text Import…
- 612  479   24   24 Image About this
+ 448  477  202   28 Button Turn On in System Settings…
+ 460  477  178   28 text Turn On in System Settings…
  250  480   16   16 Image 
  275  480  140   16 text Commands
- 617  484   14   14 Image 
+ 448  508  580   33 Groupbox All Settings
+ 448  520  580   15 text All Settings
+ 448  541  580   34 Groupbox 
+ 448  544   76   28 Button Export…
+ 460  544   52   28 text Export…
+ 530  544   76   28 Button Import…
+ 542  544   52   28 text Import…
+ 612  546   24   24 Image About this
+ 617  551   14   14 Image 
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
@@ -10564,21 +10569,26 @@
  241  424  183   30 ListItem Transfers
  250  431   16   16 Image 
  275  431  140   16 text Transfers
- 448  452  580   33 Groupbox All Settings
+ 448  452  580   33 Groupbox Full Disk Access
  241  454  183   30 ListItem Editor and Terminal
  250  461   16   16 Image 
  275  461  140   16 text Editor and Terminal
- 448  464  580   15 text All Settings
+ 448  464  580   15 text Full Disk Access
  241  484  183   30 ListItem Commands
  448  485  580   34 Groupbox 
- 448  488   76   28 Button Export…
- 460  488   52   28 text Export…
- 530  488   76   28 Button Import…
- 542  488   52   28 text Import…
- 612  490   24   24 Image About this
+ 448  488  202   28 Button Turn On in System Settings…
+ 460  488  178   28 text Turn On in System Settings…
  250  491   16   16 Image 
  275  491  140   16 text Commands
- 617  495   14   14 Image 
+ 448  519  580   33 Groupbox All Settings
+ 448  531  580   15 text All Settings
+ 448  552  580   34 Groupbox 
+ 448  555   76   28 Button Export…
+ 460  555   52   28 text Export…
+ 530  555   76   28 Button Import…
+ 542  555   52   28 text Import…
+ 612  557   24   24 Image About this
+ 617  562   14   14 Image 
  968  710   60   28 Button Close
  980  710   36   28 text Close
 

@@ -31,6 +31,15 @@ pub fn open(_path: &Path) -> Result<(), String> {
     Err("not here".into())
 }
 
+/// As on a Mac, so that the tests see the button.
+pub fn all_files() -> bool {
+    false
+}
+
+pub fn ask_for_all_files() -> Result<(), String> {
+    Err("not here".into())
+}
+
 pub fn dark() -> bool {
     true
 }

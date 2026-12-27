@@ -41,6 +41,14 @@ impl System for Desktop {
     fn trash(&self, path: &Path) -> Result<(), String> {
         own::trash(path)
     }
+    #[cfg(not(windows))]
+    fn all_files(&self) -> Option<bool> {
+        Some(own::all_files())
+    }
+    #[cfg(not(windows))]
+    fn ask_for_all_files(&self) -> Result<(), String> {
+        own::ask_for_all_files()
+    }
     fn programs(&self, names: &[String]) -> Option<Vec<Program>> {
         Some(own::programs(names))
     }

@@ -277,6 +277,10 @@ fn page_rows(id: &str, lists: &Lists) -> Vec<Row> {
     let mut rows = Row::options(&exceptions::options_of(id));
     match id {
         "general" => {
+            if let Some(allowed) = system().all_files() {
+                rows.push(Row::heading("Full Disk Access"));
+                rows.push(Row::new(RowKind::Buttons, "all-files", "").buttons(vec![btn("ask", if allowed { "Open System Settings…" } else { "Turn On in System Settings…" })]));
+            }
             rows.push(Row::heading("All Settings"));
             rows.push(Row::new(RowKind::Buttons, "all", "").buttons(vec![btn("export", "Export…").pictured("document-export"), btn("import", "Import…").pictured("document-import")]).help("With favorites and connections, without passwords and keys"));
         }
@@ -416,6 +420,11 @@ impl Frame for Window {
         let parts: Vec<&str> = id.splitn(3, ':').collect();
         let step = if button == "up" { -1 } else { 1 };
         match (parts[0], button) {
+            ("all-files", _) => {
+                if let Err(e) = system().ask_for_all_files() {
+                    app().toast(&e);
+                }
+            }
             ("all", "export") => export(),
             ("all", _) => import(),
             ("pages", page) => {

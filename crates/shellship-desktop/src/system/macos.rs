@@ -64,12 +64,24 @@ fn with_folders(now: &str, listed: &[String], home: &Path) -> String {
     all.join(":")
 }
 
-/// Not through the Finder: that needs a permission, which is gone with each new version because the app has no certificate.
+/// Not through the Finder, because that needs the permission to control it.
 pub fn trash(path: &Path) -> Result<(), String> {
     use trash::macos::{DeleteMethod, TrashContextExtMacos};
     let mut how = trash::TrashContext::new();
     how.set_delete_method(DeleteMethod::NsFileManager);
     how.delete(path).map_err(|e| e.to_string())
+}
+
+/// macOS has no question for Full Disk Access. This file can only be opened with it, and whoever tries is in the list of System
+/// Settings from then on. A change counts from the next start, so once is enough.
+pub fn all_files() -> bool {
+    static ALLOWED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ALLOWED.get_or_init(|| std::fs::File::open(shellship_ui::system::home().join("Library/Application Support/com.apple.TCC/TCC.db")).is_ok())
+}
+
+pub fn ask_for_all_files() -> Result<(), String> {
+    all_files();
+    open(Path::new("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"))
 }
 
 /// With the program that macOS has for it.
