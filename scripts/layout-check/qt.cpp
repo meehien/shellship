@@ -108,7 +108,8 @@ public:
             const auto entry = [&](const QRect &p, const char *kind, const QString &t) { out << QStringLiteral("%1 %2 %3 %4 ").arg(p.x(), 4).arg(p.y(), 4).arg(p.width(), 4).arg(p.height(), 4) << kind << value << (c->isEnabled() ? "" : " disabled") << ' ' << plainText(t) << '\n'; };
             if (known)
                 entry(r, c->metaObject()->className(), text);
-            if (auto *view = qobject_cast<QAbstractItemView *>(c); view && view->model() && !qobject_cast<QHeaderView *>(c)) {
+            // Not the places in KDE's own file dialog: they move into it while the picture is taken, and are not ours.
+            if (auto *view = qobject_cast<QAbstractItemView *>(c); view && view->model() && !qobject_cast<QHeaderView *>(c) && !c->inherits("KFilePlacesView")) {
                 const QPoint at = view->viewport()->mapTo(in, QPoint());
                 const auto *m = view->model();
                 for (int row = 0; row < qMin(m->rowCount(view->rootIndex()), 60); ++row)

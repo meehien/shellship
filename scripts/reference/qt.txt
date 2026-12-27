@@ -570,12 +570,6 @@
  466  230   84   34 QPushButton &Cancel
 
 == import-key: Import a Private Key 864 x 540
-   0    6  140   54 cell Home
-   0   60  140   24 cell Trash
-   0   84  140   54 cell Network
-   0  138  140   54 cell Recent Files
-   0  192  140   24 cell Recent Locations
-   0  216  140   37 cell 
  147   46   17   32 KDEPrivate::KUrlNavigatorDropDownButton Go to Location on Path
  289   46  563   32 KDEPrivate::KUrlNavigatorToggleButton off Click to Edit Location
  164   46   63   32 KDEPrivate::KUrlNavigatorButton Home

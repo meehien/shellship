@@ -212,7 +212,7 @@ fn equivalent(keys: &str) -> (NSEventModifierFlags, String) {
         "Space" => " ".into(),
         "Tab" => "\t".into(),
         "Escape" => "\u{1b}".into(),
-        "Backspace" => "\u{8}".into(),
+        "Backspace" | "⌫" => "\u{8}".into(),
         "Up" => "\u{f700}".into(),
         "Down" => "\u{f701}".into(),
         "Left" => "\u{f702}".into(),
@@ -408,6 +408,7 @@ mod tests {
         assert_eq!(of("F5"), (NSEventModifierFlags::empty(), "\u{f708}".into()));
         assert_eq!(of("Alt+F12"), (NSEventModifierFlags::Option, "\u{f70f}".into()));
         assert_eq!(of("Del").1, "\u{f728}");
+        assert_eq!(of("Ctrl+Backspace"), (NSEventModifierFlags::Command, "\u{8}".into()));
         assert_eq!(of("Ctrl+>").1, ">");
         assert_eq!(of("").1, "");
         for k in shellship_model::actions::ACTIONS.iter().flat_map(|a| a.keys.split_whitespace()) {

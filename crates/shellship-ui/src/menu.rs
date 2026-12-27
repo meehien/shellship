@@ -183,7 +183,7 @@ impl Item {
 /// Keys as this system writes them.
 #[must_use]
 pub fn keys(k: &str) -> String {
-    if cfg!(target_os = "macos") { k.replace("Ctrl+", "⌘").replace("Alt+", "⌥").replace("Shift+", "⇧").replace("Meta+", "⌃") } else { k.to_string() }
+    if cfg!(target_os = "macos") { k.replace("Ctrl+", "⌘").replace("Alt+", "⌥").replace("Shift+", "⇧").replace("Meta+", "⌃").replace("Backspace", "⌫") } else { k.to_string() }
 }
 
 /// The first shortcut of an action, as this system writes it.

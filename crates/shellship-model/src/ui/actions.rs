@@ -61,8 +61,9 @@ pub const ACTIONS: &[Action] = &[
     a(FILES, "show-original", "Show Original", ""),
     a(FILES, "rename", "Rename…", "F2"),
     a(FILES, "duplicate", "Duplicate", "Ctrl+Shift+D"),
-    a(FILES, "delete", "Delete", "F8"),
-    a(FILES, "delete-permanently", "Delete Permanently…", ""),
+    // On a Mac also those of the Finder: its key for deleting is Backspace, which alone goes to the folder above.
+    a(FILES, "delete", "Delete", if cfg!(target_os = "macos") { "Ctrl+Backspace F8" } else { "F8" }),
+    a(FILES, "delete-permanently", "Delete Permanently…", if cfg!(target_os = "macos") { "Ctrl+Alt+Backspace" } else { "" }),
     a(FILES, "compress", "Compress…", ""),
     a(FILES, "extract", "Extract Here", ""),
     a(FILES, "compare", "Compare Files", ""),
@@ -586,6 +587,9 @@ mod tests {
             }
             assert_eq!(with_keys(&Shortcut::parse("Ctrl+F").unwrap()).unwrap().label, "Find…");
             assert!(with_keys(&Shortcut::parse("Ctrl+Alt+F12").unwrap()).is_none());
+            for (k, id) in [("Ctrl+Backspace", "delete"), ("Ctrl+Alt+Backspace", "delete-permanently")] {
+                assert_eq!(with_keys(&Shortcut::any(k).unwrap()).map(|a| a.id), Some(id).filter(|_| cfg!(target_os = "macos")));
+            }
             let all = shortcuts();
             assert!(all[0].1.contains(&("Enclosing Folder".into(), "Alt+Up, Backspace".into())));
             assert!(all.iter().any(|(g, a)| *g == TABS && a.contains(&("Go to the Other Pane".into(), "Tab".into()))));
