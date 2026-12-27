@@ -64,6 +64,8 @@ pub trait Screen {
     fn focus(&self);
     /// What is dragged is here now, or nothing is.
     fn drag(&self, d: Option<&Drag>);
+    /// The row of the list in pane `p` at a place of the window. None: beside the rows.
+    fn row_at(&self, p: usize, at: (f32, f32)) -> Option<usize>;
 
     /// Open a menu in the place of one that is open.
     fn menu(&self, m: MenuRequest);

@@ -17,7 +17,11 @@ mod own;
 
 mod clipboard;
 #[cfg(target_os = "macos")]
+mod mac_drag;
+#[cfg(target_os = "macos")]
 mod mac_window;
+#[cfg(windows)]
+mod windows_drag;
 
 pub use own::*;
 
@@ -77,12 +81,13 @@ impl System for Desktop {
     }
 
     #[cfg(any(windows, target_os = "macos"))]
-    fn drag(&self, files: Vec<PathBuf>) -> Result<(), String> {
+    fn drag(&self, all: Vec<shellship_ui::system::Gift>, ended: Box<dyn FnOnce()>) -> Result<(), String> {
         use slint::ComponentHandle;
-        own::drag(&crate::screen::window().ui.window().window_handle(), files)
+        own::drag(&crate::screen::window().ui.window().window_handle(), all, ended)
     }
     #[cfg(not(any(windows, target_os = "macos")))]
-    fn drag(&self, _files: Vec<PathBuf>) -> Result<(), String> {
+    fn drag(&self, _all: Vec<shellship_ui::system::Gift>, ended: Box<dyn FnOnce()>) -> Result<(), String> {
+        ended();
         Ok(())
     }
 

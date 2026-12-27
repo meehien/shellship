@@ -318,8 +318,8 @@ impl Pane {
         out
     }
 
-    /// `says`: its status bar has something to say about the transfers.
-    pub fn show(&self, active: bool, drop: bool, says: bool) -> Rc<draw::Pane> {
+    /// `over`: files are over it, or over the folder in this row. `says`: its status bar has something to say about the transfers.
+    pub fn show(&self, active: bool, over: Option<Option<usize>>, says: bool) -> Rc<draw::Pane> {
         let t = self.tab();
         let loc = t.loc();
         let columns = self.columns(&t);
@@ -396,7 +396,8 @@ impl Pane {
             filter: t.narrow.borrow().text.clone(),
             before,
             after,
-            drop,
+            drop: over == Some(None),
+            into: over.flatten(),
             made: Made::new(),
         });
         self.last.replace(Some(p.clone()));

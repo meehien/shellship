@@ -43,6 +43,54 @@ pub struct FileKind {
 /// What the clipboard has in a form, by the form's name.
 pub type Forms = Box<dyn Fn(&str) -> Option<String>>;
 
+/// A file or folder that is dragged to other programs.
+#[non_exhaustive]
+#[derive(Clone)]
+pub struct Gift {
+    pub name: String,
+    pub folder: bool,
+    pub size: u64,
+    /// It is on this computer. None: it is on a server, and [`bring`](Gift::bring) gets it when it is wanted.
+    pub path: Option<PathBuf>,
+    /// "file:///home/me/a.txt" or "sftp://server/a.txt"
+    pub uri: String,
+    item: shellship_model::jobs::Item,
+}
+
+impl Gift {
+    pub(crate) fn of(i: &shellship_model::jobs::Item) -> Gift {
+        let path = if let Location::Local(p) = &i.src { Some(p.clone()) } else { None };
+        Gift { name: i.target_name.clone(), folder: i.is_dir, size: i.size, path, uri: i.src.uri(), item: i.clone() }
+    }
+
+    /// Copy it into the folder `to` of this computer as `name`, which nothing there has. It is among the transfers, and `done`
+    /// hears how it ended.
+    pub fn bring(&self, to: &Path, name: &str, done: impl FnOnce(Result<(), String>) + 'static) {
+        use shellship_model::jobs::{self, Op, State};
+        let item = shellship_model::jobs::Item { target_name: name.into(), ..self.item.clone() };
+        let job = jobs::add(Op::Copy, vec![item], Some(Location::Local(to.into())), false);
+        let done = std::cell::Cell::new(Some(done));
+        jobs::listen(move || {
+            let end = match &*job.state.borrow() {
+                State::Done => Ok(()),
+                State::Failed(e) => Err(e.to_string()),
+                State::Stopped => Err(String::new()),
+                _ => return true,
+            };
+            if let Some(done) = done.take() {
+                done(end);
+            }
+            false
+        });
+    }
+}
+
+/// Copy all of these into the folder `to` of this computer. It asks about names that are taken.
+pub fn bring_all(all: Vec<Gift>, to: &Path) {
+    let names = std::fs::read_dir(to).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    crate::files::transfer(all.into_iter().map(|g| g.item).collect(), &Location::Local(to.into()), names, false, None);
+}
+
 pub trait System: Send + Sync {
     /// Of a text, and of one that says less, in pixels.
     fn text_sizes(&self) -> (f32, f32);
@@ -92,8 +140,9 @@ pub trait System: Send + Sync {
     fn read_clipboard(&self, then: Box<dyn FnOnce(Forms)>);
     fn clear_clipboard(&self);
 
-    /// Give files to other programs: the button is held, and the pointer has left the window.
-    fn drag(&self, files: Vec<PathBuf>) -> Result<(), String>;
+    /// Give files to other programs: the button is held, and the pointer has left the window. `ended` is called once when they are
+    /// let go, wherever that is. The window takes them back as those of another program.
+    fn drag(&self, all: Vec<Gift>, ended: Box<dyn FnOnce()>) -> Result<(), String>;
 
     /// Let the user choose a file or a folder. `from`: the folder to begin in.
     fn choose(&self, title: &str, folder: bool, from: Option<&Path>) -> LocalFuture<Option<PathBuf>>;

@@ -18,8 +18,8 @@ same() { # what, two trees
     esac
     # What only the other one of the two compiles.
     local own=crates/shellship-desktop/src/system
-    [ "$1" != windows ] || out+=(":(exclude)$own/macos.rs" ":(exclude)$own/mac_window.rs")
-    [ "$1" != mac ] || out+=(":(exclude)$own/windows.rs")
+    [ "$1" != windows ] || out+=(':(exclude)crates/shellship-desktop/examples/on-the-mac.rs' ":(exclude)$own/macos.rs" ":(exclude)$own/mac_window.rs" ":(exclude)$own/mac_drag.rs")
+    [ "$1" != mac ] || out+=(":(exclude)$own/windows.rs" ":(exclude)$own/windows_drag.rs")
     git diff --quiet "$2" "$3" -- . "${out[@]}"
 }
 case ${1:-} in

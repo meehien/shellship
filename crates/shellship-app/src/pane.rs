@@ -13,6 +13,7 @@ use crate::layout::{self, class};
 use crate::list::{Hits, Keeper, List};
 use crate::menu::Menus;
 use crate::rows::some;
+use crate::system::Ours;
 use crate::window::{held_in, name as name_of};
 use crate::{icons, theme};
 
@@ -62,6 +63,8 @@ pub struct Pane {
     /// All of them in a line.
     columns_view: gtk::ScrolledWindow,
     now: RefCell<Option<draw::Pane>>,
+    /// The line that is drawn as the target of a drop.
+    into: glib::WeakRef<gtk::Widget>,
     ticks: Cell<(i32, i32)>,
     text: Cell<Option<Colour>>,
     /// What the toolkit says now comes from here.
@@ -105,6 +108,11 @@ impl Side {
             drag: None,
         });
     }
+}
+
+/// What is dropped, on this computer. None: it is ours.
+fn paths(what: &glib::Value) -> Option<Vec<std::path::PathBuf>> {
+    what.get::<gdk::FileList>().ok().map(|all| all.files().iter().filter_map(|f| f.path()).collect())
 }
 
 fn scrolled(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
@@ -230,6 +238,7 @@ impl Pane {
             after,
             columns_view,
             now: RefCell::default(),
+            into: glib::WeakRef::new(),
             ticks: Cell::default(),
             text: Cell::default(),
             drawing: Cell::default(),
@@ -470,14 +479,89 @@ impl Pane {
             glib::Propagation::Stop
         });
         self.pages.add_controller(menu);
-        let drop = gtk::DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::COPY);
-        drop.connect_drop(|t, files, x, y| {
-            let (Some(w), Ok(files)) = (t.widget(), files.get::<gdk::FileList>()) else { return false };
-            let all: Vec<_> = files.files().iter().filter_map(|f| f.path()).collect();
-            user::drop_files(&all, layout::at(&w, x, y), false);
-            !all.is_empty()
+        self.pages.add_controller(self.dropped());
+    }
+
+    /// Files are let go here: those of another program, or ours that the system drags.
+    fn dropped(self: &Rc<Self>) -> gtk::DropTarget {
+        let drop = gtk::DropTarget::new(glib::Type::INVALID, gdk::DragAction::COPY | gdk::DragAction::MOVE);
+        drop.set_types(&[Ours::static_type(), gdk::FileList::static_type()]);
+        // To know before it is let go that there are files among what comes.
+        drop.set_preload(true);
+        let none = Rc::new(Cell::new(false));
+        let k = none.clone();
+        drop.connect_value_notify(move |t| k.set(t.value().and_then(|v| paths(&v)).is_some_and(|p| p.is_empty())));
+        // The place in the window of what is over the list.
+        let last = Rc::new(Cell::new(None));
+        let l = last.clone();
+        let over = move |t: &gtk::DropTarget, x, y| {
+            let at = t.widget().filter(|_| !none.get()).map(|w| layout::at(&w, x, y));
+            l.set(at);
+            let offered = t.current_drop().map_or(gdk::DragAction::empty(), |d| d.actions());
+            match user::over(None, at) {
+                false => gdk::DragAction::empty(),
+                true if offered.contains(gdk::DragAction::COPY) => gdk::DragAction::COPY,
+                true => gdk::DragAction::MOVE,
+            }
+        };
+        drop.connect_enter(over.clone());
+        drop.connect_motion(over);
+        let l = last.clone();
+        drop.connect_leave(move |_| {
+            l.take();
+            user::over(None, None);
         });
-        self.pages.add_controller(drop);
+        let l = last.clone();
+        drop.connect_drop(move |t, what, x, y| {
+            l.take();
+            let (Some(w), files) = (t.widget(), paths(what)) else { return false };
+            what.get::<Ours>().iter().for_each(|o| o.0.set(true));
+            // The other side offers only to move while Shift is held; ours only copies for other programs.
+            let shift = match &files {
+                Some(_) => t.current_drop().is_some_and(|d| d.actions() == gdk::DragAction::MOVE),
+                None => w.display().default_seat().and_then(|s| s.keyboard()).is_some_and(|k| k.modifier_state().contains(gdk::ModifierType::SHIFT_MASK)),
+            };
+            user::drop_files(files.as_deref().unwrap_or_default(), layout::at(&w, x, y), shift);
+            files.is_none_or(|f| !f.is_empty())
+        });
+        // GTK scrolls the list near its edges, below a pointer that rests.
+        for bar in [self.files.vadjustment(), self.grid.vadjustment(), self.here.vadjustment()].into_iter().flatten() {
+            let (weak, last) = (Rc::downgrade(self), last.clone());
+            bar.connect_value_changed(move |_| {
+                let Some(p) = weak.upgrade().filter(|_| last.get().is_some()) else { return };
+                let (last, placed) = (last.clone(), Cell::new(false));
+                p.pages.clone().add_tick_callback(move |_, _| {
+                    // The first call is before the rows have their places.
+                    if !placed.replace(true) {
+                        return glib::ControlFlow::Continue;
+                    }
+                    if last.get().is_some() {
+                        user::over(None, last.get());
+                        p.mark(p.now.borrow().as_ref().and_then(|p| p.into));
+                    }
+                    glib::ControlFlow::Break
+                });
+            });
+        }
+        drop
+    }
+
+    /// The row at a place of the window.
+    pub fn row_at(&self, (x, y): (f32, f32)) -> Option<usize> {
+        let view = self.keyboard.view()?;
+        let at = view.root()?.compute_point(&view, &gtk::graphene::Point::new(x, y))?;
+        self.list.at(&view, at.x().into(), at.y().into())
+    }
+
+    /// Draw the row where files would go into. GTK uses the lines again for other rows.
+    fn mark(&self, row: Option<usize>) {
+        let line = row.zip(self.keyboard.view()).and_then(|(row, view)| self.list.line(&view, row));
+        let was = self.into.upgrade();
+        if was != line {
+            was.iter().for_each(|w| class(w, "into", false));
+            line.iter().for_each(|w| class(w, "into", true));
+            self.into.set(line.as_ref());
+        }
     }
 
     /// Where the menu opens that a key asks for: below the row of the keyboard.
@@ -614,7 +698,7 @@ impl Pane {
     fn draw(self: &Rc<Self>, p: &draw::Pane, was: Option<&draw::Pane>) {
         let draw::Pane {
             tabs, crumbs, columns, rows, active, mode, row_height, icon_size, zebra, status_bar, name_width, state, message, message_icon, ways,
-            empty, editing, path, filtering, filter, before, after, drop, made: _,
+            empty, editing, path, filtering, filter, before, after, drop, into, made: _,
         } = p;
         self.names.set(*name_width);
         self.size.set(*icon_size as i32);
@@ -680,6 +764,7 @@ impl Pane {
             self.filter.grab_focus();
             self.filter.set_position(-1);
         }
+        self.mark(*into);
     }
 
     /// The rows of a view that nobody sees are not made: only the one that is shown has the model.

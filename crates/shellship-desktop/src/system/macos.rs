@@ -5,6 +5,7 @@ use std::process::{Command, Stdio};
 use slint::winit_030::winit::platform::macos::WindowAttributesExtMacOS;
 use shellship_ui::system::{Program, home, shell_quote};
 
+pub use super::mac_drag::drag;
 pub use super::mac_window::{dress, dress_beside, menus, zoomed};
 pub use super::store::{keep_secret, secret};
 
@@ -118,20 +119,10 @@ pub fn complain(text: &str) {
     let _ = Command::new("/usr/bin/osascript").args(["-e", &script]).stdin(Stdio::null()).status();
 }
 
-/// The window hears where the pointer is.
-pub fn pointer() -> Option<(i32, i32)> {
-    None
-}
-
 /// Files on the clipboard of macOS are always copied; within ShellShip its own note says more.
 pub fn mark_cut() {}
 pub fn is_cut() -> bool {
     false
-}
-
-/// Give files to another program: it takes them where the button is let go.
-pub fn drag(window: &impl slint::winit_030::winit::raw_window_handle::HasWindowHandle, files: Vec<PathBuf>) -> Result<(), String> {
-    drag::start_drag(window, drag::DragItem::Files(files), drag::Image::Raw(include_bytes!("../../icon.png").to_vec()), |_, _| {}, drag::Options::default()).map_err(|e| e.to_string())
 }
 
 /// The disks that are there.

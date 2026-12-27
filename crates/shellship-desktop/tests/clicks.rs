@@ -36,6 +36,72 @@ fn drag(s: &Stage, from: (f32, f32), to: (f32, f32)) {
     stage::settle();
 }
 
+fn files_into_folders(s: &Stage) {
+    use shellship_model::vfs::Location;
+    let a = app();
+    // A row of a pane, by its name.
+    let row = |pane: usize, name: &str| {
+        let _ = s.draw();
+        let middle = window().ui.get_area_x() + window().ui.get_area_width() * a.share();
+        let all = window().ui.root_element().query_descendants().match_accessible_role(AccessibleRole::ListItem).find_all();
+        let e = all.into_iter().find(|e| e.accessible_label().as_deref() == Some(name) && (e.absolute_position().x >= middle) == (pane == 1) && e.size().width > 1.0);
+        let e = e.unwrap_or_else(|| panic!("no {name} in pane {pane}"));
+        (e.absolute_position().x + 60.0_f32.min(e.size().width / 2.0), e.absolute_position().y + e.size().height / 2.0)
+    };
+    let [l, r] = a.panes();
+    let dir = |p: &shellship_ui::inside::pane::Pane| if let Location::Local(d) = p.tab().loc() { d } else { panic!("a local folder") };
+    let (left, right) = (dir(&l), dir(&r));
+    for mode in ["list", "icons", "columns"] {
+        for n in 0..2 {
+            a.activate(n);
+            stage::settle();
+            shellship_model::views::set(&a.tab().loc(), "mode", mode);
+            stage::settle();
+        }
+        let (inside, over) = (format!("inside-{mode}"), format!("over-{mode}"));
+        for d in [left.join(&inside), right.join(&over)] {
+            std::fs::create_dir(&d).unwrap();
+        }
+        let file = format!("dragged-{mode}.txt");
+        std::fs::write(left.join(&file), mode).unwrap();
+        l.tab().browser.reload();
+        r.tab().browser.reload();
+        stage::settle();
+        drag(s, row(0, &file), row(0, &inside));
+        drag(s, row(0, &file), row(1, &over));
+        // Of another program, and a place beside the rows.
+        let (x, y) = row(1, &over);
+        shellship_ui::user::drop_files(&[left.join("readme.txt")], (x, y), false);
+        stage::settle();
+        for (d, n) in [(left.join(&inside), &file), (right.join(&over), &file), (right.join(&over), &"readme.txt".to_string())] {
+            until(&format!("{n} in {}", d.display()), || d.join(n).exists());
+        }
+        assert!(left.join(&file).exists(), "{mode}: it was copied");
+        assert!(left == right || !right.join(&file).exists(), "{mode}: into the folder, and only there: {} {}", left.display(), right.display());
+        assert_eq!(window().ui.get_pane1().into, -1, "nothing is marked any more");
+        for d in [left.join(&inside), right.join(&over)] {
+            std::fs::remove_dir_all(d).unwrap();
+        }
+        std::fs::remove_file(left.join(&file)).unwrap();
+    }
+    for n in 0..2 {
+        a.activate(n);
+        shellship_model::views::set(&a.tab().loc(), "mode", "list");
+    }
+    l.tab().browser.reload();
+    r.tab().browser.reload();
+    stage::settle();
+}
+
+/// A transfer takes a moment.
+fn until(what: &str, done: impl Fn() -> bool) {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while !done() {
+        assert!(std::time::Instant::now() < end, "{what}");
+        stage::settle();
+    }
+}
+
 /// The last one is on top.
 fn button(label: &str) -> ElementHandle {
     let found = |e: &ElementHandle| e.accessible_label().is_some_and(|l| l == label) && e.size().width > 1.0 && e.computed_opacity() > 0.01;
@@ -205,6 +271,9 @@ fn everything_is_pressed_where_it_is() {
         assert_eq!((count(&l), count(&r)), (1, right + 2), "a pane keeps one");
     }
     stage::clear();
+
+    // Files go to the pane or into the folder where they are let go, also into one beside them.
+    files_into_folders(&s);
 
     // The menu of the toolbar changes what its buttons show, for one of them and for all.
     let wide = || button("Terminal").size().width > 60.0;

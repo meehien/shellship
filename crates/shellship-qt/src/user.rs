@@ -142,16 +142,13 @@ pub extern "C" fn user_side_row(p: usize, column: isize, row: usize, twice: bool
 pub extern "C" fn user_lift(p: usize, row: usize) {
     user::lift(p, row);
 }
-/// `from`: the pane that it is of, or below 0. `at` is null for what has left the pane.
+/// `from`: the pane that a tab is of, or below 0 for files. `at` is null for what has left the pane.
 #[unsafe(no_mangle)]
 pub extern "C" fn user_over(from: isize, at: *const At) -> bool {
     // SAFETY: C++ gives a place that lives during the call, or null.
     user::over(some(from), unsafe { at.as_ref() }.map(|a| (*a).into()))
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn user_drop(at: At, shift: bool) {
-    user::drop(at.into(), shift);
-}
+/// Without `files`: those that are dragged from here.
 #[unsafe(no_mangle)]
 pub extern "C" fn user_drop_files(files: List<Text>, at: At, shift: bool) {
     let all: Vec<_> = files.all().iter().map(Text::path).collect();

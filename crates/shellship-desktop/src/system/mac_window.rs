@@ -292,7 +292,7 @@ fn follow_quit(mtm: MainThreadMarker) {
 
 // ---- the title bar -----------------------------------------------------------------------------
 
-fn native(window: &Window) -> Option<Retained<NSWindow>> {
+pub(super) fn native(window: &impl HasWindowHandle) -> Option<Retained<NSWindow>> {
     let RawWindowHandle::AppKit(h) = window.window_handle().ok()?.as_raw() else { return None };
     // SAFETY: the view lives as long as the window, and this is its thread.
     unsafe { h.ns_view.cast::<NSView>().as_ref() }.window()
@@ -304,6 +304,7 @@ const TOOLBAR: f32 = 50.0;
 pub fn dress(window: &Window, bar: Bar) {
     let (Some(w), Some(mtm)) = (native(window), MainThreadMarker::new()) else { return };
     clicks(&w);
+    super::mac_drag::accept(&w);
     let ours = matches!(bar, Bar::Ours(_));
     let mask = w.styleMask();
     let full = NSWindowStyleMask::FullSizeContentView;
@@ -380,6 +381,8 @@ fn single(e: &NSEvent) -> *mut NSEvent {
 pub fn dress_beside(window: &Window, dark: bool, bar: Colour, _text: Colour) {
     window.set_theme(Some(if dark { Theme::Dark } else { Theme::Light }));
     let Some(w) = native(window) else { return };
+    // Files go to the main one. winit would show that they can be let go here.
+    w.unregisterDraggedTypes();
     let c = |v: u8| f64::from(v) / 255.0;
     w.setTitlebarAppearsTransparent(true);
     w.setBackgroundColor(Some(&NSColor::colorWithSRGBRed_green_blue_alpha(c(bar.r), c(bar.g), c(bar.b), 1.0)));

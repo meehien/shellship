@@ -21,12 +21,13 @@ use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi, Sys
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass, SEE_MASK_CLASSNAME, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, SHLoadIndirectString, ShellExecuteExW, ShellExecuteW};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DestroyIcon, GetClientRect, GetCursorPos, HICON, HTMAXBUTTON, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_DEFAULTCOLOR, LoadImageW, SM_CXICON, SM_CXSMICON, SendMessageW, WM_DPICHANGED, WM_SETICON, IsZoomed, MB_ICONERROR, MessageBoxW, SW_SHOWNORMAL, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, NONCLIENTMETRICSW, SPI_GETNONCLIENTMETRICS, SPI_GETSCREENREADER, SystemParametersInfoW, WM_GETOBJECT,
+    DestroyIcon, GetClientRect, HICON, HTMAXBUTTON, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_DEFAULTCOLOR, LoadImageW, SM_CXICON, SM_CXSMICON, SendMessageW, WM_DPICHANGED, WM_SETICON, IsZoomed, MB_ICONERROR, MessageBoxW, SW_SHOWNORMAL, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, NONCLIENTMETRICSW, SPI_GETNONCLIENTMETRICS, SPI_GETSCREENREADER, SystemParametersInfoW, WM_GETOBJECT,
 };
 
 use crate::top::Bar;
 
 pub use super::store::{keep_secret, secret};
+pub use super::windows_drag::drag;
 
 /// Where passwords go, in the text of a checkbox.
 pub const STORE: &str = "Credential Manager";
@@ -60,6 +61,7 @@ pub fn start() {
     if let Ok(s) = windows_native_keyring_store::Store::new() {
         keyring_core::set_default_store(s);
     }
+    super::windows_drag::tidy();
 }
 
 fn wide(s: impl AsRef<OsStr>) -> Vec<u16> {
@@ -119,13 +121,6 @@ pub fn complain(message: &str) {
     unsafe { MessageBoxW(null_mut(), text.as_ptr(), title.as_ptr(), MB_ICONERROR) };
 }
 
-/// Where the pointer is on the screen.
-pub fn pointer() -> Option<(i32, i32)> {
-    let mut p = POINT { x: 0, y: 0 };
-    // SAFETY: it writes only `p`.
-    (unsafe { GetCursorPos(&mut p) } != 0).then_some((p.x, p.y))
-}
-
 /// Apps are to be dark.
 pub fn dark() -> bool {
     let (key, name) = (wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"), wide("AppsUseLightTheme"));
@@ -156,6 +151,7 @@ pub fn dress(window: &Window, bar: Bar) {
         // SAFETY: the window is of this thread. A second call changes nothing.
         unsafe { SetWindowSubclass(h.hwnd.get() as HWND, Some(title), 1, 0) };
         own_icons(h.hwnd.get() as HWND);
+        super::windows_drag::listen(h.hwnd.get());
     }
 }
 
@@ -470,11 +466,6 @@ pub fn is_cut() -> bool {
         GlobalUnlock(m);
         on
     }
-}
-
-/// Give files to another program: it takes them where the button is let go.
-pub fn drag(window: &impl slint::winit_030::winit::raw_window_handle::HasWindowHandle, files: Vec<PathBuf>) -> Result<(), String> {
-    drag::start_drag(window, drag::DragItem::Files(files), drag::Image::Raw(include_bytes!("../../icon.ico").to_vec()), |_, _| {}, drag::Options::default()).map_err(|e| e.to_string())
 }
 
 /// The drives, with their names.

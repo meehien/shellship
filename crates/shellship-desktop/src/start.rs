@@ -1,8 +1,7 @@
 //! From the start of the program to its loop.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::ffi::OsString;
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -84,13 +83,7 @@ pub fn program(open: impl IntoIterator<Item = OsString>) -> Result<(), slint::Pl
     w.ui.hide()
 }
 
-thread_local! {
-    /// Files that are being dropped: each comes with an event of its own.
-    static DROPPED: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
-    static POINTER: Cell<(f64, f64)> = const { Cell::new((0.0, 0.0)) };
-}
-
-/// What Slint does not pass on: files from other programs, and light or dark.
+/// What Slint does not pass on.
 pub fn heard(e: &WindowEvent) {
     tip(&open_window().ui, e);
     match e {
@@ -98,16 +91,6 @@ pub fn heard(e: &WindowEvent) {
         WindowEvent::ThemeChanged(t) => shellship_ui::set_dark(*t == Theme::Dark),
         WindowEvent::RedrawRequested => open_window().ready(),
         WindowEvent::Resized(_) => slint::Timer::single_shot(Duration::ZERO, top::resized),
-        WindowEvent::CursorMoved { position, .. } => POINTER.set((position.x, position.y)),
-        WindowEvent::DroppedFile(path) => {
-            let first = DROPPED.with_borrow_mut(|d| {
-                d.push(path.clone());
-                d.len() == 1
-            });
-            if first {
-                slint::Timer::single_shot(Duration::ZERO, take_dropped);
-            }
-        }
         _ => {}
     }
 }
@@ -161,18 +144,4 @@ where
         }
         _ => {}
     }
-}
-
-fn take_dropped() {
-    let files = DROPPED.take();
-    let w = open_window();
-    let w = w.ui.window();
-    // While files are dragged Windows tells the window nothing about the pointer.
-    let inner = w.with_winit_window(|w| w.inner_position().ok()).flatten();
-    let (x, y) = match (system::pointer(), inner) {
-        (Some((x, y)), Some(at)) => (f64::from(x - at.x), f64::from(y - at.y)),
-        _ => POINTER.get(),
-    };
-    let scale = w.scale_factor();
-    user::drop_files(&files, (x as f32 / scale, y as f32 / scale), false);
 }

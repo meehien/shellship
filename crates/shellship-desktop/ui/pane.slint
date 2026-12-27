@@ -142,6 +142,8 @@ component FileRow inherits Rectangle {
     in property <bool> zebra;
     in property <length> icon-size;
     in property <length> name-width;
+    // Files are over this folder.
+    in property <bool> into;
     property <color> fg: e.selected && active ? C.on-accent : e.dim ? C.secondary : C.text;
     background: e.header ? C.window : e.selected ? (active ? C.accent : C.other-selection) : zebra && mod(n, 2) == 1 ? C.zebra : transparent;
     accessible-role: list-item;
@@ -153,6 +155,7 @@ component FileRow inherits Rectangle {
     accessible-action-default => { Act.open(pane, n); }
     // The keyboard is here.
     if e.current && active && !e.selected: Rectangle { border-width: 1px; border-color: C.accent-text; }
+    if into: Rectangle { border-width: 2px; border-color: C.accent-text; background: C.accent.transparentize(0.88); }
     // The title of a group has the whole line.
     if e.header: HorizontalLayout {
         padding-left: 1.5 * M.unit;
@@ -305,6 +308,23 @@ export component PaneView inherits Rectangle {
     in property <length> taken;
     in property <int> n;
     clip: true;
+    // How far the list is scrolled; it is not there in each state.
+    property <length> scrolled;
+    // The row at a place of the window, or -1.
+    public pure function row-at(wx: length, wy: length) -> int {
+        if (p.state != "" || !root.visible) { return -1; }
+        return row-in(wx - root.absolute-position.x, wy - root.absolute-position.y - body.y - (p.mode == "list" ? 24px : 0px));
+    }
+    pure function row-in(x: length, y: length) -> int {
+        if (x < 0 || x > root.width || y < 0 || y > body.height - (p.mode == "list" ? 24px : 0px)) { return -1; }
+        // The folders beside this one have a quarter each.
+        if (p.mode == "columns" && (x < root.width / 4 || x > root.width * 3 / 4)) { return -1; }
+        return known(p.mode != "icons" ? floor((y - scrolled) / p.row-height)
+            : x < M.unit || x >= M.unit + per * 116px ? -1 : floor((y - scrolled) / 96px) * per + floor((x - M.unit) / 116px));
+    }
+    pure function known(i: int) -> int { return i < p.rows.length ? i : -1; }
+    // Icons in a line
+    property <int> per: max(1, floor((root.width - 14px) / 116px));
 
     changed width => { Act.pane-size(n, self.width, body.height); }
     init => { Act.pane-size(n, self.width, body.height); }
@@ -436,6 +456,8 @@ export component PaneView inherits Rectangle {
                         horizontal-stretch: 1;
                         property <int> tick: spot.scroll-tick;
                         property <int> top: spot.top-tick;
+                        init => { root.scrolled = 0; }
+                        changed content-y => { root.scrolled = self.content-y; }
                         function show() {
                             if (spot.scroll-row * p.row-height + self.content-y < 0) { self.content-y = -spot.scroll-row * p.row-height; }
                             else if ((spot.scroll-row + 1) * p.row-height + self.content-y > self.visible-height) { self.content-y = min(0px, self.visible-height - (spot.scroll-row + 1) * p.row-height); }
@@ -451,6 +473,7 @@ export component PaneView inherits Rectangle {
                             active: p.active;
                             zebra: p.zebra;
                             icon-size: p.icon-size;
+                            into: p.into == i;
                             name-width: p.mode == "list" ? p.name-width : root.width / 2 - 2px;
                         }
                     }
@@ -458,7 +481,9 @@ export component PaneView inherits Rectangle {
                     if p.mode == "columns": SideList { width: root.width / 4; rows: p.after; pane: root.n; column: -1; row-height: p.row-height; }
                 }
                 if p.mode == "icons": grid := ListView {
-                    property <int> per: max(1, floor((root.width - 14px) / 116px));
+                    property <int> per: root.per;
+                    init => { root.scrolled = 0; }
+                    changed content-y => { root.scrolled = self.content-y; }
                     property <int> tick: spot.scroll-tick;
                     property <int> top: spot.top-tick;
                     changed top => { self.content-y = 0; }
@@ -490,7 +515,7 @@ export component PaneView inherits Rectangle {
                                     accessible-expandable: e.header;
                                     accessible-expanded: e.open;
                                     accessible-action-default => { Act.open(root.n, i); }
-                                    border-width: e.current && p.active && !e.selected ? 1px : 0;
+                                    border-width: p.into == i ? 2px : e.current && p.active && !e.selected ? 1px : 0;
                                     border-color: C.accent-text;
                                     Picture { y: 6px; name: e.icon; size: 48px; tone: e.selected && p.active ? C.on-accent : C.icon; }
                                     Label {

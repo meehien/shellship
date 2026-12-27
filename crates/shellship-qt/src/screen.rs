@@ -57,6 +57,9 @@ impl Screen for Window {
     }
     /// Qt drags by itself.
     fn drag(&self, _: Option<&Drag>) {}
+    fn row_at(&self, p: usize, at: (f32, f32)) -> Option<usize> {
+        usize::try_from((host().row_at)(p, bridge::At { x: at.0, y: at.1 })).ok()
+    }
 
     fn menu(&self, m: MenuRequest) {
         (host().menu)(bridge::MenuRequest { items: menus::source(&m.items), at: bridge::At { x: m.at.0, y: m.at.1 }, above: m.above, width: m.width });

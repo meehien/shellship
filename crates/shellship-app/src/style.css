@@ -340,7 +340,9 @@ row.shellship-note { padding: 0; }
 .shellship-tb-separator-chip { min-width: 1px; min-height: 22px; background-color: var(--shellship-faint); margin: 0 12px; }
 
 /* ---- drag and drop ------------------------------------------------------------ */
-.shellship-pane stack.drop { box-shadow: inset 0 0 0 2px var(--accent-bg-color); }
+.shellship-pane stack.drop { outline: 2px solid var(--accent-bg-color); outline-offset: -2px; }
+/* The line inside shows it on a selected row too. */
+.shellship-pane row.into, .shellship-pane child.into { outline: 2px solid var(--accent-bg-color); outline-offset: -2px; box-shadow: inset 0 0 0 3px var(--view-bg-color); }
 
 .shellship-before { box-shadow: inset 0 2px var(--accent-bg-color); }
 .shellship-behind { box-shadow: inset 0 -2px var(--accent-bg-color); }

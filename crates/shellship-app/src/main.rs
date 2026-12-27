@@ -4,6 +4,7 @@ mod bars;
 mod bottom;
 mod cards;
 mod decor;
+mod extract;
 mod form;
 mod icons;
 mod keyring;

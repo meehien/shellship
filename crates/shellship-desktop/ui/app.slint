@@ -205,6 +205,8 @@ export component AppWindow inherits Window {
     in property <bool> summary-busy;
     // The pane in whose status bar it is.
     in property <int> summary-at;
+    // The row of a pane at a place of the window, or -1.
+    public pure function row-at(n: int, x: length, y: length) -> int { return n == 0 ? first-pane.row-at(x, y) : second-pane.row-at(x, y); }
     in property <Btn> summary-jobs;
     in property <Btn> summary-saved;
     in property <bool> has-saved;
@@ -285,7 +287,7 @@ export component AppWindow inherits Window {
                     property <bool> side: root.panes == "side";
                     property <bool> one: root.panes == "one";
                     property <length> first: round((side ? self.width : self.height) * root.share / 1px) * 1px;
-                    PaneView {
+                    first-pane := PaneView {
                         n: 0;
                         p: root.pane0;
                         spot: root.spot0;
@@ -296,7 +298,7 @@ export component AppWindow inherits Window {
                         width: area.side ? area.first : area.width;
                         height: area.side || area.one ? area.height : area.first;
                     }
-                    PaneView {
+                    second-pane := PaneView {
                         n: 1;
                         p: root.pane1;
                         spot: root.spot1;

@@ -35,8 +35,10 @@ public:
     float textWidth(const QString &text, bridge::ListText of) const;
     // What a cell needs for more than its text.
     int besideText(bool picture) const;
-    // Files of the pane whose row is being dragged; empty when they are not on this computer.
-    static void drag(bridge::List<bridge::Text> files);
+    // Files of the pane whose row is being dragged; `served`: some are on a server.
+    static void drag(bridge::List<bridge::Text> uris, bool served);
+    // The row at a place of the window; below 0: none.
+    int rowAt(const bridge::At &at) const;
     // For the check of the layout: what is drawn of a tab.
     Q_INVOKABLE QRect tabShape(int tab) const;
 

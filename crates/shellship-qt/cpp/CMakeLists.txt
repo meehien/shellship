@@ -34,7 +34,7 @@ add_custom_target(shellship_rust
     BYPRODUCTS "${SHELLSHIP_RUST_LIB}" "${SHELLSHIP_BRIDGE}"
     USES_TERMINAL)
 
-add_executable(shellship-qt main.cpp appservice.cpp desktop.cpp keyring.cpp window.cpp windowtop.cpp toolbar.cpp buttonmenu.cpp pane.cpp rows.cpp sidebar.cpp bottom.cpp frame.cpp formrow.cpp chips.cpp style.cpp look.cpp layout.cpp)
+add_executable(shellship-qt main.cpp appservice.cpp extract.cpp desktop.cpp keyring.cpp window.cpp windowtop.cpp toolbar.cpp buttonmenu.cpp pane.cpp rows.cpp sidebar.cpp bottom.cpp frame.cpp formrow.cpp chips.cpp style.cpp look.cpp layout.cpp)
 target_include_directories(shellship-qt PRIVATE "${SHELLSHIP_TARGET_DIR}/release/include")
 # A kind of row, button or place that is not drawn does not compile.
 target_compile_options(shellship-qt PRIVATE -Werror=switch -Werror=return-type)

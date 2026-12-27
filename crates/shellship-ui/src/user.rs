@@ -280,22 +280,23 @@ user! {
         files::dragged(p, row, at.0, at.1, shift);
     }
 
-    /// The same where the toolkit drags: `row` is on its way until this returns.
+    /// The same where the toolkit drags: `row` is on its way until the system says that it has ended.
     fn lift(p: usize, row: usize) {
         files::lift(p, row);
     }
 
-    /// Where the toolkit drags: its files or its tab, or files of another program (`from`: None), are over this place. None:
-    /// they have left the window. True: the pane there takes them, and says so ([`Pane::drop`](crate::draw::Pane)).
-    fn over(from: Option<usize>, at: Option<At>) -> bool {
-        files::over(from, at)
+    /// Where the toolkit or the system drags: files of ours or of another program are over this place, or a tab of the pane `tab`.
+    /// None: they have left the window. True: the pane or the folder there takes them, and says so ([`Pane::drop`](crate::draw::Pane)).
+    fn over(tab: Option<usize>, at: Option<At>) -> bool {
+        files::over(tab, at)
     }
 
     fn drop(at: At, shift: bool) {
         files::dropped(at.0, at.1, shift);
     }
 
-    /// Files of another program were dropped on the window. With Shift they are moved.
+    /// The system has let go of files on the window: of another program, or of ours (then `all` can be empty). With Shift they
+    /// are moved.
     fn drop_files(all: &[std::path::PathBuf], at: At, shift: bool) {
         files::dropped_files(all, at.0, at.1, shift);
     }

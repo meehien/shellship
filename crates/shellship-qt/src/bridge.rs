@@ -171,6 +171,8 @@ pub struct Pane {
     pub before: List<List<Entry>>,
     pub after: List<Entry>,
     pub drop: bool,
+    /// Below 0: none.
+    pub into: isize,
 }
 
 #[repr(C)]
@@ -540,6 +542,13 @@ macro_rules! perhaps {
 }
 perhaps!(Btn, Find, Then, Tool);
 
+impl Give for Option<usize> {
+    type C = isize;
+    fn give(&self, _: &Hold) -> isize {
+        self.map_or(-1, |n| n as isize)
+    }
+}
+
 impl Give for Option<Vec<draw::Side>> {
     type C = List<Side>;
     fn give(&self, h: &Hold) -> List<Side> {
@@ -628,7 +637,7 @@ same! {
     Entry { name, icon, cells, tags, sign, sign_colour, tip, header, open, selected, current, dim, made: _ }
     Pane {
         tabs, crumbs, columns, rows, active, mode, row_height, icon_size, zebra, status_bar, name_width: _, state, message,
-        message_icon, ways, empty, editing, path, filtering, filter, before, after, drop, made: _
+        message_icon, ways, empty, editing, path, filtering, filter, before, after, drop, into, made: _
     }
     Spot { status, scroll_tick, scroll_row, top_tick, made: _ }
     Cell { label, on, part, tip, enabled, made: _ }
@@ -765,6 +774,8 @@ pub struct Host {
     pub frame_room: extern "C" fn() -> At,
     /// Where the two panes are in it.
     pub area: extern "C" fn() -> Area,
+    /// Below 0: there is none.
+    pub row_at: extern "C" fn(p: usize, at: At) -> isize,
     pub is_maximized: extern "C" fn() -> bool,
     pub can_draw: extern "C" fn(file: Text) -> bool,
 
@@ -786,8 +797,8 @@ pub struct Host {
     pub offer: extern "C" fn(forms: List<Pair>, files: List<Text>, text: Text, cut: bool) -> bool,
     pub clipboard: extern "C" fn(form: Text, to: *mut c_void, take: Take),
     pub clear_clipboard: extern "C" fn(),
-    /// Returns when they were dropped, or not.
-    pub drag_files: extern "C" fn(files: List<Text>),
+    /// Returns when it is over. `served`: some are on a server.
+    pub drag_files: extern "C" fn(uris: List<Text>, served: bool),
     /// The answer is a file, or null.
     pub choose: extern "C" fn(req: u64, title: Text, folder: bool, from: Text),
     pub save: extern "C" fn(req: u64, title: Text, name: Text),

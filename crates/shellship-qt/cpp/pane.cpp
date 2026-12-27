@@ -3,7 +3,6 @@
 #include <QApplication>
 #include <QBoxLayout>
 #include <QDrag>
-#include <QFile>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
@@ -21,6 +20,7 @@
 #include <QTreeView>
 #include <QUrl>
 
+#include "extract.h"
 #include "layout.h"
 #include "look.h"
 #include "rows.h"
@@ -76,7 +76,7 @@ QStringList files(const QMimeData *data) {
     return all;
 }
 
-const QString TabMime = QStringLiteral("application/x-shellship-tab"), ItemsMime = QStringLiteral("application/x-shellship-items");
+const QString TabMime = QStringLiteral("application/x-shellship-tab");
 
 // What is on its way: a tab of a pane, or its files, taken at a place of their list.
 struct {
@@ -653,10 +653,6 @@ void Pane::show(const bridge::Pane &p, const bridge::Spot &s) {
         m_tabs->update();
     }
     showPath(p);
-    if (m_drop->isVisible() != p.drop) {
-        m_drop->setGeometry(rect());
-        m_drop->setVisible(p.drop);
-    }
 
     if (m_filter->text() != QString(p.filter))
         m_filter->setText(p.filter);
@@ -725,6 +721,13 @@ void Pane::show(const bridge::Pane &p, const bridge::Spot &s) {
     if (std::exchange(m_scrollTick, s.scroll_tick) != s.scroll_tick)
         view()->scrollTo(m_rows->index(m_current, 0));
     tellSize();
+    // Around the pane, or the row that files would go into.
+    const QWidget *port = view()->viewport();
+    QRect into = p.into < 0 ? QRect() : view()->visualRect(m_rows->index(int(p.into), 0));
+    if (view() == m_list)
+        into = QRect(0, into.y(), port->width(), into.height());
+    m_drop->setGeometry(p.into < 0 ? rect() : (into & port->rect()).translated(port->mapTo(this, QPoint())));
+    m_drop->setVisible(p.drop || p.into >= 0);
 }
 
 void Pane::redraw(const bridge::Theme &t) {
@@ -1020,8 +1023,6 @@ QPixmap Pane::pictureOfSelection(QPoint *corner) const {
         QRect r = v->visualRect(i);
         if (r.top() > port->height())
             break;
-        if (v == m_list)
-            r = QRect(0, r.y(), port->width(), r.height());
         r &= port->rect();
         if (!r.isEmpty() && m_rows->row(n).selected) {
             parts << r;
@@ -1032,37 +1033,53 @@ QPixmap Pane::pictureOfSelection(QPoint *corner) const {
     picture.setDevicePixelRatio(devicePixelRatioF());
     picture.fill(Qt::transparent);
     QPainter p(&picture);
+    // The row that they would go into is seen below it.
+    p.setOpacity(0.7);
     for (const QRect &r : std::as_const(parts))
         p.drawPixmap(r.topLeft() - all.topLeft(), port->grab(r));
     *corner = all.topLeft();
     return picture;
 }
 
-void Pane::drag(bridge::List<bridge::Text> files) {
+int Pane::rowAt(const bridge::At &at) const {
+    if (m_pages->currentIndex() != ListPage)
+        return -1;
+    const QWidget *port = view()->viewport();
+    const QPoint pos = port->mapFrom(window(), QPoint(int(at.x), int(at.y)));
+    return port->rect().contains(pos) ? view()->indexAt(pos).row() : -1;
+}
+
+void Pane::drag(bridge::List<bridge::Text> uris, bool served) {
     auto *data = new QMimeData;
-    data->setData(ItemsMime, "items");
     QList<QUrl> urls;
-    for (const bridge::Text &f : files)
-        urls << QUrl::fromLocalFile(QFile::decodeName(f.bytes()));
-    if (!urls.isEmpty())
-        data->setUrls(urls);
+    for (const bridge::Text &u : uris)
+        urls << QUrl::fromEncoded(u.bytes());
+    data->setUrls(urls);
+    if (served)
+        Extract::offer(data);
     QPoint corner;
     auto *drag = new QDrag(const_cast<Pane *>(dragged.from));
     drag->setMimeData(data);
     drag->setPixmap(dragged.from->pictureOfSelection(&corner));
     drag->setHotSpot(dragged.at - corner);
-    drag->exec(Qt::CopyAction);
+    const bool dropped = drag->exec(Qt::CopyAction) != Qt::IgnoreAction;
+    if (served)
+        Extract::end(dropped && !drag->target());
 }
 
-void Pane::dragEnterEvent(QDragEnterEvent *event) { dragMoveEvent(event); }
+void Pane::dragEnterEvent(QDragEnterEvent *event) {
+    dragMoveEvent(event);
+    // Without this Qt never says that they moved on to a row that takes them.
+    event->setAccepted(event->source() ? dragged.from != nullptr : !files(event->mimeData()).isEmpty());
+}
 
-void Pane::dragLeaveEvent(QDragLeaveEvent *) { bridge::user_over(dragged.from ? dragged.from->m_side : -1, nullptr); }
+void Pane::dragLeaveEvent(QDragLeaveEvent *) { bridge::user_over(-1, nullptr); }
 
 void Pane::dragMoveEvent(QDragMoveEvent *event) {
     const bridge::At at = MainWindow::at(this, event->position().toPoint());
     if (event->source() ? !dragged.from : files(event->mimeData()).isEmpty())
         return event->ignore();
-    if (!bridge::user_over(dragged.from ? dragged.from->m_side : -1, &at))
+    if (!bridge::user_over(dragged.tab < 0 ? -1 : dragged.from->m_side, &at))
         return event->ignore();
     event->setDropAction(event->modifiers() & Qt::ShiftModifier ? Qt::MoveAction : Qt::CopyAction);
     event->accept();
@@ -1074,11 +1091,9 @@ void Pane::dropEvent(QDropEvent *event) {
     const QPoint pos = event->position().toPoint();
     const bridge::At at = MainWindow::at(this, pos);
     const bool shift = event->modifiers() & Qt::ShiftModifier;
-    if (!event->source()) {
+    if (dragged.tab < 0) {
         const Texts all(files(event->mimeData()));
         bridge::user_drop_files(all.list(), at, shift);
-    } else if (dragged.tab < 0) {
-        bridge::user_drop(at, shift);
     } else {
         const int before = m_tabs->tabAt(m_tabs->mapFrom(this, pos)), last = m_tabs->count();
         if (bridge::user_tab_drop(dragged.from->m_side, dragged.tab, at) && before >= 0)

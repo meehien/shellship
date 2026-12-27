@@ -416,7 +416,12 @@ pub fn copy_as(what: &str) {
 struct Drag {
     from: usize,
     items: Vec<Item>,
+    /// The system drags it now, because it has left the window. It can come back.
+    given: bool,
 }
+
+/// The folder at a place: that of a pane, or the one in this row of it.
+type Target = (usize, Option<usize>);
 
 thread_local! {
     static DRAG: RefCell<Option<Drag>> = const { RefCell::new(None) };
@@ -441,18 +446,58 @@ pub fn pane_at(x: f32, y: f32) -> Option<usize> {
 fn picked(from: usize, row: Option<usize>) -> Option<Drag> {
     let t = app().panes()[from].tab();
     t.entry(row?).filter(|e| !e.is_parent_row())?;
-    Some(Drag { from, items: t.items() })
+    Some(Drag { from, items: t.items(), given: false })
 }
 
-/// The desktop drags the files itself, onto the panes as well: until this returns.
+/// The folder in a row of a pane; the first row is the one above.
+fn folder_in(p: usize, row: usize) -> Option<Location> {
+    let t = app().panes()[p].tab();
+    let e = t.entry(row)?;
+    if e.is_parent_row() { t.loc().parent() } else { e.is_dir.then(|| t.loc().join(&e.name)) }
+}
+
+/// Where these files go when they are let go here. None: nowhere, e.g. onto themselves or into the folder that they are in.
+fn target(d: Option<&Drag>, x: f32, y: f32) -> Option<Target> {
+    // Not while a sheet waits for an answer.
+    let p = pane_at(x, y).filter(|_| crate::menu::is_free())?;
+    let free = |f: &Location| d.is_none_or(|d| d.items.iter().all(|i| i.src != *f && i.src.parent().as_ref() != Some(f)));
+    let row = app().screen().row_at(p, (x, y)).filter(|r| folder_in(p, *r).is_some_and(|f| free(&f)));
+    (row.is_some() || d.is_none_or(|d| d.from != p)).then_some((p, row))
+}
+
+fn mark(over: Option<Target>) {
+    let a = app();
+    if a.over.replace(over) != over {
+        a.change(PANES);
+    }
+}
+
+fn put(items: Vec<Item>, (p, row): Target, shift: bool) {
+    let t = app().panes()[p].tab();
+    let Some(dest) = row.and_then(|r| folder_in(p, r)) else { return transfer(items, &t.loc(), t.all_names(), shift, None) };
+    // What is in that folder is not known yet.
+    spawn_local(async move {
+        match shellship_model::vfs::list(&dest).await {
+            Ok(there) => transfer(items, &dest, there.into_iter().map(|e| e.name).collect(), shift, None),
+            Err(e) => toast(&e),
+        }
+    });
+}
+
+/// The desktop drags the files itself, onto the panes as well.
 pub fn lift(from: usize, row: usize) {
     let Some(d) = picked(from, Some(row)) else { return };
-    let files = local(&d.items);
-    DRAG.set(Some(d));
-    if let Err(e) = system().drag(files) {
+    give(d);
+}
+
+/// From now on the system drags these, until it says that it has ended.
+fn give(d: Drag) {
+    let gifts = d.items.iter().map(crate::system::Gift::of).collect();
+    DRAG.set(Some(Drag { given: true, ..d }));
+    if let Err(e) = system().drag(gifts, Box::new(end_drag)) {
+        end_drag();
         toast(&e);
     }
-    end_drag();
 }
 
 /// The pointer moves with the button held.
@@ -461,51 +506,44 @@ pub fn dragged(from: usize, row: Option<usize>, x: f32, y: f32, shift: bool) {
     if DRAG.with_borrow(Option::is_none) {
         DRAG.set(picked(from, row));
     }
-    let Some(d) = DRAG.with_borrow(Clone::clone) else { return };
+    let Some(d) = DRAG.with_borrow(Clone::clone).filter(|d| !d.given) else { return };
     let room = a.screen().room();
-    let outside = x < 0.0 || y < 0.0 || x > room.0 || y > room.1;
-    if outside {
-        let files = local(&d.items);
-        end_drag();
-        if files.len() == d.items.len() {
-            give_away(files);
-        }
-        return;
+    if x < 0.0 || y < 0.0 || x > room.0 || y > room.1 {
+        // To other programs, once the pointer has left the window. After this event of the pointer: the system can have a loop of
+        // its own until the button is let go.
+        a.drag(None);
+        mark(None);
+        DRAG.set(Some(Drag { given: true, ..d.clone() }));
+        return exec::after(std::time::Duration::ZERO, move || give(d));
     }
-    let over = pane_at(x, y).filter(|p| *p != d.from);
-    if a.over.replace(over) != over {
-        a.change(PANES);
-    }
+    mark(target(Some(&d), x, y));
     let what = if let [one] = d.items.as_slice() { one.target_name.clone() } else { format!("{} items", d.items.len()) };
     a.drag(Some(draw::Drag { drag_text: if shift { format!("Move {what}") } else { what }, drag_x: x, drag_y: y, made: draw::Made::new() }));
 }
 
 /// See [`user::over`](crate::user::over).
-pub fn over(from: Option<usize>, at: Option<(f32, f32)>) -> bool {
-    let a = app();
-    let over = at.and_then(|(x, y)| pane_at(x, y)).filter(|p| Some(*p) != from);
-    if a.over.replace(over) != over {
-        a.change(PANES);
-    }
+pub fn over(tab: Option<usize>, at: Option<(f32, f32)>) -> bool {
+    let over = at.and_then(|(x, y)| match tab {
+        Some(from) => pane_at(x, y).filter(|p| *p != from).map(|p| (p, None)),
+        None => DRAG.with_borrow(|d| target(d.as_ref(), x, y)),
+    });
+    mark(over);
     over.is_some()
 }
 
 fn end_drag() {
-    let a = app();
     DRAG.set(None);
-    a.drag(None);
-    if a.over.take().is_some() {
-        a.change(PANES);
-    }
+    app().drag(None);
+    mark(None);
 }
 
 pub fn dropped(x: f32, y: f32, shift: bool) {
-    let Some(d) = DRAG.with_borrow(Clone::clone) else { return };
-    let to = pane_at(x, y).filter(|p| *p != d.from);
+    // What the system drags is let go there.
+    let Some(d) = DRAG.with_borrow(Clone::clone).filter(|d| !d.given) else { return };
+    let to = target(Some(&d), x, y);
     end_drag();
-    if let Some(p) = to {
-        let t = app().panes()[p].tab();
-        transfer(d.items, &t.loc(), t.all_names(), shift, None);
+    if let Some(to) = to {
+        put(d.items, to, shift);
     }
 }
 
@@ -514,9 +552,7 @@ pub fn tab_dragged(from: usize, n: usize, x: f32, y: f32) {
     let a = app();
     let Some(t) = a.panes()[from].tabs.borrow().get(n).cloned() else { return };
     let over = pane_at(x, y).filter(|p| *p != from);
-    if a.over.replace(over) != over {
-        a.change(PANES);
-    }
+    mark(over.map(|p| (p, None)));
     a.drag(over.map(|_| draw::Drag { drag_text: t.look().title(&t.loc()), drag_x: x, drag_y: y, made: draw::Made::new() }));
 }
 
@@ -530,21 +566,15 @@ pub fn tab_dropped(from: usize, n: usize, x: f32, y: f32) -> bool {
     true
 }
 
-/// To other programs, once the pointer has left the window.
-fn give_away(files: Vec<PathBuf>) {
-    // After the event of the pointer: the system has a loop of its own until the button is let go.
-    exec::after(std::time::Duration::ZERO, move || {
-        if let Err(e) = system().drag(files) {
-            toast(&e);
-        }
-    });
-}
-
-/// Files of another program were dropped on the window.
+/// The system has let go of these on the window: files of another program, or our own that have come back.
 pub fn dropped_files(files: &[PathBuf], x: f32, y: f32, shift: bool) {
-    let p = pane_at(x, y).unwrap_or(app().active());
-    let t = app().panes()[p].tab();
-    transfer(fileops::items_from_files(files), &t.loc(), t.all_names(), shift, None);
+    let ours = DRAG.with_borrow(Clone::clone);
+    let to = target(ours.as_ref(), x, y);
+    mark(None);
+    let items = ours.map_or_else(|| fileops::items_from_files(files), |d| d.items);
+    if let Some(to) = to {
+        put(items, to, shift);
+    }
 }
 
 // ---- files of the settings ------------------------------------------------------------------------

@@ -185,8 +185,8 @@ drawn! {
         filtering: bool, filter: String,
         /// In the view of columns: the enclosing folders, the nearest one last, and the folder that is selected.
         before: Vec<Vec<Entry>>, after: Vec<Entry>,
-        /// Files are over it that it takes.
-        drop: bool,
+        /// Files are over it that it takes: all of the pane, or the folder in the row `into`.
+        drop: bool, into: Option<usize>,
     }
     /// What changes in a pane with each key.
     Spot {

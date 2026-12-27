@@ -21,7 +21,8 @@ export struct Pane {
     editing: bool, path: string,
     filtering: bool, filter: string,
     before: [[Entry]], after: [Entry],
-    drop: bool,
+    // Files are over the pane, or over the folder in the row `into` (-1: none).
+    drop: bool, into: int,
 }
 
 // ---- windows ("frames") inside the window ------------------------------------------------------------

@@ -54,8 +54,8 @@ pub struct App {
     pub bottom: Bottom,
     toast: RefCell<(u64, String)>,
     dragged: RefCell<Option<draw::Drag>>,
-    /// Files are over a pane that takes them.
-    pub over: Cell<Option<usize>>,
+    /// Files are over a pane that takes them, or over the folder in one of its rows.
+    pub over: Cell<Option<(usize, Option<usize>)>>,
     dirty: Cell<u32>,
     due: Cell<bool>,
     /// The lists have to get the keyboard.
@@ -470,7 +470,7 @@ impl App {
         if (turned || has(PANES | LAYOUT)) && self.panes.borrow().iter().all(|p| !p.tabs.borrow().is_empty()) {
             let (active, over) = (self.active.get(), self.over.get());
             for (n, p) in self.panes().iter().enumerate() {
-                let new = (p.show(n == active, over == Some(n), says == Some(n)), p.spot());
+                let new = (p.show(n == active, over.filter(|o| o.0 == n).map(|o| o.1), says == Some(n)), p.spot());
                 drawn.panes[n].show(new, |(p, s)| screen.pane(n, p, s));
             }
             // GTK and Qt have the folder in the tab alone.

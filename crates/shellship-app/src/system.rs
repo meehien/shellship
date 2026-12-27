@@ -1,6 +1,6 @@
 //! What shellship-ui asks of the desktop: GIO, the clipboard, the keyring, and GTK's windows for files.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -8,9 +8,10 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
-use shellship_ui::system::{FORMS, FileKind, Forms, LocalFuture, Offer, Owner, Program};
+use shellship_ui::system::{FORMS, FileKind, Forms, Gift, LocalFuture, Offer, Owner, Program};
 use shellship_ui::{Executor, System, words};
 
+use crate::extract::Extract;
 use crate::{keyring, window};
 
 /// GLib's main loop.
@@ -29,6 +30,11 @@ impl Executor for Loop {
 }
 
 pub struct Desktop;
+
+/// What we drag, for our own window: also files that have no other form there. It knows whether they were let go there.
+#[derive(Clone, glib::Boxed)]
+#[boxed_type(name = "ShellShipItems")]
+pub struct Ours(pub Rc<Cell<bool>>);
 
 fn clipboard() -> gdk::Clipboard {
     gdk::Display::default().expect("a display").clipboard()
@@ -116,18 +122,34 @@ impl System for Desktop {
         let _ = clipboard().set_content(gdk::ContentProvider::NONE);
     }
 
-    fn drag(&self, all: Vec<PathBuf>) -> Result<(), String> {
+    fn drag(&self, all: Vec<Gift>, ended: Box<dyn FnOnce()>) -> Result<(), String> {
         let w = window::window();
         let (surface, seat) = (w.win.surface(), gdk::Display::default().and_then(|d| d.default_seat()));
-        let (Some(surface), Some(pointer)) = (surface, seat.and_then(|s| s.pointer())) else { return Ok(()) };
-        if let Some(d) = gdk::Drag::begin(&surface, &pointer, &files(&all), gdk::DragAction::COPY, 0.0, 0.0) {
-            gtk::DragIcon::set_from_paintable(&d, &gtk::IconTheme::for_display(&surface.display()).lookup_icon("shellship-file", &[], 32, w.win.scale_factor(), gtk::TextDirection::None, gtk::IconLookupFlags::empty()), 0, 0);
-            // It lives until it is over.
-            let keep = Rc::new(RefCell::new(Some(d.clone())));
-            let k = keep.clone();
-            d.connect_dnd_finished(move |_| drop(k.take()));
-            d.connect_cancel(move |_, _| drop(keep.take()));
+        let (Some(surface), Some(pointer)) = (surface, seat.and_then(|s| s.pointer())) else { return Err(String::new()) };
+        let back = Rc::new(Cell::new(false));
+        let mut forms = vec![gdk::ContentProvider::for_value(&Ours(back.clone()).to_value())];
+        let mut extract = None;
+        if let Some(here) = all.iter().map(|g| g.path.clone()).collect::<Option<Vec<_>>>() {
+            forms.push(files(&here));
+        } else {
+            let uris: String = all.iter().map(|g| format!("{}\r\n", g.uri)).collect();
+            forms.push(gdk::ContentProvider::for_bytes("text/uri-list", &glib::Bytes::from_owned(uris.into_bytes())));
+            extract = Extract::new(all);
+            forms.extend(extract.iter().flat_map(Extract::forms));
         }
+        let content = gdk::ContentProvider::new_union(&forms);
+        let Some(d) = gdk::Drag::begin(&surface, &pointer, &content, gdk::DragAction::COPY, 0.0, 0.0) else { return Err(String::new()) };
+        gtk::DragIcon::set_from_paintable(&d, &gtk::IconTheme::for_display(&surface.display()).lookup_icon("shellship-file", &[], 32, w.win.scale_factor(), gtk::TextDirection::None, gtk::IconLookupFlags::empty()), 0, 0);
+        // It lives until it is over, which GTK can say in both ways.
+        let keep = Rc::new(RefCell::new(Some((d.clone(), extract, ended))));
+        let over = Rc::new(move |dropped: bool| {
+            let Some((_drag, extract, ended)) = keep.take() else { return };
+            extract.filter(|_| dropped && !back.get()).into_iter().for_each(Extract::end_soon);
+            ended();
+        });
+        let o = over.clone();
+        d.connect_dnd_finished(move |_| o(true));
+        d.connect_cancel(move |_, _| over(false));
         Ok(())
     }
 

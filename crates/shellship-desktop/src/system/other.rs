@@ -52,10 +52,6 @@ pub fn programs(names: &[String]) -> Vec<Program> {
 pub fn complain(text: &str) {
     eprintln!("{text}");
 }
-pub fn pointer() -> Option<(i32, i32)> {
-    None
-}
-
 pub fn mark_cut() {}
 pub fn is_cut() -> bool {
     false

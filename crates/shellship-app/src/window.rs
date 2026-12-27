@@ -345,6 +345,10 @@ impl Screen for Window {
         }
     }
 
+    fn row_at(&self, p: usize, at: (f32, f32)) -> Option<usize> {
+        self.panes[p].row_at(at)
+    }
+
     fn menu(&self, m: MenuRequest) {
         self.menus.open(&m, &self.frames.top().unwrap_or_else(|| self.over.clone().upcast()));
     }

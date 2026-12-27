@@ -323,6 +323,9 @@ impl Screen for Window {
         }
         ui.set_dragging(d.is_some());
     }
+    fn row_at(&self, p: usize, (x, y): (f32, f32)) -> Option<usize> {
+        usize::try_from(self.ui.invoke_row_at(p as i32, x, y)).ok()
+    }
 
     fn menu(&self, m: MenuRequest) {
         self.menus.open(m);
@@ -507,7 +510,7 @@ fn entry(e: &draw::Entry, old: Option<&ui::Entry>) -> ui::Entry {
 fn pane(old: &ui::Pane, p: &draw::Pane) -> ui::Pane {
     let draw::Pane {
         tabs, crumbs, columns: cols, rows, active, mode, row_height, icon_size, zebra, status_bar, name_width, state, message, message_icon, ways, empty,
-        editing, path, filtering, filter, before, after, drop, made: _
+        editing, path, filtering, filter, before, after, drop, into, made: _
     } = p;
     let tab = |t: &draw::Tab| {
         let draw::Tab { title, icon, tip, pinned, colour: c, on, off, closes, made: _ } = t;
@@ -544,6 +547,7 @@ fn pane(old: &ui::Pane, p: &draw::Pane) -> ui::Pane {
         before: reuse(Some(&old.before), before.iter().enumerate().map(|(n, all)| beside(old.before.row_data(n).as_ref(), all)).collect()),
         after: beside(Some(&old.after), after),
         drop: *drop,
+        into: into.map_or(-1, |r| r as i32),
     }
 }
 

@@ -1,7 +1,12 @@
-//! ShellShip with real mouse events on a Mac: `on-the-mac FOLDER [x,y | double:x,y | right:x,y | control:x,y | type:TEXT | key:NAME | move:x,y | size:W,H | select:NAME,NAME | Menu>Entry ...]` presses at each
+//! ShellShip with real mouse events on a Mac: `on-the-mac FOLDER [x,y | double:x,y | right:x,y | control:x,y | type:TEXT | key:NAME | move:x,y | size:W,H | select:NAME,NAME | wait:MS |
+//! go:PANE,PLACE | over:PANE,ROW=WHAT | drop:PANE,ROW=WHAT | shift-drop:... | lift:PANE,NAME | fetch:FOLDER | end | Menu>Entry ...]` presses at each
 //! place of the window (from its top left corner), selects files or uses an entry of the menu bar, says what
 //! arrived, and puts pictures of the window in the folder. SHELLSHIP_OPEN is the folder that it shows.
 //! It needs no permission, because it only touches and photographs its own window.
+//!
+//! macOS lets no program make up a drag, so the last steps speak for it: `over` and `drop` ask the window as macOS does while files are
+//! over it (WHAT: files:PATH;PATH, names:PATH;PATH as old programs give them, ours for what was lifted). `lift` gives files to the system, which takes them here instead of dragging them, `fetch` asks for those of
+//! a server as the Finder does, and `end` lets the button go. ROW is the name of a file or a folder, or nothing for the free place below.
 #[cfg(not(target_os = "macos"))]
 fn main() {}
 
@@ -12,16 +17,19 @@ fn main() {
 
 #[cfg(target_os = "macos")]
 mod mac {
+    use std::cell::{Cell, RefCell};
     use std::ffi::c_void;
     use std::time::Duration;
 
     use shellship_desktop::screen::window as shown;
     use shellship_ui::inside::app::app;
     use objc2::rc::Retained;
-    use objc2::runtime::AnyObject;
-    use objc2::{MainThreadMarker, class, msg_send};
-    use objc2_app_kit::{NSApplication, NSEvent, NSEventModifierFlags, NSEventType, NSWindow};
-    use objc2_foundation::{NSData, NSPoint, NSProcessInfo, NSRect, NSString};
+    use objc2::runtime::{AnyClass, AnyObject, Imp, NSObject, ProtocolObject, Sel};
+    use objc2::{ClassType, DefinedClass, MainThreadMarker, MainThreadOnly, Message, class, define_class, ffi, msg_send, sel};
+    use objc2_app_kit::{
+        NSApplication, NSDragOperation, NSDraggingContext, NSDraggingItem, NSEvent, NSEventModifierFlags, NSEventType, NSFilePromiseProvider, NSFilePromiseProviderDelegate, NSPasteboard, NSPasteboardWriting, NSView, NSWindow,
+    };
+    use objc2_foundation::{NSArray, NSData, NSError, NSPoint, NSProcessInfo, NSRect, NSString, NSURL};
     use slint::ComponentHandle;
     use slint::platform::{Key, WindowEvent};
     use slint::winit_030::{EventResult, WinitWindowAccessor};
@@ -124,6 +132,178 @@ mod mac {
         app().tab().set_chosen(names.split(',').map(String::from));
     }
 
+    // ---- files that are dragged ----------------------------------------------------------------------
+
+    struct Files {
+        from: Retained<NSPasteboard>,
+        source: Option<Retained<AnyObject>>,
+        at: NSPoint,
+        can: Cell<NSDragOperation>,
+    }
+
+    define_class!(
+        /// What macOS tells a window about files that are over it.
+        #[unsafe(super(NSObject))]
+        #[thread_kind = MainThreadOnly]
+        #[ivars = Files]
+        struct Info;
+
+        impl Info {
+            #[unsafe(method_id(draggingPasteboard))]
+            fn from(&self) -> Retained<NSPasteboard> {
+                self.ivars().from.clone()
+            }
+            #[unsafe(method_id(draggingSource))]
+            fn source(&self) -> Option<Retained<AnyObject>> {
+                self.ivars().source.clone()
+            }
+            #[unsafe(method(draggingLocation))]
+            fn at(&self) -> NSPoint {
+                self.ivars().at
+            }
+            #[unsafe(method(draggingSourceOperationMask))]
+            fn can(&self) -> NSDragOperation {
+                self.ivars().can.get()
+            }
+        }
+    );
+
+    define_class!(
+        /// The drag of macOS, which does not take place.
+        #[unsafe(super(NSObject))]
+        #[thread_kind = MainThreadOnly]
+        struct Session;
+
+        impl Session {
+            #[unsafe(method(setDraggingFormation:))]
+            fn formation(&self, _as: isize) {}
+        }
+    );
+
+    thread_local! {
+        /// What the program has given to the system.
+        static LIFTED: RefCell<(Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>>, Option<Retained<AnyObject>>)> = const { RefCell::new((Vec::new(), None)) };
+        static KEYS: Cell<NSEventModifierFlags> = const { Cell::new(NSEventModifierFlags::empty()) };
+    }
+
+    extern "C-unwind" fn pressed(_: &AnyClass, _: Sel) -> usize {
+        1
+    }
+
+    extern "C-unwind" fn keys(_: &AnyClass, _: Sel) -> NSEventModifierFlags {
+        KEYS.get()
+    }
+
+    extern "C-unwind" fn begin(_: &NSView, _: Sel, items: &NSArray<NSDraggingItem>, event: &NSEvent, source: &AnyObject) -> *mut Session {
+        let all: Vec<_> = items.iter().map(|i| unsafe { msg_send![&i, item] }).collect();
+        println!("  the system drags {} from {:?}, pictures {:?}", all.len(), event.locationInWindow(), items.iter().map(|i| i.draggingFrame().size.width).collect::<Vec<_>>());
+        for i in &all {
+            println!("    {i:?}");
+        }
+        for to in [NSDraggingContext::WithinApplication, NSDraggingContext::OutsideApplication] {
+            let can: NSDragOperation = unsafe { msg_send![source, draggingSession: None::<&AnyObject>, sourceOperationMaskForDraggingContext: to] };
+            println!("    {to:?}: {can:?}");
+        }
+        LIFTED.set((all, Some(source.retain())));
+        let mtm = MainThreadMarker::new().unwrap();
+        let s: Retained<Session> = unsafe { msg_send![super(Session::alloc(mtm).set_ivars(())), init] };
+        Retained::autorelease_ptr(s)
+    }
+
+    /// The button is down, and a drag that begins ends here.
+    fn catch() {
+        let set = |class: &AnyClass, name: Sel, does: Imp, types: &std::ffi::CStr| unsafe {
+            ffi::class_replaceMethod(std::ptr::from_ref(class).cast_mut(), name, does, types.as_ptr());
+        };
+        let view = window().contentView().unwrap();
+        unsafe {
+            set(NSEvent::class().metaclass(), sel!(pressedMouseButtons), std::mem::transmute::<extern "C-unwind" fn(&AnyClass, Sel) -> usize, Imp>(pressed), c"Q@:");
+            set(NSEvent::class().metaclass(), sel!(modifierFlags), std::mem::transmute::<extern "C-unwind" fn(&AnyClass, Sel) -> NSEventModifierFlags, Imp>(keys), c"Q@:");
+            let does = std::mem::transmute::<extern "C-unwind" fn(&NSView, Sel, &NSArray<NSDraggingItem>, &NSEvent, &AnyObject) -> *mut Session, Imp>(begin);
+            set(view.class(), sel!(beginDraggingSessionWithItems:event:source:), does, c"@@:@@@");
+        }
+    }
+
+    fn row(p: usize, name: &str) -> Option<usize> {
+        let t = app().panes()[p].tab();
+        (0..).map_while(|n| t.entry(n)).position(|e| e.name == name)
+    }
+
+    /// Where this row is, or the free place of the pane.
+    fn place(p: usize, name: &str) -> (f32, f32) {
+        let a = app();
+        let (x, y, w, h) = a.screen().area();
+        let x = x + w * if p == 0 { a.share() / 2.0 } else { f32::midpoint(1.0, a.share()) };
+        let wanted = (!name.is_empty()).then(|| row(p, name).unwrap_or_else(|| panic!("no {name}")));
+        let mut down = (0..h as usize - 40).rev().map(|d| (x, y + d as f32));
+        down.find(|at| a.screen().row_at(p, *at) == wanted).expect("a place")
+    }
+
+    fn info(at: (f32, f32), what: &str) -> Retained<Info> {
+        let mtm = MainThreadMarker::new().unwrap();
+        let from = NSPasteboard::pasteboardWithUniqueName();
+        from.clearContents();
+        let mut source = None;
+        if let Some(all) = what.strip_prefix("files:") {
+            let all: Vec<_> = all.split(';').map(|p| ProtocolObject::from_retained(NSURL::from_file_path(p).unwrap())).collect();
+            from.writeObjects(&NSArray::from_retained_slice(&all));
+        } else if let Some(all) = what.strip_prefix("names:") {
+            let all: Vec<_> = all.split(';').map(NSString::from_str).collect();
+            let _: bool = unsafe { msg_send![&from, setPropertyList: &*NSArray::from_retained_slice(&all), forType: &*NSString::from_str("NSFilenamesPboardType")] };
+        } else {
+            source = LIFTED.with_borrow(|l| l.1.clone());
+        }
+        let view = window().contentView().unwrap();
+        let at = view.convertPoint_toView(NSPoint::new(at.0.into(), at.1.into()), None);
+        let i = Info::alloc(mtm).set_ivars(Files { from, source, at, can: Cell::new(NSDragOperation::Every) });
+        unsafe { msg_send![super(i), init] }
+    }
+
+    fn over(p: usize, name: &str, what: &str, lets_go: bool) {
+        let view = window().contentView().unwrap();
+        let i = info(place(p, name), what);
+        let says = |can: NSDragOperation, first: bool| -> NSDragOperation {
+            i.ivars().can.set(can);
+            if first { unsafe { msg_send![&view, draggingEntered: &*i] } } else { unsafe { msg_send![&view, draggingUpdated: &*i] } }
+        };
+        let every = says(NSDragOperation::Every, true);
+        println!("  over pane {p} {name:?}: {every:?}, marked {:?}", app().over.get());
+        if !lets_go {
+            for can in [NSDragOperation::Copy, NSDragOperation::Move, NSDragOperation::Generic, NSDragOperation::Link] {
+                println!("    source allows {can:?}: {:?}", says(can, false));
+            }
+            let () = unsafe { msg_send![&view, draggingExited: &*i] };
+            return println!("    left: marked {:?}", app().over.get());
+        }
+        let ready: bool = unsafe { msg_send![&view, prepareForDragOperation: &*i] };
+        let taken: bool = unsafe { msg_send![&view, performDragOperation: &*i] };
+        println!("    ready {ready}, taken {taken}, marked {:?}", app().over.get());
+    }
+
+    fn lift(p: usize, name: &str) {
+        catch();
+        app().panes()[p].tab().set_chosen([name.to_string()]);
+        shellship_ui::user::lift(p, row(p, name).unwrap());
+    }
+
+    /// The Finder has got these, and says where it wants them.
+    fn fetch(to: &str) {
+        for p in LIFTED.with_borrow(|l| l.0.clone()) {
+            let Ok(p) = p.retain().downcast::<NSFilePromiseProvider>() else { continue };
+            let from = p.delegate().unwrap();
+            let name = from.filePromiseProvider_fileNameForType(&p, &p.fileType(), MainThreadMarker::new().unwrap()).to_string();
+            println!("  promised {name} ({})", p.fileType());
+            let to = NSURL::from_file_path(std::path::Path::new(to).join(&name)).unwrap();
+            let done = block2::RcBlock::new(move |e: *mut NSError| println!("  written {name}: {:?}", unsafe { e.as_ref() }.map(|e| (e.code(), e.localizedDescription()))));
+            from.filePromiseProvider_writePromiseToURL_completionHandler(&p, &to, &done);
+        }
+    }
+
+    fn end() {
+        let source = LIFTED.with_borrow(|l| l.1.clone()).unwrap();
+        let () = unsafe { msg_send![&source, draggingSession: None::<&AnyObject>, endedAtPoint: NSPoint::ZERO, operation: NSDragOperation::Copy] };
+    }
+
     pub fn main() {
         let args: Vec<String> = std::env::args().skip(1).collect();
         let folder = std::path::absolute(&args[0]).unwrap();
@@ -205,6 +385,25 @@ mod mac {
                         app().end_toast(None);
                         select(&names);
                     }));
+                } else if let Some(ms) = what.strip_prefix("wait:") {
+                    step(ms.parse().unwrap(), Box::new(|| ()));
+                } else if let Some((p, to)) = what.strip_prefix("go:").and_then(|s| s.split_once(',')).map(|(p, to)| (p.parse::<usize>().unwrap(), to.to_string())) {
+                    step(100, Box::new(move || drop(app().panes()[p].open(shellship_model::vfs::Location::from_uri(&to).expect("a place")))));
+                } else if let Some((how, (p, (name, files)))) =
+                    what.split_once(':').filter(|(how, _)| ["over", "drop", "shift-drop"].contains(how)).and_then(|(how, s)| Some((how.to_string(), s.split_once(',').map(|(p, s)| (p.parse::<usize>().unwrap(), s.split_once('=').unwrap()))?)))
+                {
+                    let (name, files) = (name.to_string(), files.to_string());
+                    step(100, Box::new(move || {
+                        catch();
+                        KEYS.set(if how == "shift-drop" { NSEventModifierFlags::Shift } else { NSEventModifierFlags::empty() });
+                        over(p, &name, &files, how != "over");
+                    }));
+                } else if let Some((p, name)) = what.strip_prefix("lift:").and_then(|s| s.split_once(',')).map(|(p, n)| (p.parse::<usize>().unwrap(), n.to_string())) {
+                    step(100, Box::new(move || lift(p, &name)));
+                } else if let Some(to) = what.strip_prefix("fetch:").map(String::from) {
+                    step(100, Box::new(move || fetch(&to)));
+                } else if what == "end" {
+                    step(100, Box::new(end));
                 } else {
                     let what = what.clone();
                     step(100, Box::new(move || choose(&what)));

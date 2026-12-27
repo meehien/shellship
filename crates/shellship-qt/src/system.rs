@@ -1,12 +1,13 @@
 //! `shellship_ui::System`: what the desktop does, through Qt.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock, mpsc};
 
-use shellship_ui::system::{FileKind, Forms, LocalFuture, Offer, Owner, Program, System};
+use shellship_ui::system::{FileKind, Forms, Gift, LocalFuture, Offer, Owner, Program, System, bring_all};
 
 use crate::bridge::{List, Pair, Text};
 use crate::host;
@@ -24,6 +25,25 @@ fn asks(f: impl FnOnce(u64)) -> mpsc::Receiver<Option<Vec<u8>>> {
     ASKED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default().insert(req, tell);
     f(req);
     hear
+}
+
+thread_local! {
+    /// What is dragged, if some of it is on a server.
+    static DRAGGED: RefCell<Option<Vec<Gift>>> = const { RefCell::new(None) };
+}
+
+/// Another program has got what was dragged, and wants it in this folder. False: not now, not twice, and not in what is no
+/// folder. Without `folder`: nobody can ask any more.
+#[unsafe(no_mangle)]
+pub extern "C" fn bring_dragged(folder: Text) -> bool {
+    let to = folder.path();
+    if folder.at.is_null() {
+        DRAGGED.take();
+    } else if to.is_absolute() && to.is_dir() && let Some(all) = DRAGGED.take() {
+        bring_all(all, &to);
+        return true;
+    }
+    false
 }
 
 /// To what was asked with this `req`.
@@ -127,9 +147,12 @@ impl System for Desktop {
         (host().clear_clipboard)();
     }
 
-    fn drag(&self, files: Vec<PathBuf>) -> Result<(), String> {
-        let files: Vec<Text> = files.iter().map(|f| path(f)).collect();
-        (host().drag_files)(List::new(&files));
+    fn drag(&self, all: Vec<Gift>, ended: Box<dyn FnOnce()>) -> Result<(), String> {
+        let uris: Vec<Text> = all.iter().map(|g| Text::new(g.uri.as_bytes())).collect();
+        let served = all.iter().any(|g| g.path.is_none());
+        DRAGGED.set(served.then(|| all.clone()));
+        (host().drag_files)(List::new(&uris), served);
+        ended();
         Ok(())
     }
 

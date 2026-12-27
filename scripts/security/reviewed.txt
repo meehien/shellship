@@ -78,13 +78,20 @@ crates/shellship-desktop/src/stage.rs	let _ = std::fs::set_permissions(folder, s
 crates/shellship-desktop/src/stage.rs	let _ = std::process::Command::new("ssh-keygen").args(["-q", "-t", "ed25519", "-N", passphrase, "-C", "me@computer", "-f"]).arg(home.join(".ssh").join(name)).stdin(std::process::Stdio::null()).status();
 crates/shellship-desktop/src/stage.rs	let home = std::env::temp_dir().join(format!("shellship-stage-{}", std::env::var("SHELLSHIP_STAGE").unwrap_or_else(|_| std::process::id().to_string())));
 crates/shellship-desktop/src/stage.rs	unsafe: 1
+crates/shellship-desktop/src/system/mac_drag.rs	let new = |n: u32| std::env::temp_dir().join(format!("shellship-{}-{n}", std::process::id()));
+crates/shellship-desktop/src/system/mac_drag.rs	let Some(url) = (0..1000).map(new).find(|d| std::fs::DirBuilder::new().mode(0o700).create(d).is_ok()).and_then(NSURL::from_directory_path) else { return false };
+crates/shellship-desktop/src/system/mac_drag.rs	unsafe: 24
 crates/shellship-desktop/src/system/mac_window.rs	unsafe: 20
 crates/shellship-desktop/src/system/macos.rs	let out = Command::new("/usr/bin/open").arg(path).stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
 crates/shellship-desktop/src/system/macos.rs	Command::new("/usr/bin/defaults").args(["read", "-g", "AppleInterfaceStyle"]).stdin(Stdio::null()).output().is_ok_and(|o| o.stdout.starts_with(b"Dark"))
 crates/shellship-desktop/src/system/macos.rs	let _ = Command::new("/usr/bin/osascript").args(["-e", &script]).stdin(Stdio::null()).status();
 crates/shellship-desktop/src/system/macos.rs	unsafe: 1
 crates/shellship-desktop/src/system/other.rs	eprintln!("{text}");
-crates/shellship-desktop/src/system/windows.rs	unsafe: 22
+crates/shellship-desktop/src/system/windows.rs	unsafe: 21
+crates/shellship-desktop/src/system/windows_drag.rs	let name = |n| std::env::temp_dir().join(format!("{KEPT}{}-{n}", std::process::id()));
+crates/shellship-desktop/src/system/windows_drag.rs	std::thread::spawn(|| tidy_in(&std::env::temp_dir(), Duration::from_secs(24 * 3600)));
+crates/shellship-desktop/src/system/windows_drag.rs	let temp = std::env::temp_dir().canonicalize().ok()?;
+crates/shellship-desktop/src/system/windows_drag.rs	unsafe: 44
 crates/shellship-model/src/afterwards.rs	let out = crate::rt::blocking(move || crate::util::tool(program).args(args).stdin(std::process::Stdio::null()).output()).await;
 crates/shellship-model/src/askpass.rs	println!("{answer}");
 crates/shellship-model/src/askpass.rs	eprintln!("shellship askpass: {e}");
@@ -137,8 +144,8 @@ crates/shellship-qt/src/exec.rs	unsafe: 2
 crates/shellship-qt/src/lists.rs	unsafe: 3
 crates/shellship-qt/src/menus.rs	unsafe: 4
 crates/shellship-qt/src/start.rs	unsafe: 17
-crates/shellship-qt/src/system.rs	unsafe: 4
-crates/shellship-qt/src/user.rs	unsafe: 76
+crates/shellship-qt/src/system.rs	unsafe: 5
+crates/shellship-qt/src/user.rs	unsafe: 75
 crates/shellship-ui/src/bars.rs	fn tool(id: &str, label: &str, icon: &str, tip: &str) -> Tool {
 crates/shellship-ui/src/bars.rs	Shape::Favorites => out.push(Tool { shown: text, opens: true, ..tool("favorites", &p.label, p.icon, &p.tip) }),
 crates/shellship-ui/src/bars.rs	Shape::Connections => out.push(Tool { shown: text, opens: true, ..tool("connections", &p.label, p.icon, &p.tip) }),
