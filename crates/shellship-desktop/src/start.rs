@@ -114,7 +114,7 @@ pub fn heard(e: &WindowEvent) {
 
 /// What a window beside the main one tells.
 pub fn beside(ui: &ui::FrameWindow, id: &str) {
-    let (weak, close, id) = (ui.as_weak(), id.to_string(), id.to_string());
+    let (weak, close, id, lost) = (ui.as_weak(), id.to_string(), id.to_string(), Cell::new(false));
     ui.window().on_close_requested(move || {
         open_window().fronted(&close);
         user::close();
@@ -124,6 +124,15 @@ pub fn beside(ui: &ui::FrameWindow, id: &str) {
     ui.window().on_winit_window_event(move |_, e| {
         if let Some(ui) = weak.upgrade() {
             tip(&ui, e);
+            // After a picture that macOS asked for, Slint does not notice what changes in a window with the keyboard, e.g. that the
+            // pointer is over a button. One that is asked for here ends that.
+            if cfg!(target_os = "macos") {
+                match e {
+                    WindowEvent::RedrawRequested | WindowEvent::Focused(_) | WindowEvent::Occluded(_) => lost.set(true),
+                    WindowEvent::CursorMoved { .. } | WindowEvent::KeyboardInput { .. } | WindowEvent::MouseWheel { .. } if lost.take() => ui.window().request_redraw(),
+                    _ => {}
+                }
+            }
         }
         match e {
             WindowEvent::Focused(true) => open_window().fronted(&id),

@@ -1,4 +1,4 @@
-//! ShellShip with real mouse events on a Mac: `on-the-mac FOLDER [x,y | double:x,y | right:x,y | control:x,y | type:TEXT | key:NAME | size:W,H | select:NAME,NAME | Menu>Entry ...]` presses at each
+//! ShellShip with real mouse events on a Mac: `on-the-mac FOLDER [x,y | double:x,y | right:x,y | control:x,y | type:TEXT | key:NAME | move:x,y | size:W,H | select:NAME,NAME | Menu>Entry ...]` presses at each
 //! place of the window (from its top left corner), selects files or uses an entry of the menu bar, says what
 //! arrived, and puts pictures of the window in the folder. SHELLSHIP_OPEN is the folder that it shows.
 //! It needs no permission, because it only touches and photographs its own window.
@@ -35,9 +35,9 @@ mod mac {
     fn window() -> Retained<NSWindow> {
         let mtm = MainThreadMarker::new().unwrap();
         let all = NSApplication::sharedApplication(mtm).windows();
-        // A window beside the main one is in front of it.
+        // A window beside the main one is in front of it, also while another program is used.
         let front = NSApplication::sharedApplication(mtm).keyWindow();
-        front.or_else(|| all.iter().find(|w| w.isVisible() && w.frame().size.height > 300.0)).expect("the window")
+        front.or_else(|| all.iter().filter(|w| w.isVisible() && w.frame().size.height > 300.0).last()).expect("the window")
     }
 
     fn picture(file: &str) {
@@ -182,6 +182,14 @@ mod mac {
                     step(100, Box::new(move || mouse(NSEventType::MouseMoved, x, y)));
                     step(50, Box::new(move || mouse_with(NSEventType::LeftMouseDown, NSEventModifierFlags::Control, x, y)));
                     step(50, Box::new(move || mouse_with(NSEventType::LeftMouseUp, NSEventModifierFlags::Control, x, y)));
+                } else if let Some((x, y)) = what.strip_prefix("move:").and_then(|at| at.split_once(',')).and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?))) {
+                    // Only the pointer.
+                    step(1000, Box::new(move || {
+                        let w = window();
+                        let has = w.firstResponder().map(|r| r.class().name().to_string_lossy().into_owned());
+                        println!("  {}: key {}, keyboard {has:?}", w.title(), w.isKeyWindow());
+                        mouse(NSEventType::MouseMoved, x, y);
+                    }));
                 } else if let Some(text) = what.strip_prefix("type:").map(String::from) {
                     step(100, Box::new(move || text.chars().for_each(|c| key(c.into()))));
                 } else if let Some(name) = what.strip_prefix("key:") {
