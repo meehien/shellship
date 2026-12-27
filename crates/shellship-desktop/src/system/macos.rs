@@ -31,6 +31,8 @@ pub fn backend() -> Result<(), slint::PlatformError> {
 }
 
 pub fn start() {
+    // Before the first folder is read: only then macOS puts ShellShip into the list of System Settings.
+    all_files();
     if let Ok(s) = apple_native_keyring_store::keychain::Store::new() {
         keyring_core::set_default_store(s);
     }
@@ -72,15 +74,14 @@ pub fn trash(path: &Path) -> Result<(), String> {
     how.delete(path).map_err(|e| e.to_string())
 }
 
-/// macOS has no question for Full Disk Access. This file can only be opened with it, and whoever tries is in the list of System
-/// Settings from then on. A change counts from the next start, so once is enough.
+/// macOS has no question for Full Disk Access. This file can only be opened with it, and a program that begins with it is in the list
+/// of System Settings from then on (not when it has read Documents or the like before). A change counts from the next start.
 pub fn all_files() -> bool {
     static ALLOWED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ALLOWED.get_or_init(|| std::fs::File::open(shellship_ui::system::home().join("Library/Application Support/com.apple.TCC/TCC.db")).is_ok())
 }
 
 pub fn ask_for_all_files() -> Result<(), String> {
-    all_files();
     open(Path::new("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"))
 }
 
