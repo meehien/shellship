@@ -439,6 +439,8 @@ pub struct Settings {
     pub copying: crate::copying::Copying,
     /// Ask before deleting.
     pub confirm_delete: bool,
+    /// Ask before a file on a server is opened that has so many MB. 0: never.
+    pub confirm_large: u32,
     /// Ask before a connection or a workspace is deleted.
     pub confirm_remove: bool,
     /// Names that exist at the target: "ask", or the answer (see `fileops::Resolve`).
@@ -534,6 +536,7 @@ impl Default for Settings {
             temporary_names: true,
             copying: Default::default(),
             confirm_delete: true,
+            confirm_large: 100,
             confirm_remove: true,
             taken_names: "ask".into(),
             keys: BTreeMap::new(),

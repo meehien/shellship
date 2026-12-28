@@ -528,6 +528,11 @@ pub fn scenes() -> Vec<Scene> {
     add("copy-with-options", with(&["notes.md"], "copy-with-options"));
     add("compress", with(&["notes.md", "readme.txt"], "compress"));
     add("open-with", with(&["notes.md"], "open-with"));
+    add("open-large-file", Box::new(|_| {
+        use shellship_model::edit::EditUi;
+        let sure = shellship_ui::inside::host::hands().ask_large("“holiday.mkv”".into(), 5_954_132_191);
+        shellship_model::exec::spawn_local(async move { _ = sure.await });
+    }));
     add("preview", with(&["notes.md"], "preview"));
     add("checksums", with(&["notes.md", "readme.txt"], "checksums"));
     add("properties", with(&["notes.md"], "get-info"));

@@ -522,6 +522,7 @@ impl App {
             }
         });
         shellship_model::jobs::quit();
+        shellship_model::edit::quit();
         conn::close_all();
         shellship_model::askpass::remove_socket();
     }

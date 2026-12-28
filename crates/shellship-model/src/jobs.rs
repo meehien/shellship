@@ -367,8 +367,8 @@ pub fn add(op: Op, items: Vec<Item>, dest: Option<Location>, trash: bool) -> Rc<
     enqueue(op, items, dest, trash, None, rules)
 }
 
-/// A part of what keeps a folder in sync. It is not in the queue's file, and no
-/// notification tells of its end.
+/// A part of something else: of what keeps a folder in sync, or of opening a file. It is among the transfers until it ends, but not
+/// in the queue's file, and no notification tells of its end.
 pub async fn quietly(op: Op, items: Vec<Item>, dest: Option<Location>, trash: bool, rules: Rules) -> Ended {
     let mut job = new_job(op, items, dest, trash, None, rules);
     Rc::get_mut(&mut job).expect("nobody else has it yet").quiet = true;
@@ -388,6 +388,7 @@ pub async fn quietly(op: Op, items: Vec<Item>, dest: Option<Location>, trash: bo
     });
     let state = rx.await.unwrap_or(State::Stopped);
     remove(&job);
+    let stopped = state == State::Stopped;
     let why = match state {
         State::Failed(why) => Some(why),
         State::Stopped => Some("It was stopped".into()),
@@ -397,7 +398,7 @@ pub async fn quietly(op: Op, items: Vec<Item>, dest: Option<Location>, trash: bo
     if errors.is_empty() {
         errors.extend(why.clone());
     }
-    Ended { files: job.files(), bytes: job.bytes(), why, errors }
+    Ended { files: job.files(), bytes: job.bytes(), stopped, why, errors }
 }
 
 /// How a job of [`quietly`] ended.
@@ -405,6 +406,8 @@ pub struct Ended {
     pub files: u64,
     /// That were sent or received.
     pub bytes: u64,
+    /// By the user.
+    pub stopped: bool,
     /// None: it went well.
     pub why: Option<String>,
     /// Every single thing that went wrong.

@@ -9,7 +9,7 @@
 //! server" question, folder watching and the desktop's default application.
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
@@ -19,6 +19,7 @@ use std::time::Duration;
 use shellship_core::transfer::{self, Options, Pool, Progress};
 
 use crate::cmdline;
+use crate::jobs::{self, Item, Op};
 use crate::secrets::LocalFuture;
 use crate::settings;
 use crate::vfs::{Location, Server};
@@ -42,6 +43,12 @@ pub trait EditUi {
     fn refresh(&self, folder: &Location);
     /// `name` changed on `server` since it was opened: what now?
     fn ask_changed(&self, name: String, server: String) -> LocalFuture<Changed>;
+    /// The size of a file, if a list shows it.
+    fn size_of(&self, _file: &Location) -> Option<u64> {
+        None
+    }
+    /// `what` (a name, or how many files) has so many bytes on a server, and all of it is downloaded before it opens: yes or no.
+    fn ask_large(&self, what: String, size: u64) -> LocalFuture<bool>;
     /// Call `changed(file name)` when a file in `dir` is written, created,
     /// moved in or renamed. Watching lasts while the returned handle lives.
     fn watch_dir(&self, dir: &Path, changed: Box<dyn Fn(&OsStr)>) -> Option<Box<dyn std::any::Any>>;
@@ -202,12 +209,17 @@ async fn start(line: &str, files: &[Opened], terminal: bool) -> Result<(), Strin
 pub fn open(ui: &Rc<dyn EditUi>, files: Vec<Location>, with: With) {
     let ui = ui.clone();
     crate::exec::spawn_local(async move {
+        if !may_download(&ui, &files).await {
+            return;
+        }
         let mut ready = Vec::new();
         for place in files {
             match &place {
                 Location::Local(p) => ready.push(Opened { local: p.clone(), place }),
                 Location::Remote { server, path } => match session(&ui, server, path).await {
                     Ok(s) => ready.push(Opened { local: s.local.clone(), place }),
+                    // The user has stopped it.
+                    Err(e) if e.is_empty() => {}
                     Err(e) => ui.toast(&format!("Can't download “{}”: {e}", place.name())),
                 },
             }
@@ -222,6 +234,9 @@ pub(crate) async fn copy_here(ui: &Rc<dyn EditUi>, place: &Location, is_dir: boo
     if is_dir {
         return Err(format!("“{}” is a folder on the server. {{path}} is its path there", place.name()));
     }
+    if !may_download(ui, std::slice::from_ref(place)).await {
+        return Err(format!("“{}” was not downloaded", place.name()));
+    }
     let s = session(ui, server, path).await.map_err(|e| format!("can't download “{}”: {e}", place.name()))?;
     Ok(s.local.display().to_string())
 }
@@ -234,8 +249,8 @@ struct Session {
     local: PathBuf,
     /// The server copy we last downloaded or uploaded: (mtime, size).
     baseline: Cell<(Option<u32>, Option<u64>)>,
-    /// Hash of the content last synced, so saves without changes are skipped.
-    synced: Cell<u64>,
+    /// The content last synced, so saves without changes are skipped.
+    synced: Cell<Option<Mark>>,
     busy: Cell<bool>,
     again: Cell<bool>,
     _watch: RefCell<Option<Box<dyn std::any::Any>>>,
@@ -249,80 +264,162 @@ pub fn working_copy(server: &Server, remote: &str) -> PathBuf {
     crate::util::server_copy("edit", &server.label(), remote)
 }
 
-fn hash_file(p: &Path) -> Option<u64> {
-    let data = std::fs::read(p).ok()?;
+/// Files from this size on are among the transfers while they come and go, and are never read only to see whether they have changed.
+const LARGE: u64 = 20 << 20;
+
+/// What tells one content from another: the size, and the hash of a small file or the time of a large one.
+type Mark = (u64, u64);
+
+fn mark_now(p: &Path) -> Option<Mark> {
+    let m = p.metadata().ok()?;
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    data.hash(&mut h);
-    Some(h.finish())
+    if m.len() < LARGE { std::fs::read(p).ok()?.hash(&mut h) } else { m.modified().ok()?.hash(&mut h) }
+    Some((m.len(), h.finish()))
+}
+
+async fn mark(p: &Path) -> Option<Mark> {
+    let p = p.to_path_buf();
+    crate::rt::blocking(move || mark_now(&p)).await
+}
+
+thread_local! {
+    /// Those that are being downloaded for the first time.
+    static COMING: RefCell<HashSet<PathBuf>> = RefCell::default();
+}
+
+/// There is room for these files here, and the user knows how much will be downloaded.
+async fn may_download(ui: &Rc<dyn EditUi>, files: &[Location]) -> bool {
+    let (mut size, mut names) = (0, Vec::new());
+    for place in files {
+        let Location::Remote { server, path } = place else { continue };
+        if SESSIONS.with(|m| m.borrow().contains_key(&(server.clone(), path.clone()))) {
+            continue;
+        }
+        names.push(place.name());
+        size += match ui.size_of(place) {
+            Some(n) => n,
+            None => {
+                // What goes wrong here is said when it is downloaded.
+                let Ok(conn) = crate::conn::get(server).await else { continue };
+                let path = path.clone();
+                crate::rt::run(async move { conn.session.stat(&path).await }).await.ok().and_then(|a| a.size).unwrap_or(0)
+            }
+        };
+    }
+    if size < LARGE {
+        return true;
+    }
+    let what = if let [one] = names.as_slice() { format!("“{one}”") } else { format!("{} files", names.len()) };
+    if crate::vfs::free_space(&Location::Local(shellship_core::os::cache_dir())).await.is_some_and(|free| size > free) {
+        ui.toast(&format!("There is no room on this computer for {what} ({})", crate::fmt::human_size(size)));
+        return false;
+    }
+    let from = u64::from(crate::settings::peek(|s| s.confirm_large)) * 1_000_000;
+    from == 0 || size < from || ui.ask_large(what, size).await
+}
+
+/// Copy a file from the server or to it. A large one is among the transfers. The error is empty if the user has stopped it there.
+async fn carry(conn: &std::sync::Arc<crate::conn::Conn>, from: Location, to: &Location, size: u64, o: Options) -> anyhow::Result<()> {
+    if size >= LARGE {
+        let item = Item { target_name: to.name(), src: from, is_dir: false, size };
+        let ended = jobs::quietly(Op::Copy, vec![item], to.parent(), false, shellship_core::rules::Rules::default()).await;
+        return match ended.why {
+            None => Ok(()),
+            Some(_) if ended.stopped => Err(anyhow::anyhow!("")),
+            Some(why) => Err(anyhow::anyhow!(why)),
+        };
+    }
+    let (master, to) = (conn.master.clone(), to.clone());
+    crate::rt::run(async move {
+        let pool = Pool::open(master, 1).await?;
+        let progress = std::sync::Arc::new(Progress::default());
+        match (&from, &to) {
+            (Location::Remote { path, .. }, Location::Local(p)) => transfer::get_file(&pool, path, p, &o, &progress).await.map(drop),
+            (Location::Local(p), Location::Remote { path, .. }) => transfer::put_file(&pool, p, path, &o, &progress).await.map(drop),
+            _ => Ok(()),
+        }
+    })
+    .await
+}
+
+/// At quit: large copies without changes would only take room. They come again with the next opening.
+pub fn quit() {
+    for s in SESSIONS.take().into_values() {
+        let size = s.local.metadata().map_or(0, |m| m.len());
+        if size >= LARGE && !s.busy.get() && mark_now(&s.local) == s.synced.get() {
+            let _ = std::fs::remove_file(&s.local);
+        }
+    }
 }
 
 /// Get the server's version again when only that one has changed.
-async fn refresh(s: &Session) {
-    if s.busy.get() || hash_file(&s.local) != Some(s.synced.get()) {
+async fn refresh(ui: &Rc<dyn EditUi>, s: &Rc<Session>) {
+    if s.busy.replace(true) {
         return;
     }
-    let Ok(conn) = crate::conn::get(&s.server).await else { return };
-    let (r, l, old) = (s.remote.clone(), s.local.clone(), s.baseline.get());
-    let new = crate::rt::run(async move {
-        let a = conn.session.stat(&r).await?;
-        if (a.mtime, a.size) != old {
-            let pool = Pool::open(conn.master.clone(), 1).await?;
-            transfer::get_file(&pool, &r, &l, &Options::default(), &std::sync::Arc::new(Progress::default())).await?;
-        }
-        anyhow::Ok((a.mtime, a.size))
-    });
-    if let Ok(new) = new.await
-        && new != old
+    if mark(&s.local).await == s.synced.get()
+        && let Ok(conn) = crate::conn::get(&s.server).await
+        && let Ok(new) = version(&conn, &s.remote).await
+        && new != s.baseline.get()
+        && fetch(&conn, s, new.1).await.is_ok()
     {
         s.baseline.set(new);
-        s.synced.set(hash_file(&s.local).unwrap_or(0));
+        s.synced.set(mark(&s.local).await);
+    }
+    s.busy.set(false);
+    // It was saved meanwhile.
+    if s.again.replace(false) {
+        upload(ui, s);
     }
 }
 
-/// Get the server's version, and what it was.
-async fn fetch(conn: &std::sync::Arc<crate::conn::Conn>, remote: &str, to: &Path) -> anyhow::Result<(Option<u32>, Option<u64>)> {
-    let (c, r, l) = (conn.clone(), remote.to_string(), to.to_path_buf());
-    crate::rt::run(async move {
-        let a = c.session.stat(&r).await?;
-        let pool = Pool::open(c.master.clone(), 1).await?;
-        transfer::get_file(&pool, &r, &l, &Options::default(), &std::sync::Arc::new(Progress::default())).await?;
-        Ok((a.mtime, a.size))
-    })
-    .await
+type Version = (Option<u32>, Option<u64>);
+
+async fn version(conn: &std::sync::Arc<crate::conn::Conn>, remote: &str) -> anyhow::Result<Version> {
+    let (c, r) = (conn.clone(), remote.to_string());
+    crate::rt::run(async move { c.session.stat(&r).await.map(|a| (a.mtime, a.size)) }).await.map_err(Into::into)
+}
+
+/// Get the server's version, which has this size.
+async fn fetch(conn: &std::sync::Arc<crate::conn::Conn>, s: &Session, size: Option<u64>) -> anyhow::Result<()> {
+    carry(conn, s.place(), &Location::Local(s.local.clone()), size.unwrap_or(0), Options::default()).await
+}
+
+impl Session {
+    fn place(&self) -> Location {
+        Location::Remote { server: self.server.clone(), path: self.remote.clone() }
+    }
 }
 
 /// The file's working copy, which is watched from now on.
 async fn session(ui: &Rc<dyn EditUi>, server: &Server, remote: &str) -> Result<Rc<Session>, String> {
     let key = (server.clone(), remote.to_string());
     if let Some(s) = SESSIONS.with(|m| m.borrow().get(&key).cloned()) {
-        refresh(&s).await;
+        refresh(ui, &s).await;
         return Ok(s);
     }
     let local = working_copy(server, remote);
-    let conn = crate::conn::get(server).await?;
-    let (r, l) = (remote.to_string(), local.clone());
-    let baseline = crate::rt::run(async move {
-        crate::util::make_copy_dir(&l)?;
-        let attrs = conn.session.stat(&r).await?;
-        let pool = Pool::open(conn.master.clone(), 1).await?;
-        transfer::get_file(&pool, &r, &l, &Options::default(), &std::sync::Arc::new(Progress::default())).await?;
-        anyhow::Ok((attrs.mtime, attrs.size))
-    })
-    .await
-    .map_err(|e| format!("{e:#}"))?;
-    let session = Rc::new(Session {
-        server: server.clone(),
-        remote: remote.into(),
-        synced: Cell::new(hash_file(&local).unwrap_or(0)),
-        local,
-        baseline: Cell::new(baseline),
-        busy: Cell::new(false),
-        again: Cell::new(false),
-        _watch: RefCell::new(None),
-    });
+    if !COMING.with(|c| c.borrow_mut().insert(local.clone())) {
+        return Err("it is on its way already".into());
+    }
+    let first = first(server, remote, &local).await;
+    COMING.with(|c| c.borrow_mut().remove(&local));
+    let session = Rc::new(first.map_err(|e| format!("{e:#}"))?);
     watch(ui, &session);
     SESSIONS.with(|m| m.borrow_mut().insert(key, session.clone()));
     Ok(session)
+}
+
+/// Download it for the first time.
+async fn first(server: &Server, remote: &str, local: &Path) -> anyhow::Result<Session> {
+    let conn = crate::conn::get(server).await.map_err(anyhow::Error::msg)?;
+    let l = local.to_path_buf();
+    crate::rt::blocking(move || crate::util::make_copy_dir(&l)).await?;
+    let baseline = version(&conn, remote).await?;
+    let s = Session { server: server.clone(), remote: remote.into(), local: local.into(), baseline: Cell::new(baseline), synced: Cell::new(None), busy: Cell::new(false), again: Cell::new(false), _watch: RefCell::new(None) };
+    fetch(&conn, &s, baseline.1).await?;
+    s.synced.set(mark(local).await);
+    Ok(s)
 }
 
 /// Watch the working copy's folder (editors often save by replacing the file).
@@ -368,14 +465,15 @@ fn upload(ui: &Rc<dyn EditUi>, s: &Rc<Session>) {
 
 /// Bring a save to the server, also over a connection that breaks.
 async fn sync(ui: &Rc<dyn EditUi>, s: &Rc<Session>) {
-    let name = Location::Remote { server: s.server.clone(), path: s.remote.clone() }.name();
+    let name = s.place().name();
     let (mut attempt, mut sent) = (0, None);
     loop {
         let Err(e) = sync_once(ui, s, &name, &mut sent).await else { return };
         // The connection died, or there was none.
         let lost = crate::conn::check(&s.server) || transfer::has_lost(&e) || shellship_core::sftp::says_lost(&format!("{e:#}"));
         if !lost || attempt >= crate::settings::get().transfer_retries {
-            ui.toast(&format!("Not uploaded: {e:#}"));
+            let why = format!("{e:#}");
+            ui.toast(&if why.is_empty() { format!("“{name}” is saved here, but not uploaded") } else { format!("Not uploaded: {why}") });
             return;
         }
         if attempt == 0 {
@@ -387,9 +485,9 @@ async fn sync(ui: &Rc<dyn EditUi>, s: &Rc<Session>) {
 }
 
 /// `sent`: what the last try may have uploaded without hearing so.
-async fn sync_once(ui: &Rc<dyn EditUi>, s: &Rc<Session>, name: &str, sent: &mut Option<u64>) -> anyhow::Result<()> {
-    let Some(hash) = hash_file(&s.local) else { return Ok(()) };
-    if hash == s.synced.get() {
+async fn sync_once(ui: &Rc<dyn EditUi>, s: &Rc<Session>, name: &str, sent: &mut Option<Mark>) -> anyhow::Result<()> {
+    let Some(hash) = mark(&s.local).await else { return Ok(()) };
+    if Some(hash) == s.synced.get() {
         return Ok(());
     }
     let conn = crate::conn::get(&s.server).await.map_err(anyhow::Error::msg)?;
@@ -405,46 +503,45 @@ async fn sync_once(ui: &Rc<dyn EditUi>, s: &Rc<Session>, name: &str, sent: &mut 
     let now = now.await?;
     if let Some(now) = now
         && now != s.baseline.get()
-        && !(sent.is_some() && is_version(&conn, s, *sent).await?)
+        && !(if let Some(sent) = *sent { is_version(&conn, s, now.1, sent).await? } else { false })
     {
         match ui.ask_changed(name.to_string(), s.server.label()).await {
             Changed::Overwrite => {}
             Changed::UseServer => {
-                s.baseline.set(fetch(&conn, &s.remote, &s.local).await?);
-                s.synced.set(hash_file(&s.local).unwrap_or(0));
+                let new = version(&conn, &s.remote).await?;
+                fetch(&conn, s, new.1).await?;
+                s.baseline.set(new);
+                s.synced.set(mark(&s.local).await);
                 ui.toast(&format!("Reloaded “{name}” from the server"));
                 return Ok(());
             }
             Changed::Later => return Ok(()),
         }
     }
-    let (c, r, l) = (conn.clone(), s.remote.clone(), s.local.clone());
     // Keep the server file's permissions: upload without preserving local ones.
     let o = Options { preserve: false, temporary: crate::options::on_server(Some(&s.server), "temporary-names"), ..Options::default() };
     *sent = Some(hash);
-    let new = crate::rt::run(async move {
-        let pool = Pool::open(c.master.clone(), 1).await?;
-        transfer::put_file(&pool, &l, &r, &o, &std::sync::Arc::new(Progress::default())).await?;
-        let a = c.session.stat(&r).await?;
-        anyhow::Ok((a.mtime, a.size))
-    });
-    s.baseline.set(new.await?);
-    s.synced.set(hash);
+    carry(&conn, Location::Local(s.local.clone()), &s.place(), hash.0, o).await?;
+    s.baseline.set(version(&conn, &s.remote).await?);
+    s.synced.set(Some(hash));
     ui.toast(&format!("Saved “{name}” to {}", s.server.label()));
-    if let Some(parent) = (Location::Remote { server: s.server.clone(), path: s.remote.clone() }).parent() {
+    if let Some(parent) = s.place().parent() {
         ui.refresh(&parent);
     }
     Ok(())
 }
 
-/// Is the server's version the one with this hash?
-async fn is_version(conn: &std::sync::Arc<crate::conn::Conn>, s: &Session, hash: Option<u64>) -> anyhow::Result<bool> {
+/// Is the server's version, of this size, the one with this mark? Of a large file only the size says it.
+async fn is_version(conn: &std::sync::Arc<crate::conn::Conn>, s: &Session, size: Option<u64>, sent: Mark) -> anyhow::Result<bool> {
+    if size != Some(sent.0) || sent.0 >= LARGE {
+        return Ok(size == Some(sent.0));
+    }
     let folder = shellship_core::private::new_temp_dir("shellship-compare")?;
     let copy = folder.join("copy");
-    let got = fetch(conn, &s.remote, &copy).await;
-    let same = hash_file(&copy) == hash;
+    let got = carry(conn, s.place(), &Location::Local(copy.clone()), sent.0, Options::default()).await;
+    let same = mark(&copy).await == Some(sent);
     let _ = std::fs::remove_dir_all(&folder);
-    got.map(|_| same)
+    got.map(|()| same)
 }
 
 // ---- open a folder in VS Code ---------------------------------------------------------

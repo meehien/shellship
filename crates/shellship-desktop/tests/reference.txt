@@ -3744,14 +3744,22 @@
  912  722   60   28 Button Close
  924  722   36   28 text Close
 
-== 41-preview
+== 41-open-large-file
+ 448  348  217   42 text Open “holiday.mkv” (0.0 GB)?
+ 448  402  384   16 text It is downloaded first.
+ 608  442  150   28 Button Download and Open
+ 620  442  126   28 text Download and Open
+ 764  442   68   28 Button Cancel
+ 776  442   44   28 text Cancel
+
+== 42-preview
  238   73   68   42 text notes.md
  248  128  778 1434 TextInput notes.md = The quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over t
  238  683  804   16 text ~Documents · 0.0 KB
  982  717   60   28 Button Close
  994  717   36   28 text Close
 
-== 42-checksums
+== 43-checksums
  203  199  155   42 text Checksums of 0 Files
  203  247  874   34 Groupbox Kind
  203  250  502   28 text Kind
@@ -3781,7 +3789,7 @@
 1029  591   36   28 text Close
  209  597   16   16 Image 
 
-== 43-properties
+== 44-properties
  392  126   68   42 text notes.md
  392  174  496   38 Groupbox Where
  392  177  226   32 text Where
@@ -3861,7 +3869,7 @@
  828  664   60   28 Button Close
  840  664   36   28 text Close
 
-== 44-properties-of-many
+== 45-properties-of-many
  392  153   53   42 text 0 items
  392  201  496   38 Groupbox Where
  392  204  226   32 text Where
@@ -3932,7 +3940,7 @@
  828  637   60   28 Button Close
  840  637   36   28 text Close
 
-== 45-find
+== 46-find
  308   69  150   42 text Find in “Documents”
  308  117  664   34 Groupbox Name
  308  120  307   28 text Name
@@ -3973,7 +3981,7 @@
  912  722   60   28 Button Close
  924  722   36   28 text Close
 
-== 46-quick-open
+== 47-quick-open
  392  199   85   42 text Quick Open
  392  253  496   28 TextInput Folder, file, favorite or server = 
  398  259   16   16 Image 
@@ -4012,7 +4020,7 @@
  828  591   60   28 Button Close
  840  591   36   28 text Close
 
-== 47-quick-select
+== 48-quick-select
  448  317  124   42 text Select by Pattern
  448  365  384   34 Groupbox Pattern
  448  368  384   28 TextInput Pattern = 
@@ -4028,7 +4036,7 @@
  764  473   68   28 Button Cancel
  776  473   44   28 text Cancel
 
-== 48-view-options
+== 49-view-options
  378   73   97   42 text View Options
  378  121  524   34 Groupbox These options are for
  378  124  200   28 text These options are for
@@ -4099,7 +4107,7 @@
  842  717   60   28 Button Close
  854  717   36   28 text Close
 
-== 49-tab-options
+== 50-tab-options
  392  294   87   42 text Tab Options
  392  342  496   34 Groupbox Name
  392  345  226   28 text Name
@@ -4123,7 +4131,7 @@
  828  496   60   28 Button Close
  840  496   36   28 text Close
 
-== 50-connect
+== 51-connect
  448  294  132   42 text Connect to Server
  448  342  384   34 Groupbox Host
  448  345  172   28 text Host
@@ -4150,7 +4158,7 @@
  764  496   68   28 Button Cancel
  776  496   44   28 text Cancel
 
-== 51-connections
+== 52-connections
  210   69   92   42 text Connections
  199  117  225   28 TextInput Search connections = 
  205  123   16   16 Image 
@@ -4284,7 +4292,7 @@
  224  733   16   16 Image 
  387  735   12   12 Image 
 
-== 52-menu-of-favorites
+== 53-menu-of-favorites
  426   66  147   24 Button user
  452   66  115   24 text user
  573   66   24   24 Button Edit Favorite “user”
@@ -4305,7 +4313,7 @@
  432  171  112   24 text Add to Favorites…
  574  171   41   24 text Ctrl+D
 
-== 53-connection
+== 54-connection
  210   69   92   42 text Connections
  199  117  225   28 TextInput Search connections = 
  205  123   16   16 Image 
@@ -4438,7 +4446,7 @@
  224  733   16   16 Image 
  387  735   12   12 Image 
 
-== 54-icon-of-a-connection
+== 55-icon-of-a-connection
  441   91   32   42 text Icon
  441  145  398   28 TextInput Search icons = 
  447  151   16   16 Image 
@@ -4611,14 +4619,14 @@
  771  699   68   28 Button Cancel
  783  699   44   28 text Cancel
 
-== 55-server
+== 56-server
  364   91  163   42 text Information about web
  365  146  550  496 List 
  364  649  552   32 text Can’t connect: ssh: Could not resolve hostname web: No address associated with hostname
  856  699   60   28 Button Close
  868  699   36   28 text Close
 
-== 56-keys
+== 57-keys
  252   73   70   42 text SSH Keys
  241  121  127   30 ListItem Keys
  241  121  127  629 List 
@@ -4653,7 +4661,7 @@
  980  717   36   28 text Close
  575  723   16   16 Image 
 
-== 57-keys-menu
+== 58-keys-menu
  426  206  180   24 Button Offer to All Connections
  452  206  148   24 text Offer to All Connections
  432  211   14   14 Image 
@@ -4670,7 +4678,7 @@
  426  377  180   24 Button Move to Trash…
  452  377  148   24 text Move to Trash…
 
-== 58-keys-import
+== 59-keys-import
  448  328   93   42 text Import office
  448  376  384   34 Groupbox Passphrase
  448  379  172   28 text Passphrase
@@ -4684,7 +4692,7 @@
  764  462   68   28 Button Cancel
  776  462   44   28 text Cancel
 
-== 59-sync
+== 60-sync
  189   69  138   42 text Compare and Sync
  189  117  439   44 Groupbox Left
  652  117  439   44 Groupbox Right
@@ -4742,7 +4750,7 @@
 1031  722   60   28 Button Close
 1043  722   36   28 text Close
 
-== 60-sync-with-differences
+== 61-sync-with-differences
  189   69  138   42 text Compare and Sync
  189  117  439   44 Groupbox Left
  652  117  439   44 Groupbox Right
@@ -4855,7 +4863,7 @@
 1031  722   60   28 Button Close
 1043  722   36   28 text Close
 
-== 61-saved
+== 62-saved
  224  199  196   42 text Saved Syncs and Searches
  234  258  189   15 text Name
  438  258  189   15 text From
@@ -4872,7 +4880,7 @@
  996  591   60   28 Button Close
 1008  591   36   28 text Close
 
-== 62-workspaces
+== 63-workspaces
  427  253   91   42 text Workspaces
  428  308  424   40 ListItem Website
  428  308  424  210 List 
@@ -4888,7 +4896,7 @@
  793  537   60   28 Button Close
  805  537   36   28 text Close
 
-== 63-shortcuts
+== 64-shortcuts
  406   91  144   42 text Keyboard Shortcuts
  407  146  466   26 ListItem disabled Navigation
  407  146  466  534 List 
@@ -4959,7 +4967,7 @@
  814  699   60   28 Button Close
  826  699   36   28 text Close
 
-== 64-about
+== 65-about
  448  309   69   42 text ShellShip
  448  363   32   32 Image 
  495  363  337   95 text Version 0.0.0\nDual-pane SFTP and SCP file manager\n\nCopyright © 0 Mihai Ordean\ngithub.com/meehien/shellship\nGNU General Public License, version 0 or later
@@ -4968,7 +4976,7 @@
  772  482   60   28 Button Close
  784  482   36   28 text Close
 
-== 65-add-favorite
+== 66-add-favorite
  392  294  118   42 text Add to Favorites
  392  342  496   34 Groupbox Name
  392  345  226   28 text Name
@@ -4996,7 +5004,7 @@
  828  496   60   28 Button Close
  840  496   36   28 text Close
 
-== 66-favorite
+== 67-favorite
  392  294   90   42 text Edit Favorite
  392  342  496   34 Groupbox Name
  392  345  226   28 text Name
@@ -5027,7 +5035,7 @@
  828  496   60   28 Button Close
  840  496   36   28 text Close
 
-== 67-command
+== 68-command
  343  215  106   42 text Edit Command
  343  263  594   34 Groupbox Name
  343  266  273   28 text Name
@@ -5062,7 +5070,7 @@
  869  575   68   28 Button Cancel
  881  575   44   28 text Cancel
 
-== 68-editor
+== 69-editor
  343  292  181   42 text New Editor for File Types
  343  340  594   34 Groupbox File types
  343  343  273   28 text File types
@@ -5082,7 +5090,7 @@
  869  498   68   28 Button Cancel
  881  498   44   28 text Cancel
 
-== 69-errors
+== 70-errors
  343  235   58   42 text 0 Errors
  353  290  568   45 TextInput 0 Errors = /srv/www/a: Permission denied\n/srv/www/b: No space left on device
  343  555   28   28 Button Copy All
@@ -5090,7 +5098,7 @@
  889  555   36   28 text Close
  349  561   16   16 Image 
 
-== 70-settings-general
+== 71-settings-general
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -5149,30 +5157,38 @@
  241  413  183   30 ListItem Transfers
  250  420   16   16 Image 
  275  420  140   16 text Transfers
- 448  441  580   33 Groupbox Full Disk Access
+ 448  441  580   34 Groupbox Before opening server files over
  241  443  183   30 ListItem Editor and Terminal
+ 448  444  226   28 text Before opening server files over
+ 726  444  207   28 TextInput Before opening server files over = 0
+ 939  444   21   28 text MB
+ 966  444   28   28 Button Less
+1000  444   28   28 Button More
  250  450   16   16 Image 
  275  450  140   16 text Editor and Terminal
- 448  453  580   15 text Full Disk Access
+ 972  450   16   16 Image 
+1006  450   16   16 Image 
  241  473  183   30 ListItem Commands
- 448  474  580   34 Groupbox 
- 448  477  202   28 Button Turn On in System Settings…
- 460  477  178   28 text Turn On in System Settings…
+ 448  475  580   33 Groupbox Full Disk Access
  250  480   16   16 Image 
  275  480  140   16 text Commands
- 448  508  580   33 Groupbox All Settings
- 448  520  580   15 text All Settings
- 448  541  580   34 Groupbox 
- 448  544   76   28 Button Export…
- 460  544   52   28 text Export…
- 530  544   76   28 Button Import…
- 542  544   52   28 text Import…
- 612  546   24   24 Image About this
- 617  551   14   14 Image 
+ 448  487  580   15 text Full Disk Access
+ 448  508  580   34 Groupbox 
+ 448  511  202   28 Button Turn On in System Settings…
+ 460  511  178   28 text Turn On in System Settings…
+ 448  542  580   33 Groupbox All Settings
+ 448  554  580   15 text All Settings
+ 448  575  580   34 Groupbox 
+ 448  578   76   28 Button Export…
+ 460  578   52   28 text Export…
+ 530  578   76   28 Button Import…
+ 542  578   52   28 text Import…
+ 612  580   24   24 Image About this
+ 617  585   14   14 Image 
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 71-settings-appearance
+== 72-settings-appearance
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -5264,7 +5280,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 72-settings-files
+== 73-settings-files
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -5358,7 +5374,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 73-settings-columns
+== 74-settings-columns
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -5477,7 +5493,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 74-settings-toolbar
+== 75-settings-toolbar
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -5585,7 +5601,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 75-settings-shortcuts
+== 76-settings-shortcuts
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -5703,7 +5719,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 76-settings-connections
+== 77-settings-connections
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -5762,7 +5778,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 77-settings-keys
+== 78-settings-keys
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -5823,7 +5839,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 78-settings-transfers
+== 79-settings-transfers
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -5933,7 +5949,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 79-settings-editing
+== 80-settings-editing
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -6019,7 +6035,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 80-settings-commands
+== 81-settings-commands
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = 
  247  145   16   16 Image 
@@ -6092,7 +6108,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 81-settings-search
+== 82-settings-search
  252   91   60   42 text Settings
  241  139  183   28 TextInput Search settings = key
  396  139   28   28 Button Clear
@@ -6183,7 +6199,7 @@
  968  699   60   28 Button Close
  980  699   36   28 text Close
 
-== 82-question-host-key
+== 83-question-host-key
  448  279   80   42 text Trust web?
  448  333  384   48 text ShellShip has not connected to this server before. Compare the fingerprint of its key with the one from the server's administrator.
  448  387  384   33 TextInput Trust web? = ED0 key fingerprint is SHA:
@@ -6194,7 +6210,7 @@
  764  511   68   28 Button Cancel
  776  511   44   28 text Cancel
 
-== 83-question-password
+== 84-question-password
  448  317  130   42 text Password for web
  448  371  384   16 text deploy@web.example.org's password
  448  393  384   34 Groupbox Password for web
@@ -6208,7 +6224,7 @@
  764  473   68   28 Button Cancel
  776  473   44   28 text Cancel
 
-== 84-question-sleep
+== 85-question-sleep
  448  348  183   42 text All Transfers Have Ended
  448  402  384   16 text The computer goes to sleep in 0 seconds.
  667  442   91   28 Button Sleep Now
@@ -6216,13 +6232,13 @@
  764  442   68   28 Button Cancel
  776  442   44   28 text Cancel
 
-== 85-message
+== 86-message
  448  340  104   42 text Can't Connect
  448  394  384   32 text ssh: connect to host web.example.org port 0: Connection timed out
  789  450   43   28 Button OK
  801  450   19   28 text OK
 
-== 86-flat
+== 87-flat
    6   35   36   28 Button on Sidebar
    6   74  204  720 List 
   12   74  186   28 text Favorites
@@ -6456,7 +6472,7 @@
  756  318   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 87-one-bar
+== 88-one-bar
 1142    0   46   38 Button Minimize
 1188    0   46   38 Button Maximize
 1234    0   46   38 Button Close ShellShip
@@ -6757,7 +6773,7 @@
  756  288   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 88-main-menu
+== 89-main-menu
  892   40  202   24 Button File
  898   40  170   24 text File
 1074   45   14   14 Image 
@@ -6791,7 +6807,7 @@
  898  298  119   24 text Quit
 1047  298   41   24 text Ctrl+Q
 
-== 89-without-status-bar
+== 90-without-status-bar
 1142    0   46   38 Button Minimize
 1188    0   46   38 Button Maximize
 1234    0   46   38 Button Close ShellShip
@@ -7090,7 +7106,7 @@
 1135  285  122   23 text Configuration
  756  288   16   16 Image 
 
-== 90-tabs-with-the-pointer-on-a-cross
+== 91-tabs-with-the-pointer-on-a-cross
 1142    0   46   38 Button Minimize
 1188    0   46   38 Button Maximize
 1234    0   46   38 Button Close ShellShip
@@ -7406,7 +7422,7 @@
 1135  285  122   23 text Configuration
  756  288   16   16 Image 
 
-== 91-as-on-macos
+== 92-as-on-macos
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -7715,7 +7731,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 92-tabs-of-the-flat-theme
+== 93-tabs-of-the-flat-theme
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -8025,7 +8041,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 93-tabs-with-bar-tint
+== 94-tabs-with-bar-tint
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -8335,7 +8351,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 94-tabs-with-frame
+== 95-tabs-with-frame
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -8645,7 +8661,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 95-tabs-with-frame-tint
+== 96-tabs-with-frame-tint
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -8955,7 +8971,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 96-toolbar-on-macos-icons
+== 97-toolbar-on-macos-icons
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -9259,7 +9275,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 97-toolbar-on-macos-action-labels
+== 98-toolbar-on-macos-action-labels
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -9569,7 +9585,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 98-toolbar-on-macos-icons-and-labels
+== 99-toolbar-on-macos-icons-and-labels
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -9870,7 +9886,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 99-toolbar-on-macos-text-under-icons
+== 100-toolbar-on-macos-text-under-icons
   82    3   59   46 Button on Sidebar
  143    3   44   46 Button disabled Back
  189    3   61   46 Button disabled Forward
@@ -10187,7 +10203,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 100-toolbar-on-macos-text
+== 101-toolbar-on-macos-text
   82   12   66   28 Button on Sidebar
   91   12   48   28 text Sidebar
  150   12   49   28 Button disabled Back
@@ -10491,7 +10507,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 101-toolbar-menu-on-macos
+== 102-toolbar-menu-on-macos
  606   36  158   24 Button Add to Toolbar
  632   36  106   24 text Add to Toolbar
  744   41   14   14 Image 
@@ -10510,7 +10526,7 @@
  606  174  158   24 Button Customize Toolbar…
  632  174  126   24 text Customize Toolbar…
 
-== 102-settings-on-macos
+== 103-settings-on-macos
  252  102   60   42 text Settings
  241  150  183   28 TextInput Search settings = 
  247  156   16   16 Image 
@@ -10569,30 +10585,38 @@
  241  424  183   30 ListItem Transfers
  250  431   16   16 Image 
  275  431  140   16 text Transfers
- 448  452  580   33 Groupbox Full Disk Access
+ 448  452  580   34 Groupbox Before opening server files over
  241  454  183   30 ListItem Editor and Terminal
+ 448  455  226   28 text Before opening server files over
+ 726  455  207   28 TextInput Before opening server files over = 0
+ 939  455   21   28 text MB
+ 966  455   28   28 Button Less
+1000  455   28   28 Button More
  250  461   16   16 Image 
  275  461  140   16 text Editor and Terminal
- 448  464  580   15 text Full Disk Access
+ 972  461   16   16 Image 
+1006  461   16   16 Image 
  241  484  183   30 ListItem Commands
- 448  485  580   34 Groupbox 
- 448  488  202   28 Button Turn On in System Settings…
- 460  488  178   28 text Turn On in System Settings…
+ 448  486  580   33 Groupbox Full Disk Access
  250  491   16   16 Image 
  275  491  140   16 text Commands
- 448  519  580   33 Groupbox All Settings
- 448  531  580   15 text All Settings
- 448  552  580   34 Groupbox 
- 448  555   76   28 Button Export…
- 460  555   52   28 text Export…
- 530  555   76   28 Button Import…
- 542  555   52   28 text Import…
- 612  557   24   24 Image About this
- 617  562   14   14 Image 
+ 448  498  580   15 text Full Disk Access
+ 448  519  580   34 Groupbox 
+ 448  522  202   28 Button Turn On in System Settings…
+ 460  522  178   28 text Turn On in System Settings…
+ 448  553  580   33 Groupbox All Settings
+ 448  565  580   15 text All Settings
+ 448  586  580   34 Groupbox 
+ 448  589   76   28 Button Export…
+ 460  589   52   28 text Export…
+ 530  589   76   28 Button Import…
+ 542  589   52   28 text Import…
+ 612  591   24   24 Image About this
+ 617  596   14   14 Image 
  968  710   60   28 Button Close
  980  710   36   28 text Close
 
-== 103-connect-on-macos
+== 104-connect-on-macos
  448  305  132   42 text Connect to Server
  448  353  384   34 Groupbox Host
  448  356  172   28 text Host
@@ -10619,13 +10643,13 @@
  756  507   76   28 Button Connect
  768  507   52   28 text Connect
 
-== 104-question-on-macos
+== 105-question-on-macos
  448  351  104   42 text Can't Connect
  448  405  384   32 text ssh: connect to host web.example.org port 0: Connection timed out
  789  461   43   28 Button OK
  801  461   19   28 text OK
 
-== 105-no-toolbar-on-macos
+== 106-no-toolbar-on-macos
    6   34  204  760 List 
   12   34  186   28 text Favorites
    6   62  198   26 Button user
@@ -10896,7 +10920,7 @@
  756  278   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 106-title-bar-of-the-system
+== 107-title-bar-of-the-system
   34    1   40   24 Button File
   43    1   22   24 text File
   74    1   42   24 Button Edit
@@ -11226,7 +11250,7 @@
  756  314   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 107-toolbar-at-the-left
+== 108-toolbar-at-the-left
   54   36  204  758 List 
   60   36  186   28 text Favorites
   54   64  198   26 Button user
@@ -11500,7 +11524,7 @@
  780  280   16   16 Image 
  780  782  465   15 text 0 items — 0 GB available
 
-== 108-toolbar-at-the-right
+== 109-toolbar-at-the-right
    6   36  204  758 List 
   12   36  186   28 text Favorites
    6   64  198   26 Button user
@@ -11775,7 +11799,7 @@
  732  280   16   16 Image 
  732  782  465   15 text 0 items — 0 GB available
 
-== 109-toolbar-at-the-bottom
+== 110-toolbar-at-the-bottom
    6  767   36   28 Button on Sidebar
   44  767   36   28 Button disabled Back
   82  767   36   28 Button disabled Forward
@@ -12089,7 +12113,7 @@
  756  280   16   16 Image 
  756  744  489   15 text 0 items — 0 GB available
 
-== 110-large-text
+== 111-large-text
    6   35   36   28 Button on Sidebar
    6   74  204  720 List 
   12   74  186   28 text Favorites
@@ -12336,7 +12360,7 @@
  756  408   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 111-light
+== 112-light
    6   35   36   28 Button on Sidebar
    6   74  204  720 List 
   12   74  186   28 text Favorites
@@ -12585,7 +12609,7 @@
  756  408   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 112-folder-that-cannot-be-read
+== 113-folder-that-cannot-be-read
    6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  720 List 
@@ -12773,7 +12797,7 @@
  756  408   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 113-output-of-a-command
+== 114-output-of-a-command
    6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  519 List 
@@ -13033,7 +13057,7 @@
  756  408   16   16 Image 
  756  580  489   15 text 0 items — 0 GB available
 
-== 114-transfer-that-failed
+== 115-transfer-that-failed
    6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  720 List 
@@ -13280,7 +13304,7 @@
  756  408   16   16 Image 
  756  782  443   15 text 0 items — 0 GB available
 
-== 115-list-with-a-transfer-that-failed
+== 116-list-with-a-transfer-that-failed
    6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  519 List 
@@ -13563,7 +13587,7 @@
  756  408   16   16 Image 
  756  580  440   15 text 0 items — 0 GB available
 
-== 116-running-transfer
+== 117-running-transfer
    6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  720 List 

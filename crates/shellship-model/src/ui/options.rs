@@ -121,6 +121,7 @@ pub static OPTIONS: LazyLock<Vec<Opt>> = LazyLock::new(|| {
         switch!("confirm-delete", "transfers", "general" / "Confirmations", if cfg!(windows) { "Before moving files to the Recycle Bin" } else { "Before moving files to the Trash" }, "", Transfers, confirm_delete),
         opt!("confirm-permanent", ("", ""), "general" / "Confirmations", "Before deleting files permanently", "", Kind::Switch, Session, |_| "true".into(), |_, _| (), needs = ("confirm-permanent", "never")),
         switch!("confirm-remove", "general", "general" / "Confirmations", "Before deleting connections and workspaces", "", Session, confirm_remove),
+        number!("confirm-large", "general" / "Confirmations", "Before opening server files over", "", 0..=1_000_000 step 50, "MB", "Never", confirm_large),
         text!("theme", ("appearance", "theme"), "appearance" / "Theme", "Theme", "",
               Kind::Choice(|| crate::theme::PRESETS.iter().map(|p| (p.id.to_string(), p.name.to_string())).chain([("system".to_string(), "Automatic".to_string())]).collect()),
               Theme, theme),

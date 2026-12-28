@@ -506,6 +506,9 @@ impl EditUi for Editor {
         self.asked.set(self.asked.get() + 1);
         Box::pin(async { Changed::Later })
     }
+    fn ask_large(&self, _: String, _: u64) -> shellship_model::secrets::LocalFuture<bool> {
+        Box::pin(async { true })
+    }
     fn watch_dir(&self, _: &Path, changed: Box<dyn Fn(&OsStr)>) -> Option<Box<dyn std::any::Any>> {
         *self.changed.borrow_mut() = Some(changed);
         Some(Box::new(()))

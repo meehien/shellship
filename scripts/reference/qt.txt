@@ -1357,10 +1357,12 @@
  204  315  210   28 QLabel Before deleting files permanently
  778  357   24   24 QCheckBox on 
  204  355  279   28 QLabel Before deleting connections and workspaces
- 204  392  598   32 QLabel All Settings
- 394  430   14   34 QLabel (picture)
- 204  430   88   34 QPushButton Export…
- 298  430   90   34 QPushButton Import…
+ 529  395  273   32 QSpinBox 0 MB
+ 204  395  200   32 QLabel Before opening server files over
+ 204  436  598   32 QLabel All Settings
+ 394  474   14   34 QLabel (picture)
+ 204  474   88   34 QPushButton Export…
+ 298  474   90   34 QPushButton Import…
  718  604   84   34 QPushButton &Close
 
 == preferences: Settings 812 x 648

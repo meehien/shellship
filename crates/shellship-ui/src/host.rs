@@ -10,6 +10,7 @@ use shellship_model::askpass::Prompts;
 use shellship_model::commands::{CommandUi, Output};
 use shellship_model::edit::{Changed, EditUi};
 use shellship_model::exec;
+use shellship_model::fmt::human_size;
 use shellship_model::platform::{App as Program, Platform};
 use shellship_model::rt;
 use shellship_model::secrets::{LocalFuture, Owner, SecretStore};
@@ -128,6 +129,18 @@ impl EditUi for Hands {
                 Some("server") => Changed::UseServer,
                 _ => Changed::Later,
             }
+        })
+    }
+
+    fn size_of(&self, file: &Location) -> Option<u64> {
+        let (folder, name) = (file.parent()?, file.name());
+        app().panes().iter().map(|p| p.tab()).filter(|t| t.loc() == folder).find_map(|t| t.browser.entries().iter().find(|e| e.name == name && !e.is_link).map(|e| e.size))
+    }
+
+    fn ask_large(&self, what: String, size: u64) -> LocalFuture<bool> {
+        Box::pin(async move {
+            let q = Ask::new(&format!("Open {what} ({})?", human_size(size)), "It is downloaded first.", vec![btn("cancel", "Cancel"), btn("open", "Download and Open").primary()]);
+            ask(q.within("Large File", "question")).await.is_some_and(|a| a.button == "open")
         })
     }
 

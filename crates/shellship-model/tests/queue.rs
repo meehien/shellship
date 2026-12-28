@@ -3,7 +3,9 @@
 //! be this computer, because its files are compared directly.
 //! `scripts/test-integration.sh` runs it.
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
@@ -595,5 +597,101 @@ fn folder_kept_in_sync() {
         for d in [&base, &there] {
             std::fs::remove_dir_all(d).unwrap();
         }
+    });
+}
+
+/// What a front end does for a file that is opened; `may`: the answer for a large one.
+#[derive(Default)]
+struct Hands {
+    may: std::cell::Cell<bool>,
+    asked: RefCell<Vec<(String, u64)>>,
+    said: RefCell<Vec<String>>,
+    opened: RefCell<Vec<PathBuf>>,
+    changed: RefCell<Option<Box<dyn Fn(&std::ffi::OsStr)>>>,
+}
+
+impl shellship_model::edit::EditUi for Hands {
+    fn toast(&self, text: &str) {
+        self.said.borrow_mut().push(text.into());
+    }
+    fn refresh(&self, _: &Location) {}
+    fn ask_changed(&self, _: String, _: String) -> shellship_model::secrets::LocalFuture<shellship_model::edit::Changed> {
+        Box::pin(async { shellship_model::edit::Changed::Later })
+    }
+    fn ask_large(&self, what: String, size: u64) -> shellship_model::secrets::LocalFuture<bool> {
+        self.asked.borrow_mut().push((what, size));
+        let may = self.may.get();
+        Box::pin(async move { may })
+    }
+    fn watch_dir(&self, _: &Path, changed: Box<dyn Fn(&std::ffi::OsStr)>) -> Option<Box<dyn std::any::Any>> {
+        *self.changed.borrow_mut() = Some(changed);
+        Some(Box::new(()))
+    }
+    fn open_default(&self, path: &Path) {
+        self.opened.borrow_mut().push(path.into());
+    }
+}
+
+/// A large file of a server is opened only after a question, is among the transfers on its way in both directions, and leaves
+/// nothing here at the end.
+#[test]
+fn large_file_in_the_editor() {
+    use shellship_model::edit::{self, EditUi, With};
+    let (Ok(host), Ok(there)) = (std::env::var("SHELLSHIP_TEST_HOST"), std::env::var("SHELLSHIP_TEST_DIR")) else {
+        eprintln!("skipped: set SHELLSHIP_TEST_HOST and SHELLSHIP_TEST_DIR");
+        return;
+    };
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    tokio::task::LocalSet::new().block_on(&rt, async {
+        exec::install(TestLoop);
+        let there = PathBuf::from(there).join("large.mkv");
+        let small = there.with_file_name("small.txt");
+        std::fs::write(&small, "small").unwrap();
+        let mut content: Vec<u8> = (0..120_000_000u32).map(|n| (n.wrapping_mul(2_654_435_761) >> 24) as u8).collect();
+        std::fs::write(&there, &content).unwrap();
+        let server = Server::new(&host);
+        let place = |p: &Path| Location::Remote { server: server.clone(), path: p.to_string_lossy().into_owned() };
+        let hands = Rc::new(Hands::default());
+        let ui: Rc<dyn EditUi> = hands.clone();
+        // The biggest number of transfers that were seen at once.
+        let seen = Rc::new(std::cell::Cell::new(0));
+        let s = seen.clone();
+        jobs::listen(move || {
+            s.set(s.get().max(jobs::shown().len()));
+            true
+        });
+        let until = async |what: &str, done: &dyn Fn() -> bool| {
+            let wait = async { while !done() { tokio::time::sleep(Duration::from_millis(5)).await } };
+            assert!(tokio::time::timeout(Duration::from_secs(60), wait).await.is_ok(), "{what}: {:?}", hands.said.borrow());
+        };
+
+        edit::open(&ui, vec![place(&small)], With::DefaultApp);
+        until("the small one", &|| hands.opened.borrow().len() == 1).await;
+        assert_eq!((hands.asked.borrow().len(), seen.get()), (0, 0), "no question and no transfer for a small one");
+
+        edit::open(&ui, vec![place(&there)], With::DefaultApp);
+        until("the question", &|| hands.asked.borrow().len() == 1).await;
+        assert_eq!(hands.asked.borrow()[0], ("“large.mkv”".into(), 120_000_000));
+        let copy = edit::working_copy(&server, &there.to_string_lossy());
+        hands.may.set(true);
+        edit::open(&ui, vec![place(&there)], With::DefaultApp);
+        until("the large one", &|| hands.opened.borrow().len() == 2).await;
+        assert_eq!(hands.opened.borrow()[1], copy);
+        assert!(std::fs::read(&copy).unwrap() == content && seen.replace(0) == 1 && jobs::shown().is_empty(), "it was a transfer");
+
+        // Again: it is here.
+        edit::open(&ui, vec![place(&there)], With::DefaultApp);
+        until("the same again", &|| hands.opened.borrow().len() == 3).await;
+        assert_eq!((hands.asked.borrow().len(), seen.get()), (2, 0));
+
+        content[5] ^= 1;
+        std::fs::write(&copy, &content).unwrap();
+        hands.changed.borrow().as_ref().unwrap()(copy.file_name().unwrap());
+        until("the upload", &|| hands.said.borrow().iter().any(|t| t.starts_with("Saved"))).await;
+        assert!(std::fs::read(&there).unwrap() == content && seen.get() == 1, "the upload was a transfer as well");
+
+        edit::quit();
+        assert!(!copy.exists() && edit::working_copy(&server, &small.to_string_lossy()).exists(), "only the large copy goes");
+        shellship_model::conn::close_all();
     });
 }
