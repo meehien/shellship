@@ -6,7 +6,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use shellship_model::commands::{self, List};
+use shellship_model::edit::{self, EditUi};
 use shellship_model::exec::spawn_local;
+use shellship_model::fmt::human_size;
 use shellship_model::options;
 use shellship_model::settings::{self, ColumnLayout};
 use shellship_model::theme;
@@ -271,6 +273,20 @@ fn import() {
     });
 }
 
+fn clear_cache() {
+    spawn_local(async move {
+        let ui: Rc<dyn EditUi> = crate::host::hands();
+        let size = edit::cache(&ui, false).await;
+        if size == 0 {
+            return app().toast("The cache is empty");
+        }
+        let text = "The copies of server files that you opened or previewed are removed from this computer. Changes from an earlier run that were never uploaded are lost.";
+        if sure(("Clear Cache", "question"), &format!("Clear the cache ({})?", human_size(size)), text, btn("clear", "Clear Cache")).await {
+            app().toast(&format!("{} removed", human_size(edit::cache(&ui, true).await)));
+        }
+    });
+}
+
 // ---- the window ---------------------------------------------------------------------------------------------
 
 fn page_rows(id: &str, lists: &Lists) -> Vec<Row> {
@@ -281,6 +297,8 @@ fn page_rows(id: &str, lists: &Lists) -> Vec<Row> {
                 rows.push(Row::heading("Full Disk Access"));
                 rows.push(Row::new(RowKind::Buttons, "all-files", "").buttons(vec![btn("ask", if allowed { "Open System Settings…" } else { "Turn On in System Settings…" })]));
             }
+            rows.push(Row::heading("Cache"));
+            rows.push(Row::new(RowKind::Buttons, "cache", "").buttons(vec![btn("clear", "Clear Cache…").pictured("edit-clear")]));
             rows.push(Row::heading("All Settings"));
             rows.push(Row::new(RowKind::Buttons, "all", "").buttons(vec![btn("export", "Export…").pictured("document-export"), btn("import", "Import…").pictured("document-import")]).help("With favorites and connections, without passwords and keys"));
         }
@@ -425,6 +443,7 @@ impl Frame for Window {
                     app().toast(&e);
                 }
             }
+            ("cache", _) => clear_cache(),
             ("all", "export") => export(),
             ("all", _) => import(),
             ("pages", page) => {

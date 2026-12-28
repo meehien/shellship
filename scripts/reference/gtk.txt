@@ -1390,10 +1390,12 @@
  310  520  429   19 GtkLabel Before deleting connections and workspaces
  785  517   46   26 GtkSwitch on 
  296  558  549   54 AdwSpinRow 0 MB
- 296  643  533   19 GtkLabel All Settings
- 829  645   16   16 GtkImage shellship-hint-symbolic
- 310  693  521   19 GtkLabel Export…
- 310  748  521   19 GtkLabel Import…
+ 296  643  549   19 GtkLabel Cache
+ 310  693  521   19 GtkLabel Clear Cache…
+ 296  761  533   19 GtkLabel All Settings
+ 829  763   16   16 GtkImage shellship-hint-symbolic
+ 310  811  521   19 GtkLabel Export…
+ 310  866  521   19 GtkLabel Import…
  533   13   76   19 GtkLabel General
  798    6   34   34 GtkButton 
  803   11   24   24 GtkImage window-minimize-symbolic

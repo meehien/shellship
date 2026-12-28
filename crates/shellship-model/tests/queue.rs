@@ -690,6 +690,17 @@ fn large_file_in_the_editor() {
         until("the upload", &|| hands.said.borrow().iter().any(|t| t.starts_with("Saved"))).await;
         assert!(std::fs::read(&there).unwrap() == content && seen.get() == 1, "the upload was a transfer as well");
 
+        // Only what the server has goes from the cache.
+        until("the end of the upload", &|| jobs::shown().is_empty()).await;
+        let small_copy = edit::working_copy(&server, &small.to_string_lossy());
+        std::fs::write(&small_copy, "changed here").unwrap();
+        assert!(edit::cache(&ui, true).await >= 120_000_000 && !copy.exists() && small_copy.exists());
+        // It comes again, after the question, and a save still goes to the server.
+        edit::open(&ui, vec![place(&there)], With::DefaultApp);
+        until("it once more", &|| hands.opened.borrow().len() == 4).await;
+        assert!(std::fs::read(&copy).unwrap() == content && hands.asked.borrow().len() == 3);
+        assert!(edit::cache(&ui, false).await >= 120_000_000 && copy.exists(), "only counted");
+
         edit::quit();
         assert!(!copy.exists() && edit::working_copy(&server, &small.to_string_lossy()).exists(), "only the large copy goes");
         shellship_model::conn::close_all();

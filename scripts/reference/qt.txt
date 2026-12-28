@@ -1359,10 +1359,12 @@
  204  355  279   28 QLabel Before deleting connections and workspaces
  529  395  273   32 QSpinBox 0 MB
  204  395  200   32 QLabel Before opening server files over
- 204  436  598   32 QLabel All Settings
- 394  474   14   34 QLabel (picture)
- 204  474   88   34 QPushButton Export…
- 298  474   90   34 QPushButton Import…
+ 204  436  598   32 QLabel Cache
+ 204  474  120   34 QPushButton Clear Cache…
+ 204  514  598   32 QLabel All Settings
+ 394  552   14   34 QLabel (picture)
+ 204  552   88   34 QPushButton Export…
+ 298  552   90   34 QPushButton Import…
  718  604   84   34 QPushButton &Close
 
 == preferences: Settings 812 x 648

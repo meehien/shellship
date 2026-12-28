@@ -292,7 +292,7 @@ async fn may_download(ui: &Rc<dyn EditUi>, files: &[Location]) -> bool {
     let (mut size, mut names) = (0, Vec::new());
     for place in files {
         let Location::Remote { server, path } = place else { continue };
-        if SESSIONS.with(|m| m.borrow().contains_key(&(server.clone(), path.clone()))) {
+        if SESSIONS.with(|m| m.borrow().get(&(server.clone(), path.clone())).is_some_and(|s| s.local.exists())) {
             continue;
         }
         names.push(place.name());
@@ -352,25 +352,74 @@ pub fn quit() {
     }
 }
 
-/// Get the server's version again when only that one has changed.
-async fn refresh(ui: &Rc<dyn EditUi>, s: &Rc<Session>) {
+/// Get the server's version again when only that one has changed, or when the copy is gone.
+async fn refresh(ui: &Rc<dyn EditUi>, s: &Rc<Session>) -> anyhow::Result<()> {
     if s.busy.replace(true) {
-        return;
+        return Ok(());
     }
-    if mark(&s.local).await == s.synced.get()
-        && let Ok(conn) = crate::conn::get(&s.server).await
-        && let Ok(new) = version(&conn, &s.remote).await
-        && new != s.baseline.get()
-        && fetch(&conn, s, new.1).await.is_ok()
-    {
+    let here = mark(&s.local).await;
+    let got = if here.is_none() || here == s.synced.get() { renew(s, here.is_none()).await } else { Ok(()) };
+    free(ui, s);
+    // A copy that is here opens also when the server does not answer.
+    if here.is_none() { got } else { Ok(()) }
+}
+
+async fn renew(s: &Session, gone: bool) -> anyhow::Result<()> {
+    let conn = crate::conn::get(&s.server).await.map_err(anyhow::Error::msg)?;
+    let new = version(&conn, &s.remote).await?;
+    if gone || new != s.baseline.get() {
+        fetch(&conn, s, new.1).await?;
         s.baseline.set(new);
         s.synced.set(mark(&s.local).await);
     }
+    Ok(())
+}
+
+/// It is not busy any more. What was saved meanwhile is uploaded.
+fn free(ui: &Rc<dyn EditUi>, s: &Rc<Session>) {
     s.busy.set(false);
-    // It was saved meanwhile.
     if s.again.replace(false) {
         upload(ui, s);
     }
+}
+
+/// How much the copies of server files take that can go, and with `clear` they are gone. A copy with changes that the server does not
+/// have stays. The folders of those that were opened stay as well: an editor can still save there, and this is uploaded as before.
+pub async fn cache(ui: &Rc<dyn EditUi>, clear: bool) -> u64 {
+    let folder = |p: &Path| p.parent().map(Path::to_path_buf);
+    let all: Vec<_> = SESSIONS.with(|m| m.borrow().values().cloned().collect());
+    let (mine, busy): (Vec<_>, Vec<_>) = all.into_iter().partition(|s| !s.busy.replace(true));
+    let coming: Vec<_> = COMING.with(|c| c.borrow().iter().cloned().collect());
+    let mut held: HashSet<PathBuf> = coming.iter().chain(busy.iter().map(|s| &s.local)).filter_map(|p| folder(p)).collect();
+    let opened: HashSet<PathBuf> = held.iter().cloned().chain(mine.iter().filter_map(|s| folder(&s.local))).collect();
+    let synced: Vec<_> = mine.iter().map(|s| (s.local.clone(), s.synced.get())).collect();
+    let size = crate::rt::blocking(move || {
+        held.extend(synced.iter().filter(|(p, synced)| p.exists() && mark_now(p) != *synced).map(|(p, _)| p.clone()));
+        ["edit", "preview"].iter().map(|kind| sweep(&crate::util::cache_dir().join("shellship").join(kind), &held, &opened, clear)).sum()
+    });
+    let size = size.await;
+    mine.iter().for_each(|s| free(ui, s));
+    size
+}
+
+/// The bytes of the files below `dir`, without the `held` ones and those that lie in a `held` folder.
+fn sweep(dir: &Path, held: &HashSet<PathBuf>, opened: &HashSet<PathBuf>, clear: bool) -> u64 {
+    let mut size = 0;
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        if e.file_type().is_ok_and(|t| t.is_dir()) {
+            size += sweep(&e.path(), held, opened, clear);
+        } else if !held.contains(dir) && !held.contains(&e.path()) {
+            let n = e.metadata().map_or(0, |m| m.len());
+            if !clear || std::fs::remove_file(e.path()).is_ok() {
+                size += n;
+            }
+        }
+    }
+    if clear && !opened.contains(dir) {
+        // Only an empty one goes.
+        let _ = std::fs::remove_dir(dir);
+    }
+    size
 }
 
 type Version = (Option<u32>, Option<u64>);
@@ -395,8 +444,7 @@ impl Session {
 async fn session(ui: &Rc<dyn EditUi>, server: &Server, remote: &str) -> Result<Rc<Session>, String> {
     let key = (server.clone(), remote.to_string());
     if let Some(s) = SESSIONS.with(|m| m.borrow().get(&key).cloned()) {
-        refresh(ui, &s).await;
-        return Ok(s);
+        return refresh(ui, &s).await.map(|()| s).map_err(|e| format!("{e:#}"));
     }
     let local = working_copy(server, remote);
     if !COMING.with(|c| c.borrow_mut().insert(local.clone())) {
@@ -456,10 +504,7 @@ fn upload(ui: &Rc<dyn EditUi>, s: &Rc<Session>) {
     let (ui, s) = (ui.clone(), s.clone());
     crate::exec::spawn_local(async move {
         sync(&ui, &s).await;
-        s.busy.set(false);
-        if s.again.replace(false) {
-            upload(&ui, &s);
-        }
+        free(&ui, &s);
     });
 }
 
@@ -594,6 +639,23 @@ fn folder_command(loc: &Location) -> Result<Vec<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_goes_from_the_cache() {
+        let root = shellship_core::private::new_temp_dir("shellship-cache").unwrap();
+        let at = |p: &str| root.join(p);
+        for (file, size) in [("a/old/one", 10), ("a/changed/two", 20), ("a/changed/beside", 5), ("a/busy/coming", 7), ("a/changed/below/three", 30), ("b/opened/four", 40)] {
+            std::fs::create_dir_all(at(file).parent().unwrap()).unwrap();
+            std::fs::write(at(file), vec![0; size]).unwrap();
+        }
+        let (held, opened) = (HashSet::from([at("a/changed/two"), at("a/busy")]), HashSet::from([at("a/changed"), at("a/busy"), at("b/opened")]));
+        assert_eq!((sweep(&root, &held, &opened, false), at("a/old/one").exists()), (85, true), "only counted");
+        assert_eq!(sweep(&root, &held, &opened, true), 85);
+        assert!(at("a/changed/two").exists() && at("a/busy/coming").exists() && !at("a/changed/beside").exists() && !at("a/changed/below").exists() && !at("a/old").exists());
+        assert!(at("b/opened").exists() && !at("b/opened/four").exists(), "an editor can still save there");
+        assert_eq!(sweep(&root, &HashSet::new(), &HashSet::new(), true), 27);
+        assert!(!root.exists());
+    }
 
     #[test]
     fn authorities() {

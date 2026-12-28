@@ -69,7 +69,7 @@ const fn page(id: &'static str, title: &'static str, gtk: &'static str, qt: &'st
 }
 
 pub const PAGES: &[Page] = &[
-    page("general", "General", "preferences-system-symbolic", "preferences-system", "export import all settings"),
+    page("general", "General", "preferences-system-symbolic", "preferences-system", "export import all settings clear cache"),
     page("appearance", "Appearance", "applications-graphics-symbolic", "preferences-desktop-color", ""),
     page("files", "Files", "folder-symbolic", "folder", ""),
     page("columns", "Columns", "view-list-symbolic", "view-file-columns", "list view columns order name size modified owner permissions"),
