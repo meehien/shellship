@@ -20,6 +20,8 @@ export component Press {
     fs := FocusScope {
         enabled: root.enabled && root.keys;
         focus-on-click: false;
+        focus-gained => { Act.on-button = true; }
+        focus-lost => { Act.on-button = false; }
         key-pressed(e) => {
             if (!e.modifiers.control && !e.modifiers.alt && (e.text == " " || e.text == Key.Return)) {
                 root.clicked();

@@ -4,7 +4,7 @@
 use shellship_ui::user::{self, Held};
 use shellship_ui::words;
 use slint::{ComponentHandle, Global};
-use slint::platform::Key;
+use slint::platform::{Key, WindowEvent};
 
 use crate::screen::window;
 use crate::{icons, top, ui};
@@ -18,11 +18,11 @@ fn note(name: &str) {
 }
 
 /// The main window or one beside it.
-pub fn connect<'a, U: ComponentHandle>(ui: &'a U)
+pub fn connect<'a, U: ComponentHandle + 'static>(ui: &'a U)
 where
+    for<'b> ui::Act<'b>: Global<'b, U>,
     ui::Icons<'a>: Global<'a, U>,
     ui::W<'a>: Global<'a, U>,
-    ui::Act<'a>: Global<'a, U>,
 {
     let icons = ui.global::<ui::Icons>();
     icons.on_get(|name, folder, side| icons::get(&name, folder, side));
@@ -58,7 +58,11 @@ where
     a.on_run(|id| user::run(&id));
     a.on_toast(user::toast);
     a.on_key_first(|text, ctrl, alt, shift, meta| key_first(&text, Held { ctrl, alt, shift, meta }));
-    a.on_key(|text, ctrl, alt, shift, meta| user::key(name(&text).as_deref(), Held { ctrl, alt, shift, meta }));
+    let weak = ui.as_weak();
+    a.on_key(move |text, ctrl, alt, shift, meta| {
+        let (key, held) = (name(&text), Held { ctrl, alt, shift, meta });
+        user::key(key.as_deref(), held) || !(ctrl || alt || shift || meta) && weak.upgrade().is_some_and(|ui| to_button(&ui, key.as_deref()))
+    });
     panes(&a);
     around(&a);
     menus(&a);
@@ -187,6 +191,38 @@ fn frames(a: &ui::Act) {
     a.on_line_menu(|i, x, y| user::line_menu(at(i), (x, y)));
     a.on_button(|id, x, y| user::button(&id, (x, y)));
     a.on_enter(user::enter);
+}
+
+/// The arrow keys go from button to button, as in the windows of the system. What needs them itself has had them before.
+fn to_button<U: ComponentHandle + 'static>(ui: &U, key: Option<&str>) -> bool
+where
+    for<'b> ui::Act<'b>: Global<'b, U>,
+{
+    let ways = match key {
+        Some("Left" | "Up") => [Key::Backtab, Key::Tab],
+        Some("Right" | "Down") => [Key::Tab, Key::Backtab],
+        _ => return false,
+    };
+    let a = ui.global::<ui::Act>();
+    if !a.get_on_button() {
+        a.set_begin(a.get_begin().wrapping_add(1));
+        return true;
+    }
+    // Only Slint knows the order of its elements, and Tab goes through them. After this key, as it is still on its way.
+    let weak = ui.as_weak();
+    slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+        let Some(ui) = weak.upgrade() else { return };
+        for way in ways {
+            let text = slint::SharedString::from(way);
+            ui.window().dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+            ui.window().dispatch_event(WindowEvent::KeyReleased { text });
+            // Back from what is no button.
+            if ui.global::<ui::Act>().get_on_button() {
+                break;
+            }
+        }
+    });
+    true
 }
 
 /// An open menu has the keyboard.

@@ -114,6 +114,7 @@ export component FrameWindow inherits Window {
             FrameView {
                 s: s;
                 whole: i == 0;
+                front: i == root.frames.length - 1;
                 room-width: parent.width;
                 room-height: parent.height;
                 property <length> own-height: i == 0 && s.height == 0 ? self.needed-height : 0;
@@ -377,7 +378,7 @@ export component AppWindow inherits Window {
             Rectangle {
                 y: root.title-height;
                 height: root.height - self.y;
-                FrameView { s: s; room-width: parent.width; room-height: parent.height; }
+                FrameView { s: s; front: i == root.frames.length - 1; room-width: parent.width; room-height: parent.height; }
             }
         }
 

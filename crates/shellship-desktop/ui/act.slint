@@ -1,6 +1,11 @@
 
 // What the user does. Everything goes to the program (src/wire.rs), which changes the models.
 export global Act {
+    // The keyboard is on a button, and the arrow keys go to the next one. Without that they begin with the usual one of the sheet or
+    // window: when this changes.
+    in-out property <bool> on-button;
+    in property <int> begin;
+
     // An action by its name (shellship-model, actions.rs).
     callback run(string);
 

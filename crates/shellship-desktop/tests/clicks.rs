@@ -93,6 +93,39 @@ fn files_into_folders(s: &Stage) {
     stage::settle();
 }
 
+/// The arrow keys go from button to button, and begin with the usual one.
+fn arrows_on_buttons(s: &Stage) {
+    use slint::platform::Key;
+    let press = |key: Key| {
+        for e in [WindowEvent::KeyPressed { text: key.into() }, WindowEvent::KeyReleased { text: key.into() }] {
+            s.window.dispatch_event(e);
+        }
+        stage::settle();
+        let _ = s.draw();
+    };
+    // Each system has its own order of the buttons.
+    let names = ["Cancel", "Skip", "Keep Both", "Replace"];
+    for (keys, steps) in [
+        ([].as_slice(), 0),
+        (&[Key::RightArrow], 1),
+        (&[Key::LeftArrow], -1),
+        (&[Key::DownArrow, Key::UpArrow, Key::UpArrow], -1),
+        (&[Key::RightArrow, Key::LeftArrow], 0),
+    ] {
+        let given = std::rc::Rc::new(std::cell::RefCell::new(None));
+        let g = given.clone();
+        shellship_ui::inside::frames::ask::choose(&names, 2, move |b| drop(g.replace(Some(b))));
+        stage::settle();
+        let _ = s.draw();
+        let mut order = names.map(|n| (button(n).absolute_position().x as i32, n));
+        order.sort_unstable();
+        let first = order.iter().position(|(_, n)| *n == "Keep Both").unwrap();
+        keys.iter().for_each(|k| press(*k));
+        press(Key::Space);
+        assert_eq!(given.take().as_deref(), Some(order[first.strict_add_signed(steps)].1), "{keys:?}");
+    }
+}
+
 /// A transfer takes a moment.
 fn until(what: &str, done: impl Fn() -> bool) {
     let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
@@ -274,6 +307,8 @@ fn everything_is_pressed_where_it_is() {
 
     // Files go to the pane or into the folder where they are let go, also into one beside them.
     files_into_folders(&s);
+
+    arrows_on_buttons(&s);
 
     // The menu of the toolbar changes what its buttons show, for one of them and for all.
     let wide = || button("Terminal").size().width > 60.0;

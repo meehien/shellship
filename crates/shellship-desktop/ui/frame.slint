@@ -485,12 +485,26 @@ component Table inherits Rectangle {
     if s.empty != "": EmptyNote { x: 3 * M.unit; width: parent.width - 6 * M.unit; s: s; }
 }
 
+component FootButton inherits Button {
+    // The arrow keys begin with this one. It has the keyboard from the start if there is only a question.
+    in property <bool> begins;
+    in property <bool> asks;
+    init => { if (self.begins && self.asks) { self.take(); } }
+    property <int> begin: Act.begin;
+    opened(x, y) => { Act.button(self.b.id, x, y); }
+    changed begin => { if (self.begins) { self.take(); } }
+}
+
 export component FrameView inherits Rectangle {
     in property <Frame> s;
     in property <length> room-width;
     in property <length> room-height;
     // It fills a window, which has the title and the buttons. Else it waits for an answer, and only its own buttons close it.
     in property <bool> whole;
+    // No other one is over it.
+    in property <bool> front;
+    // One that has gone does not say that it has lost the keyboard.
+    init => { Act.on-button = false; }
     property <length> head-height: whole ? 0 : 42px;
     out property <length> needed-height: head-height + 2 * M.unit + top-part.preferred-height + form-height + bottom-part.preferred-height + foot.height;
 
@@ -740,12 +754,12 @@ export component FrameView inherits Rectangle {
             padding-left: root.pad;
             padding-right: root.pad;
             spacing: M.unit;
-            for b in s.left: Button { b: b; opened(x, y) => { Act.button(b.id, x, y); } }
+            for b in s.left: FootButton { b: b; begins: root.front && b.id == s.start; asks: !whole && s.rows.length == 0 && !s.table && !s.find && !s.has-side; }
             // They are beside the title where the window has it.
             if whole && s.info != "": VerticalLayout { alignment: center; Info { text: s.info; } }
             if whole && s.busy: VerticalLayout { alignment: center; Spinner { } }
             Rectangle { horizontal-stretch: 1; }
-            for b in s.right: Button { b: b; opened(x, y) => { Act.button(b.id, x, y); } }
+            for b in s.right: FootButton { b: b; begins: root.front && b.id == s.start; asks: !whole && s.rows.length == 0 && !s.table && !s.find && !s.has-side; }
         }
     }
 

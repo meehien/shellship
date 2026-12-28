@@ -743,6 +743,8 @@ fn frame(old: ui::Frame, s: &draw::Frame, image: impl FnOnce(&Path) -> Option<Im
         busy: *busy,
         left: buttons(Some(&old.left), left),
         right: buttons(Some(&old.right), right),
+        // The usual one, else the first that is no danger.
+        start: right.iter().find(|b| b.usual && b.enabled).or_else(|| right.iter().chain(left).find(|b| b.enabled && b.kind != BtnKind::Danger)).map(|b| b.id.as_str()).unwrap_or_default().into(),
         scroll_tick: *scroll_tick,
         scroll_line: *scroll_line,
         focus_tick: *focus_tick,

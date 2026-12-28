@@ -202,6 +202,18 @@ pub async fn sure((window, icon): (&str, &'static str), title: &str, text: &str,
     ask(Ask::sure(title, text, yes).within(window, icon).short().calm()).await.is_some_and(|a| a.button == id)
 }
 
+/// Tell which of these was chosen; `usual`: the number of the usual one.
+#[cfg(feature = "shots")]
+pub fn choose(names: &[&str], usual: usize, then: impl FnOnce(String) + 'static) {
+    let buttons = names.iter().enumerate().map(|(n, b)| if n == usual { btn(b, b).usual() } else { btn(b, b) }).collect();
+    let q = Ask::new("Which one?", "", buttons);
+    exec::spawn_local(async move {
+        if let Some(a) = ask(q).await {
+            then(a.button);
+        }
+    });
+}
+
 /// A text to be read, with the way out.
 #[cfg(feature = "shots")]
 pub fn say(title: &str, text: &str) {
