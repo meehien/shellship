@@ -46,8 +46,12 @@ pub extern "C" fn user_tab_moved(p: usize, from: usize, to: usize) {
     user::tab_moved(p, from, to);
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn user_tab_drop(p: usize, i: usize, at: At) -> bool {
-    user::tab_drop(p, i, at.into())
+pub extern "C" fn user_tab_drag(p: usize, i: usize, at: At) -> bool {
+    user::tab_drag(p, i, at.into())
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn user_tab_drop(p: usize, i: usize, at: At) {
+    user::tab_drop(p, i, at.into());
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn user_tab_add(p: usize, at: At) {
@@ -144,9 +148,9 @@ pub extern "C" fn user_lift(p: usize, row: usize) {
 }
 /// `from`: the pane that a tab is of, or below 0 for files. `at` is null for what has left the pane.
 #[unsafe(no_mangle)]
-pub extern "C" fn user_over(from: isize, at: *const At) -> bool {
+pub extern "C" fn user_over(at: *const At) -> bool {
     // SAFETY: C++ gives a place that lives during the call, or null.
-    user::over(some(from), unsafe { at.as_ref() }.map(|a| (*a).into()))
+    user::over(unsafe { at.as_ref() }.map(|a| (*a).into()))
 }
 /// Without `files`: those that are dragged from here.
 #[unsafe(no_mangle)]

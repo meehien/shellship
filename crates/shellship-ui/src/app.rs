@@ -56,6 +56,8 @@ pub struct App {
     dragged: RefCell<Option<draw::Drag>>,
     /// Files are over a pane that takes them, or over the folder in one of its rows.
     pub over: Cell<Option<(usize, Option<usize>)>>,
+    /// Where the tab that is dragged lands: the pane, and before which of its tabs.
+    pub landing: Cell<Option<(usize, usize)>>,
     dirty: Cell<u32>,
     due: Cell<bool>,
     /// The lists have to get the keyboard.
@@ -140,6 +142,7 @@ impl App {
             toast: RefCell::default(),
             dragged: RefCell::default(),
             over: Cell::new(None),
+            landing: Cell::new(None),
             dirty: Cell::new(0),
             due: Cell::new(false),
             focus: Cell::new(false),
@@ -468,9 +471,9 @@ impl App {
         let says = summary.as_ref().map_or(self.says.get(), |s| Some(s.at).filter(|_| !s.summary.is_empty() || s.saved.is_some()));
         let turned = self.says.replace(says) != says;
         if (turned || has(PANES | LAYOUT)) && self.panes.borrow().iter().all(|p| !p.tabs.borrow().is_empty()) {
-            let (active, over) = (self.active.get(), self.over.get());
+            let (active, over, landing) = (self.active.get(), self.over.get(), self.landing.get());
             for (n, p) in self.panes().iter().enumerate() {
-                let new = (p.show(n == active, over.filter(|o| o.0 == n).map(|o| o.1), says == Some(n)), p.spot());
+                let new = (p.show(n == active, over.filter(|o| o.0 == n).map(|o| o.1), landing.filter(|l| l.0 == n).map(|l| l.1), says == Some(n)), p.spot());
                 drawn.panes[n].show(new, |(p, s)| screen.pane(n, p, s));
             }
             // GTK and Qt have the folder in the tab alone.

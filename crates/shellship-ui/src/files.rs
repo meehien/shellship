@@ -522,11 +522,8 @@ pub fn dragged(from: usize, row: Option<usize>, x: f32, y: f32, shift: bool) {
 }
 
 /// See [`user::over`](crate::user::over).
-pub fn over(tab: Option<usize>, at: Option<(f32, f32)>) -> bool {
-    let over = at.and_then(|(x, y)| match tab {
-        Some(from) => pane_at(x, y).filter(|p| *p != from).map(|p| (p, None)),
-        None => DRAG.with_borrow(|d| target(d.as_ref(), x, y)),
-    });
+pub fn over(at: Option<(f32, f32)>) -> bool {
+    let over = at.and_then(|(x, y)| DRAG.with_borrow(|d| target(d.as_ref(), x, y)));
     mark(over);
     over.is_some()
 }
@@ -547,23 +544,52 @@ pub fn dropped(x: f32, y: f32, shift: bool) {
     }
 }
 
-/// A tab is on its way to the other pane.
-pub fn tab_dragged(from: usize, n: usize, x: f32, y: f32) {
+/// Where a tab lands when it is let go here: the pane, and before which of its tabs. Among the tabs it is the nearest place. Elsewhere
+/// in the other pane it is the one where a new tab comes. None: it stays where it is.
+fn landing(from: usize, n: usize, x: f32, y: f32) -> Option<(usize, usize)> {
     let a = app();
-    let Some(t) = a.panes()[from].tabs.borrow().get(n).cloned() else { return };
-    let over = pane_at(x, y).filter(|p| *p != from);
-    mark(over.map(|p| (p, None)));
-    a.drag(over.map(|_| draw::Drag { drag_text: t.look().title(&t.loc()), drag_x: x, drag_y: y, made: draw::Made::new() }));
+    let p = pane_at(x, y).filter(|_| crate::menu::is_free())?;
+    let count = a.panes()[p].tabs.borrow().len();
+    let tabs: Vec<_> = (0..count).map_while(|i| a.screen().tab_place(p, i)).collect();
+    // The hand is not that steady.
+    let among = tabs.first().is_some_and(|(_, top, _, height)| y > top - height / 2.0 && y < top + height * 1.5);
+    let at = if among { tabs.iter().filter(|(left, _, width, _)| x > left + width / 2.0).count() } else { a.panes()[p].next() };
+    (p != from || among && at != n && at != n + 1).then_some((p, at))
 }
 
-/// True: the other pane has it now.
-pub fn tab_dropped(from: usize, n: usize, x: f32, y: f32) -> bool {
-    end_drag();
-    let Some(to) = pane_at(x, y).filter(|p| *p != from) else { return false };
+fn mark_landing(at: Option<(usize, usize)>) {
     let a = app();
-    let [from, to] = [from, to].map(|p| a.panes()[p].clone());
-    from.give(n, &to);
-    true
+    if a.landing.replace(at) != at {
+        a.change(PANES);
+    }
+}
+
+/// True: it lands somewhere else than it is.
+pub fn tab_dragged(from: usize, n: usize, x: f32, y: f32) -> bool {
+    let a = app();
+    let Some(t) = a.panes()[from].tabs.borrow().get(n).cloned() else { return false };
+    let to = landing(from, n, x, y);
+    mark_landing(to);
+    a.drag(Some(draw::Drag { drag_text: t.look().title(&t.loc()), drag_x: x, drag_y: y, made: draw::Made::new() }));
+    to.is_some()
+}
+
+pub fn tab_dropped(from: usize, n: usize, x: f32, y: f32) {
+    app().drag(None);
+    mark_landing(None);
+    if let Some((p, at)) = landing(from, n, x, y) {
+        tab_lands(from, n, p, at);
+    }
+}
+
+pub fn tab_lands(from: usize, n: usize, p: usize, at: usize) {
+    let [from, to] = [from, p].map(|p| app().panes()[p].clone());
+    if Rc::ptr_eq(&from, &to) {
+        // Its own place is free then.
+        from.move_tab(n, if at > n { at - 1 } else { at });
+    } else {
+        from.give(n, &to, at);
+    }
 }
 
 /// The system has let go of these on the window: files of another program, or our own that have come back.

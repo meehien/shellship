@@ -16,10 +16,11 @@ export global Act {
     callback tab-middle(int, int);
     callback tabs-twice(int, length, length);
     callback tab-menu(int, int, length, length);
-    callback tab-moved(int, int, int);
-    // To the other pane. Dropped elsewhere it is not taken.
+    // One is dragged: when this changes, each tab says where it is.
+    in-out property <int> tabs-asked;
+    callback tab-place(int, int, length, length, length, length);
     callback tab-drag(int, int, length, length);
-    callback tab-drop(int, int, length, length) -> bool;
+    callback tab-drop(int, int, length, length);
     callback tab-add(int, length, length);
     callback crumb(int, int);
     callback path-edit(int, bool);

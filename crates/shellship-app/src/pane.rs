@@ -328,10 +328,10 @@ impl Pane {
         let weak = Rc::downgrade(self);
         let last = from.clone();
         self.view.connect_page_detached(move |_, _, at| last.set(at));
-        self.view.connect_page_attached(move |_, _, _| {
-            let Some(p) = weak.upgrade().filter(|p| !p.drawing.get()) else { return };
-            let to = layout::at(&p.widget, f64::from(p.widget.width() / 2), f64::from(p.widget.height() / 2));
-            user::tab_drop(1 - n, from.get().max(0) as usize, to);
+        self.view.connect_page_attached(move |_, _, to| {
+            if weak.upgrade().is_some_and(|p| !p.drawing.get()) {
+                user::tab_given(1 - n, from.get().max(0) as usize, to.max(0) as usize);
+            }
         });
 
         let press = gtk::GestureClick::builder().button(0).propagation_phase(gtk::PropagationPhase::Capture).build();
@@ -498,7 +498,7 @@ impl Pane {
             let at = t.widget().filter(|_| !none.get()).map(|w| layout::at(&w, x, y));
             l.set(at);
             let offered = t.current_drop().map_or(gdk::DragAction::empty(), |d| d.actions());
-            match user::over(None, at) {
+            match user::over(at) {
                 false => gdk::DragAction::empty(),
                 true if offered.contains(gdk::DragAction::COPY) => gdk::DragAction::COPY,
                 true => gdk::DragAction::MOVE,
@@ -509,7 +509,7 @@ impl Pane {
         let l = last.clone();
         drop.connect_leave(move |_| {
             l.take();
-            user::over(None, None);
+            user::over(None);
         });
         let l = last.clone();
         drop.connect_drop(move |t, what, x, y| {
@@ -536,7 +536,7 @@ impl Pane {
                         return glib::ControlFlow::Continue;
                     }
                     if last.get().is_some() {
-                        user::over(None, last.get());
+                        user::over(last.get());
                         p.mark(p.now.borrow().as_ref().and_then(|p| p.into));
                     }
                     glib::ControlFlow::Break
@@ -698,7 +698,7 @@ impl Pane {
     fn draw(self: &Rc<Self>, p: &draw::Pane, was: Option<&draw::Pane>) {
         let draw::Pane {
             tabs, crumbs, columns, rows, active, mode, row_height, icon_size, zebra, status_bar, name_width, state, message, message_icon, ways,
-            empty, editing, path, filtering, filter, before, after, drop, into, made: _,
+            empty, editing, path, filtering, filter, before, after, drop, into, landing: _, made: _,
         } = p;
         self.names.set(*name_width);
         self.size.set(*icon_size as i32);

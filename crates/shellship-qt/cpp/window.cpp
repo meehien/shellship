@@ -509,6 +509,7 @@ void MainWindow::give(bridge::Host &h) {
     };
     h.area = [] { return the()->area(); };
     h.row_at = [](uintptr_t p, bridge::At at) { return intptr_t(the()->m_panes[p]->rowAt(at)); };
+    h.tab_place = [](uintptr_t p, uintptr_t tab) { return the()->m_panes[p]->tabPlace(int(tab)); };
     h.is_maximized = [] { return the()->isMaximized(); };
     h.can_draw = [](bridge::Text file) { return QImageReader(QString(file)).canRead(); };
 }

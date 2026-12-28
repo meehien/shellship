@@ -23,6 +23,8 @@ export struct Pane {
     before: [[Entry]], after: [Entry],
     // Files are over the pane, or over the folder in the row `into` (-1: none).
     drop: bool, into: int,
+    // Where a tab that is dragged lands, in the window (below 0: nowhere).
+    landing: length,
 }
 
 // ---- windows ("frames") inside the window ------------------------------------------------------------

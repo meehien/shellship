@@ -187,6 +187,8 @@ drawn! {
         before: Vec<Vec<Entry>>, after: Vec<Entry>,
         /// Files are over it that it takes: all of the pane, or the folder in the row `into`.
         drop: bool, into: Option<usize>,
+        /// A tab that is dragged lands before this one, or after the last one.
+        landing: Option<usize>,
     }
     /// What changes in a pane with each key.
     Spot {

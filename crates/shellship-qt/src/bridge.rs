@@ -173,6 +173,8 @@ pub struct Pane {
     pub drop: bool,
     /// Below 0: none.
     pub into: isize,
+    /// Below 0: nowhere.
+    pub landing: isize,
 }
 
 #[repr(C)]
@@ -637,7 +639,7 @@ same! {
     Entry { name, icon, cells, tags, sign, sign_colour, tip, header, open, selected, current, dim, made: _ }
     Pane {
         tabs, crumbs, columns, rows, active, mode, row_height, icon_size, zebra, status_bar, name_width: _, state, message,
-        message_icon, ways, empty, editing, path, filtering, filter, before, after, drop, into, made: _
+        message_icon, ways, empty, editing, path, filtering, filter, before, after, drop, into, landing, made: _
     }
     Spot { status, scroll_tick, scroll_row, top_tick, made: _ }
     Cell { label, on, part, tip, enabled, made: _ }
@@ -776,6 +778,7 @@ pub struct Host {
     pub area: extern "C" fn() -> Area,
     /// Below 0: there is none.
     pub row_at: extern "C" fn(p: usize, at: At) -> isize,
+    pub tab_place: extern "C" fn(p: usize, tab: usize) -> Area,
     pub is_maximized: extern "C" fn() -> bool,
     pub can_draw: extern "C" fn(file: Text) -> bool,
 

@@ -36,6 +36,72 @@ fn drag(s: &Stage, from: (f32, f32), to: (f32, f32)) {
     stage::settle();
 }
 
+/// A tab lands where the bar says so, and nothing else says anything.
+fn tabs_land(s: &Stage) {
+    let a = app();
+    let before = stage::Before::take();
+    let [l, r] = a.panes();
+    let name = |p: &shellship_ui::inside::pane::Pane| p.tabs.borrow().iter().map(|t| t.look().name).collect::<Vec<_>>();
+    for (p, names) in [(&l, ["a", "b", "c", "d"]), (&r, ["w", "x", "y", "z"])] {
+        for n in names {
+            p.open_as(shellship_model::tablook::Look { name: n.into(), ..Default::default() }, p.tab().loc());
+        }
+        p.close(0);
+        p.select(0);
+    }
+    stage::settle();
+    stage::ask_tabs();
+    let _ = s.draw();
+    // `part` of the way through a tab.
+    let on = |p: usize, tab: usize, part: f32| {
+        let (x, y, w, h) = window().tab_place(p, tab).expect("a tab");
+        (x + w * part, y + h / 2.0)
+    };
+    // Holds it there, looks at the marks, and lets it go.
+    let go = |from: (f32, f32), to: (f32, f32), mark: Option<(usize, usize)>, what: &str| {
+        let at = |p: (f32, f32)| LogicalPosition::new(p.0, p.1);
+        stage::point(&s.window, from.0, from.1);
+        s.window.dispatch_event(WindowEvent::PointerPressed { position: at(from), button: PointerEventButton::Left });
+        for part in [0.5, 0.9, 1.0] {
+            stage::point(&s.window, from.0 + (to.0 - from.0) * part, from.1 + (to.1 - from.1) * part);
+        }
+        stage::settle();
+        let ui = &window().ui;
+        assert_eq!(a.landing.get(), mark, "{what}");
+        for (p, shown) in [ui.get_pane0(), ui.get_pane1()].iter().enumerate() {
+            assert_eq!(shown.landing >= 0.0, mark.is_some_and(|m| m.0 == p), "{what}: the mark in pane {p}");
+            assert!(!shown.drop && shown.into < 0, "{what}: files are not dragged");
+        }
+        assert!(ui.get_dragging(), "{what}: it is seen beside the pointer");
+        s.window.dispatch_event(WindowEvent::PointerReleased { position: at(to), button: PointerEventButton::Left });
+        stage::settle();
+        assert!(a.landing.get().is_none() && !ui.get_dragging() && ui.get_pane0().landing < 0.0 && ui.get_pane1().landing < 0.0, "{what}: the end");
+        let _ = s.draw();
+        (name(&l).concat(), name(&r).concat())
+    };
+    let is = |left: &str, right: &str| (left.to_string(), right.to_string());
+    let start = (name(&l).concat(), name(&r).concat());
+    assert_eq!((start.0.len(), start.1.len()), (4, 4), "{start:?}");
+    let [l0, l1, l2, l3]: [String; 4] = name(&l).try_into().unwrap();
+    let [r0, r1, r2, r3]: [String; 4] = name(&r).try_into().unwrap();
+    assert_eq!(go(on(0, 0, 0.5), on(0, 2, 0.8), Some((0, 3)), "along the bar"), is(&format!("{l1}{l2}{l0}{l3}"), &start.1));
+    assert_eq!(go(on(0, 2, 0.5), on(0, 0, 0.2), Some((0, 0)), "and back"), start);
+    assert_eq!(go(on(0, 1, 0.5), on(0, 2, 0.2), None, "beside itself"), start);
+    let (x, y) = on(0, 1, 0.5);
+    assert_eq!(go((x, y), (x + 5.0, y + 200.0), None, "over its own files"), start);
+    assert_eq!(go(on(0, 1, 0.5), on(1, 3, 0.8), Some((1, 4)), "behind the last one of the other pane"), is(&format!("{l0}{l2}{l3}"), &format!("{}{l1}", start.1)));
+    stage::ask_tabs();
+    assert_eq!(go(on(1, 4, 0.5), on(0, 1, 0.2), Some((0, 1)), "and back between two"), start);
+    stage::ask_tabs();
+    r.select(1);
+    stage::settle();
+    let (x, y) = on(1, 2, 0.5);
+    assert_eq!(go(on(0, 0, 0.5), (x, y + 200.0), Some((1, 2)), "over the files of the other pane: beside the tab in front"), is(&format!("{l1}{l2}{l3}"), &format!("{r0}{r1}{l0}{r2}{r3}")));
+    before.restore(s);
+    stage::settle();
+    let _ = s.draw();
+}
+
 fn files_into_folders(s: &Stage) {
     use shellship_model::vfs::Location;
     let a = app();
@@ -271,6 +337,7 @@ fn everything_is_pressed_where_it_is() {
             assert_eq!((a.active(), a.panes()[active].at.get()), (active, shown), "at {x}, {y}");
         }
     }
+    tabs_land(&s);
     // A tab goes to the other pane, where it is let go. It is held in the middle: macOS has the close button at the left.
     let own = window().ui.get_mac();
     let [l, r] = a.panes();

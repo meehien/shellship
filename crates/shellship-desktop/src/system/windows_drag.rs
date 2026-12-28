@@ -332,7 +332,7 @@ pub fn listen(window: isize) {
     let target: IDropTarget = Target {
         window: HWND(window),
         scale: Box::new(|| crate::screen::window().ui.window().scale_factor()),
-        over: Box::new(|at| user::over(None, at)),
+        over: Box::new(|at| user::over(at)),
         drop: Box::new(user::drop_files),
         // SAFETY: winit has started OLE in this thread.
         helper: unsafe { CoCreateInstance(&CLSID_DragDropHelper, None, CLSCTX_INPROC_SERVER) }.ok(),

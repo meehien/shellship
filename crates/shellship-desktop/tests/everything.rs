@@ -342,7 +342,7 @@ fn gestures(s: &Stage) {
     let tab = |n: usize| Area::of(&with(AccessibleRole::Tab)[n]);
     let (first, last) = (tab(0), tab(2));
     drag((first.x + 40.0, first.y + 12.0), (last.x + last.w - 10.0, last.y + 12.0));
-    expect("a tab that is dragged beside another one", &["tab-drag", "tab-drop", "tab-moved"]);
+    expect("a tab that is dragged beside another one", &["tab-place", "tab-drag", "tab-drop"]);
 
     // The other ways to open and to close a tab
     fresh();

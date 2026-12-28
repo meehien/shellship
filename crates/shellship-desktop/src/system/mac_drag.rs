@@ -70,12 +70,12 @@ extern "C-unwind" fn periodic(_view: &NSView, _: Sel) -> Bool {
 /// Files are over the window, also when they have just come.
 extern "C-unwind" fn moved(view: &NSView, _: Sel, info: &Info) -> NSDragOperation {
     let does = operation(info);
-    let takes = user::over(None, (does != NSDragOperation::None).then(|| place(view, info)));
+    let takes = user::over((does != NSDragOperation::None).then(|| place(view, info)));
     if takes { does } else { NSDragOperation::None }
 }
 
 extern "C-unwind" fn left(_view: &NSView, _: Sel, _info: *mut AnyObject) {
-    user::over(None, None);
+    user::over(None);
 }
 
 extern "C-unwind" fn ready(_view: &NSView, _: Sel, _info: *mut AnyObject) -> Bool {
@@ -91,7 +91,7 @@ extern "C-unwind" fn let_go(view: &NSView, _: Sel, info: &Info) -> Bool {
     let (files, promised) = given(&info.draggingPasteboard());
     if files.is_empty() {
         // Those that are still to come go to this place without its mark.
-        user::over(None, None);
+        user::over(None);
     } else {
         user::drop_files(&files, at, is_move);
     }

@@ -31,6 +31,8 @@ pub struct Window {
     /// The one of them that has the keyboard.
     front: RefCell<String>,
     colours: RefCell<Option<draw::Theme>>,
+    /// Where the tabs of each pane are, since one of them is dragged.
+    tabs: RefCell<[Vec<(f32, f32, f32, f32)>; 2]>,
 }
 
 struct Beside {
@@ -59,7 +61,7 @@ pub fn window() -> Rc<Window> {
 
 impl Window {
     pub fn start(ui: ui::AppWindow) -> Rc<Window> {
-        let w = Rc::new(Window { ui, menus: Menus::default(), picture: RefCell::default(), due: Cell::new(false), beside: RefCell::default(), many: Cell::new(false), front: RefCell::default(), colours: RefCell::default() });
+        let w = Rc::new(Window { ui, menus: Menus::default(), picture: RefCell::default(), due: Cell::new(false), beside: RefCell::default(), many: Cell::new(false), front: RefCell::default(), colours: RefCell::default(), tabs: RefCell::default() });
         w.set_mac(cfg!(target_os = "macos"));
         w.ui.set_menus(w.menus.model());
         WINDOW.set(Some(w.clone()));
@@ -205,6 +207,16 @@ impl Window {
     }
 }
 
+impl Window {
+    /// In an answer to `Act.tabs-asked`: all tabs of a pane say it, in any order.
+    pub fn tab_is_at(&self, p: usize, tab: usize, place: (f32, f32, f32, f32)) {
+        let mut all = self.tabs.borrow_mut();
+        let of = &mut all[p];
+        of.resize(of.len().max(tab + 1), place);
+        of[tab] = place;
+    }
+}
+
 impl Screen for Window {
     fn layout(&self, l: &draw::Layout) {
         let ui = &self.ui;
@@ -222,11 +234,12 @@ impl Screen for Window {
         let ui = &self.ui;
         let draw::Spot { status, scroll_tick, scroll_row, top_tick, made: _ } = s;
         let s = ui::Spot { status: status.into(), scroll_tick: *scroll_tick, scroll_row: *scroll_row, top_tick: *top_tick };
+        let tabs = self.tabs.borrow();
         if n == 0 {
-            ui.set_pane0(pane(&ui.get_pane0(), p));
+            ui.set_pane0(pane(&ui.get_pane0(), p, &tabs[0]));
             ui.set_spot0(s);
         } else {
-            ui.set_pane1(pane(&ui.get_pane1(), p));
+            ui.set_pane1(pane(&ui.get_pane1(), p, &tabs[1]));
             ui.set_spot1(s);
         }
     }
@@ -325,6 +338,9 @@ impl Screen for Window {
     }
     fn row_at(&self, p: usize, (x, y): (f32, f32)) -> Option<usize> {
         usize::try_from(self.ui.invoke_row_at(p as i32, x, y)).ok()
+    }
+    fn tab_place(&self, p: usize, tab: usize) -> Option<(f32, f32, f32, f32)> {
+        self.tabs.borrow()[p].get(tab).copied()
     }
 
     fn menu(&self, m: MenuRequest) {
@@ -507,10 +523,11 @@ fn entry(e: &draw::Entry, old: Option<&ui::Entry>) -> ui::Entry {
     }
 }
 
-fn pane(old: &ui::Pane, p: &draw::Pane) -> ui::Pane {
+/// `places`: where the tabs are, if one of them is dragged.
+fn pane(old: &ui::Pane, p: &draw::Pane, places: &[(f32, f32, f32, f32)]) -> ui::Pane {
     let draw::Pane {
         tabs, crumbs, columns: cols, rows, active, mode, row_height, icon_size, zebra, status_bar, name_width, state, message, message_icon, ways, empty,
-        editing, path, filtering, filter, before, after, drop, into, made: _
+        editing, path, filtering, filter, before, after, drop, into, landing, made: _
     } = p;
     let tab = |t: &draw::Tab| {
         let draw::Tab { title, icon, tip, pinned, colour: c, on, off, closes, made: _ } = t;
@@ -548,6 +565,12 @@ fn pane(old: &ui::Pane, p: &draw::Pane) -> ui::Pane {
         after: beside(Some(&old.after), after),
         drop: *drop,
         into: into.map_or(-1, |r| r as i32),
+        // In the middle between two.
+        landing: landing.and_then(|l| {
+            let left = places.get(l).map(|t| t.0);
+            let right = l.checked_sub(1).and_then(|b| places.get(b)).map(|t| t.0 + t.2);
+            left.zip(right).map(|(l, r)| (l + r) / 2.0).or(left).or(right)
+        }).unwrap_or(-1.0),
     }
 }
 

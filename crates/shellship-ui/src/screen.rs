@@ -66,6 +66,10 @@ pub trait Screen {
     fn drag(&self, d: Option<&Drag>);
     /// The row of the list in pane `p` at a place of the window. None: beside the rows.
     fn row_at(&self, p: usize, at: (f32, f32)) -> Option<usize>;
+    /// Left, top, width and height of a tab in the window. None: the toolkit finds the place for one that is dragged itself.
+    fn tab_place(&self, _p: usize, _tab: usize) -> Option<(f32, f32, f32, f32)> {
+        None
+    }
 
     /// Open a menu in the place of one that is open.
     fn menu(&self, m: MenuRequest);

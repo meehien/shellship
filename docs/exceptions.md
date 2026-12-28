@@ -131,6 +131,7 @@ All versions of ShellShip have the same windows, words and behaviour. The entrie
 | `Theme.tint_strong` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
 | `Theme.trough` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
 | `Theme.small` | Qt | KDE's style draws this from the color scheme that the theme gives it. |
+| `Pane.landing` | GTK | The tabs of Libadwaita make room where one lands. |
 | `Bottom.log` | GTK | The log is a window of its own. |
 | `Bottom.log_tick` | GTK | The log is a window of its own, which follows its end by itself. |
 | `Panel.closes` | GTK | Only the panel of the transfers exists, and the status bar opens and closes it. |

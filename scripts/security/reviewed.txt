@@ -145,7 +145,7 @@ crates/shellship-qt/src/lists.rs	unsafe: 3
 crates/shellship-qt/src/menus.rs	unsafe: 4
 crates/shellship-qt/src/start.rs	unsafe: 17
 crates/shellship-qt/src/system.rs	unsafe: 5
-crates/shellship-qt/src/user.rs	unsafe: 75
+crates/shellship-qt/src/user.rs	unsafe: 76
 crates/shellship-ui/src/bars.rs	fn tool(id: &str, label: &str, icon: &str, tip: &str) -> Tool {
 crates/shellship-ui/src/bars.rs	Shape::Favorites => out.push(Tool { shown: text, opens: true, ..tool("favorites", &p.label, p.icon, &p.tip) }),
 crates/shellship-ui/src/bars.rs	Shape::Connections => out.push(Tool { shown: text, opens: true, ..tool("connections", &p.label, p.icon, &p.tip) }),

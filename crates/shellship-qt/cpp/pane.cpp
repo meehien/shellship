@@ -42,16 +42,30 @@ class Line : public QLabel {
     }
 };
 
-// Says when its tabs have other places.
+// Says when its tabs have other places, and marks where one that is dragged lands.
 class Tabs : public QTabBar {
 public:
     Tabs(QWidget *parent, std::function<void()> moved) : QTabBar(parent), m_moved(std::move(moved)) {}
+    // Before this one, or after the last one; below 0: nowhere.
+    void mark(int before) {
+        if (std::exchange(m_mark, before) != before)
+            update();
+    }
 
 protected:
     void tabLayoutChange() override { m_moved(); }
+    void paintEvent(QPaintEvent *event) override {
+        QTabBar::paintEvent(event);
+        if (m_mark < 0 || !count())
+            return;
+        const QRect near = tabRect(qMin(m_mark, count() - 1));
+        const int x = m_mark < count() ? near.left() : near.right() + 1;
+        QPainter(this).fillRect(QRect(qBound(0, x - 1, width() - 3), near.top(), 3, near.height()), palette().color(QPalette::Highlight));
+    }
 
 private:
     std::function<void()> m_moved;
+    int m_mark = -1;
 };
 
 // The sign of a tab that is pinned.
@@ -721,6 +735,7 @@ void Pane::show(const bridge::Pane &p, const bridge::Spot &s) {
     if (std::exchange(m_scrollTick, s.scroll_tick) != s.scroll_tick)
         view()->scrollTo(m_rows->index(m_current, 0));
     tellSize();
+    static_cast<Tabs *>(m_tabs)->mark(int(p.landing));
     // Around the pane, or the row that files would go into.
     const QWidget *port = view()->viewport();
     QRect into = p.into < 0 ? QRect() : view()->visualRect(m_rows->index(int(p.into), 0));
@@ -1049,6 +1064,12 @@ int Pane::rowAt(const bridge::At &at) const {
     return port->rect().contains(pos) ? view()->indexAt(pos).row() : -1;
 }
 
+bridge::Area Pane::tabPlace(int tab) const {
+    const QRect r = m_tabs->tabRect(tab);
+    const QPoint at = m_tabs->mapTo(window(), r.topLeft());
+    return {float(at.x()), float(at.y()), float(r.width()), float(r.height())};
+}
+
 void Pane::drag(bridge::List<bridge::Text> uris, bool served) {
     auto *data = new QMimeData;
     QList<QUrl> urls;
@@ -1073,13 +1094,17 @@ void Pane::dragEnterEvent(QDragEnterEvent *event) {
     event->setAccepted(event->source() ? dragged.from != nullptr : !files(event->mimeData()).isEmpty());
 }
 
-void Pane::dragLeaveEvent(QDragLeaveEvent *) { bridge::user_over(-1, nullptr); }
+void Pane::dragLeaveEvent(QDragLeaveEvent *) {
+    bridge::user_over(nullptr);
+    if (dragged.tab >= 0)
+        bridge::user_tab_drag(dragged.from->m_side, dragged.tab, {-1, -1});
+}
 
 void Pane::dragMoveEvent(QDragMoveEvent *event) {
     const bridge::At at = MainWindow::at(this, event->position().toPoint());
     if (event->source() ? !dragged.from : files(event->mimeData()).isEmpty())
         return event->ignore();
-    if (!bridge::user_over(dragged.tab < 0 ? -1 : dragged.from->m_side, &at))
+    if (!(dragged.tab < 0 ? bridge::user_over(&at) : bridge::user_tab_drag(dragged.from->m_side, dragged.tab, at)))
         return event->ignore();
     event->setDropAction(event->modifiers() & Qt::ShiftModifier ? Qt::MoveAction : Qt::CopyAction);
     event->accept();
@@ -1087,7 +1112,7 @@ void Pane::dragMoveEvent(QDragMoveEvent *event) {
 
 void Pane::dropEvent(QDropEvent *event) {
     event->acceptProposedAction();
-    bridge::user_over(-1, nullptr);
+    bridge::user_over(nullptr);
     const QPoint pos = event->position().toPoint();
     const bridge::At at = MainWindow::at(this, pos);
     const bool shift = event->modifiers() & Qt::ShiftModifier;
@@ -1095,9 +1120,7 @@ void Pane::dropEvent(QDropEvent *event) {
         const Texts all(files(event->mimeData()));
         bridge::user_drop_files(all.list(), at, shift);
     } else {
-        const int before = m_tabs->tabAt(m_tabs->mapFrom(this, pos)), last = m_tabs->count();
-        if (bridge::user_tab_drop(dragged.from->m_side, dragged.tab, at) && before >= 0)
-            bridge::user_tab_moved(m_side, last, before);
+        bridge::user_tab_drop(dragged.from->m_side, dragged.tab, at);
         focusList();
     }
 }

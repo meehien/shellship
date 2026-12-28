@@ -326,6 +326,9 @@ pub fn clear() {
         a.frames.close(&o);
     }
     window().menus.close();
+    a.drag(None);
+    a.landing.set(None);
+    a.change(app::PANES);
     a.end_toast(None);
     settle();
 }
@@ -627,6 +630,12 @@ pub fn scenes() -> Vec<Scene> {
         settle();
         cross(a);
     }));
+    // The tabs are those of the picture before.
+    add("tab-that-is-dragged", Box::new(|_| {
+        ask_tabs();
+        let (x, y, width, height) = shellship_ui::Screen::tab_place(&*window(), 1, 1).expect("the second tab at the right");
+        shellship_ui::user::tab_drag(0, 1, (x + width * 0.75, y + height / 2.0));
+    }));
     add("as-on-macos", Box::new(|a| {
         act::run("show-status-bar");
         window().set_mac(true);
@@ -728,6 +737,17 @@ fn many_tabs(a: &App) {
     }
     a.activate(0);
     l.select(0);
+}
+
+/// As when one is dragged: the window knows where its tabs are from now on.
+pub fn ask_tabs() {
+    let w = window();
+    // New ones are made when they are drawn.
+    let _ = w.ui.window().take_snapshot();
+    settle();
+    let act = w.ui.global::<crate::ui::Act>();
+    act.set_tabs_asked(act.get_tabs_asked() + 1);
+    settle();
 }
 
 /// Hold the pointer over a place of the window.

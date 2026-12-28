@@ -158,6 +158,7 @@ const NOT_DRAWN: &[(&str, &str, &str)] = &[
     ("shellship-qt", "Theme.tint_strong", "KDE's style draws this from the color scheme that the theme gives it."),
     ("shellship-qt", "Theme.trough", "KDE's style draws this from the color scheme that the theme gives it."),
     ("shellship-qt", "Theme.small", "KDE's style draws this from the color scheme that the theme gives it."),
+    ("shellship-app", "Pane.landing", "The tabs of Libadwaita make room where one lands."),
     ("shellship-app", "Bottom.log", "The log is a window of its own."),
     ("shellship-app", "Bottom.log_tick", "The log is a window of its own, which follows its end by itself."),
     ("shellship-app", "Panel.closes", "Only the panel of the transfers exists, and the status bar opens and closes it."),

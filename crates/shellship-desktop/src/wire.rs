@@ -85,8 +85,13 @@ fn panes(a: &ui::Act) {
     a.on_tab_middle(|p, i| user::tab_middle(n(p), n(i)));
     a.on_tabs_twice(|p, x, y| user::tabs_twice(n(p), (x, y)));
     a.on_tab_menu(|p, i, x, y| user::tab_menu(n(p), n(i), (x, y)));
-    a.on_tab_moved(|p, from, to| user::tab_moved(n(p), n(from), n(to)));
-    a.on_tab_drag(|p, i, x, y| user::tab_drag(n(p), n(i), (x, y)));
+    a.on_tab_place(|p, i, x, y, w, h| {
+        note("tab-place");
+        window().tab_is_at(n(p), n(i), (x, y, w, h));
+    });
+    a.on_tab_drag(|p, i, x, y| {
+        user::tab_drag(n(p), n(i), (x, y));
+    });
     a.on_tab_drop(|p, i, x, y| user::tab_drop(n(p), n(i), (x, y)));
     a.on_tab_add(|p, x, y| user::tab_add(n(p), (x, y)));
     a.on_crumb(|p, i| user::crumb(n(p), n(i)));

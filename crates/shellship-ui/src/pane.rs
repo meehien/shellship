@@ -95,16 +95,20 @@ impl Pane {
     }
 
     /// Where a new one comes: beside the present one.
-    fn next(&self) -> usize {
+    pub fn next(&self) -> usize {
         self.tabs.borrow().len().min(self.at.get() + 1)
     }
 
     pub fn open_as(&self, look: Look, loc: Location) -> Rc<Tab> {
         let tab = Tab::new(loc, look);
-        let at = self.next();
-        self.tabs.borrow_mut().insert(at, tab.clone());
-        self.select(at);
+        self.take(tab.clone(), self.next());
         tab
+    }
+
+    fn take(&self, tab: Rc<Tab>, at: usize) {
+        let at = at.min(self.tabs.borrow().len());
+        self.tabs.borrow_mut().insert(at, tab);
+        self.select(at);
     }
 
     /// The last tab stays, and a pinned one is unpinned first.
@@ -133,18 +137,16 @@ impl Pane {
         self.select(at);
     }
 
-    /// A tab goes to another pane. The only one stays here as well.
-    pub fn give(&self, n: usize, to: &Pane) {
+    /// A tab goes to another pane, before its tab `at`. The only one stays here as well.
+    pub fn give(&self, n: usize, to: &Pane, at: usize) {
         let Some(tab) = self.tabs.borrow().get(n).cloned() else { return };
         if self.tabs.borrow().len() == 1 {
-            to.open_as(tab.look(), tab.loc());
+            to.take(Tab::new(tab.loc(), tab.look()), at);
         } else {
             self.tabs.borrow_mut().remove(n);
-            let at = self.at.get();
-            self.select(if at > n || at == self.tabs.borrow().len() { at - 1 } else { at });
-            let at = to.next();
-            to.tabs.borrow_mut().insert(at, tab);
-            to.select(at);
+            let front = self.at.get();
+            self.select(if front > n || front == self.tabs.borrow().len() { front - 1 } else { front });
+            to.take(tab, at);
         }
         app().activate(usize::from(std::ptr::eq(to, &*app().panes()[1])));
     }
@@ -318,8 +320,8 @@ impl Pane {
         out
     }
 
-    /// `over`: files are over it, or over the folder in this row. `says`: its status bar has something to say about the transfers.
-    pub fn show(&self, active: bool, over: Option<Option<usize>>, says: bool) -> Rc<draw::Pane> {
+    /// `over`: files are over it, or over the folder in this row. `landing`: a tab lands before this one. `says`: its status bar has something to say about the transfers.
+    pub fn show(&self, active: bool, over: Option<Option<usize>>, landing: Option<usize>, says: bool) -> Rc<draw::Pane> {
         let t = self.tab();
         let loc = t.loc();
         let columns = self.columns(&t);
@@ -398,6 +400,7 @@ impl Pane {
             after,
             drop: over == Some(None),
             into: over.flatten(),
+            landing,
             made: Made::new(),
         });
         self.last.replace(Some(p.clone()));

@@ -7427,7 +7427,323 @@
 1135  285  122   23 text Configuration
  756  288   16   16 Image 
 
-== 92-as-on-macos
+== 92-tab-that-is-dragged
+1142    0   46   38 Button Minimize
+1188    0   46   38 Button Maximize
+1234    0   46   38 Button Close ShellShip
+1157   11   16   16 Image 
+1203   11   16   16 Image 
+1249   11   16   16 Image 
+  34    5   36   28 Button on Sidebar
+  72    5   36   28 Button disabled Back
+ 110    5   36   28 Button disabled Forward
+ 148    5   36   28 Button Refresh
+ 186    5   36   28 Button on List
+ 224    5   36   28 Button Icons
+ 262    5   36   28 Button Columns
+ 336    5   99   28 Button Favorites
+ 369    5   57   28 text Favorites
+ 437    5  120   28 Button Connections
+ 470    5   78   28 text Connections
+ 559    5   96   28 Button Terminal
+ 592    5   54   28 text Terminal
+ 657    5   66   28 Button Edit
+ 690    5   24   28 text Edit
+ 725    5   96   28 Button VS Code
+ 758    5   54   28 text VS Code
+ 823    5   73   28 Button Sync
+ 856    5   31   28 text Sync
+1100    5   36   28 Button Menu
+ 898    6  200   26 TextInput Search = 
+  10   10   18   18 Image 
+  43   10   18   18 Image 
+  81   10   18   18 Image 
+ 119   10   18   18 Image 
+ 157   10   18   18 Image 
+ 195   10   18   18 Image 
+ 233   10   18   18 Image 
+ 271   10   18   18 Image 
+ 345   10   18   18 Image 
+ 446   10   18   18 Image 
+ 568   10   18   18 Image 
+ 666   10   18   18 Image 
+ 734   10   18   18 Image 
+ 832   10   18   18 Image 
+1109   10   18   18 Image 
+ 904   11   16   16 Image 
+ 926   11  163   16 text Search
+   6   44  204  750 List 
+  12   44  186   28 text Favorites
+   6   72  198   26 Button user
+   6   72  198   26 ListItem user
+  34   72  164   26 text user
+  12   77   16   16 Image 
+   6   98  198   26 Button Website
+   6   98  198   26 ListItem Website
+  34   98  164   26 text Website
+  12  103   16   16 Image 
+   6  124  198   26 Button website
+   6  124  198   26 ListItem website
+  34  124  164   26 text website
+  12  129   16   16 Image 
+   6  150  198   26 Button Reports
+   6  150  198   26 ListItem Reports
+  34  150  164   26 text Reports
+  12  155   16   16 Image 
+  12  176  186   28 text Servers
+   6  204  198   26 Button Raspberry Pi
+   6  204  198   26 ListItem Raspberry Pi
+  34  204  164   26 text Raspberry Pi
+  12  209   16   16 Image 
+   6  230  198   26 Button Backup
+   6  230  198   26 ListItem Backup
+  34  230  164   26 text Backup
+  12  235   16   16 Image 
+   6  256  198   26 Button Staging
+   6  256  198   26 ListItem Staging
+  34  256  164   26 text Staging
+  12  261   16   16 Image 
+   6  282  198   26 Button web
+   6  282  198   26 ListItem web
+  34  282  164   26 text web
+  12  287   16   16 Image 
+   6  308  198   26 Button database
+   6  308  198   26 ListItem database
+  34  308  164   26 text database
+  12  313   16   16 Image 
+   6  334  198   26 Button archive-of-the-department
+   6  334  198   26 ListItem archive-of-the-department
+  34  334  164   26 text archive-of-the-department
+  12  339   16   16 Image 
+  12  360  186   28 text Devices
+   6  388  198   26 Button File System
+   6  388  198   26 ListItem File System
+  34  388  153   26 text File System
+ 193  388    5   26 text /
+  12  393   16   16 Image 
+  12  414  186   28 text Tags
+   6  442  198   26 Button Red
+   6  442  198   26 ListItem Red
+  34  442  164   26 text Red
+   6  468  198   26 Button Orange
+   6  468  198   26 ListItem Orange
+  34  468  164   26 text Orange
+   6  494  198   26 Button Yellow
+   6  494  198   26 ListItem Yellow
+  34  494  164   26 text Yellow
+   6  520  198   26 Button Green
+   6  520  198   26 ListItem Green
+  34  520  164   26 text Green
+   6  546  198   26 Button Blue
+   6  546  198   26 ListItem Blue
+  34  546  164   26 text Blue
+   6  572  198   26 Button Purple
+   6  572  198   26 ListItem Purple
+  34  572  164   26 text Purple
+   6  598  198   26 Button Gray
+   6  598  198   26 ListItem Gray
+  34  598  164   26 text Gray
+ 214   41   95   28 Tab Local
+ 241   41   40   28 text Local
+ 281   41   28   28 Button Close
+ 312   41   95   28 Tab Local
+ 339   41   40   28 text Local
+ 409   41  112   28 Tab Backup
+ 440   41   53   28 text Backup
+ 524   41   95   28 Tab Local
+ 551   41   40   28 text Local
+ 621   41   91   28 Tab web
+ 652   41   32   28 text web
+ 715   41   28   28 Button New Tab
+ 287   47   16   16 Image 
+ 721   47   16   16 Image 
+ 221   48   14   14 Image 
+ 319   48   14   14 Image 
+ 420   48   14   14 Image 
+ 531   48   14   14 Image 
+ 632   48   14   14 Image 
+ 217   72   24   28 Button /
+ 223   72   12   28 text /
+ 241   72   36   28 Button tmp
+ 247   72   24   28 text tmp
+ 277   72    5   28 text ›
+ 282   72  173   28 Button shellship-stage-reference
+ 288   72  161   28 text shellship-stage-reference
+ 455   72    5   28 text ›
+ 460   72   84   28 Button Documents
+ 466   72   72   28 text Documents
+ 718   72   28   28 Button Edit Path
+ 724   78   16   16 Image 
+ 211  100  164   24 Button Name
+ 220  100  132   24 text Name
+ 375  100   77   24 Button Size
+ 384  100   59   24 text Size
+ 452  100  140   24 Button Modified
+ 461  100  122   24 text Modified
+ 592  100  140   24 Button Kind
+ 601  100  122   24 text Kind
+ 354  106   12   12 Image 
+ 211  124  535   23 ListItem ..
+ 211  124  535  676 List 
+ 242  124    8   23 text ..
+ 384  124   59   23 text 
+ 461  124  122   23 text 
+ 601  124  122   23 text Enclosing Folder
+ 220  128   16   16 Image 
+ 211  147  535   23 ListItem Letters
+ 242  147   43   23 text Letters
+ 384  147   59   23 text —
+ 461  147  122   23 text Today 0:0
+ 601  147  122   23 text Folder
+ 220  150   16   16 Image 
+ 211  170  535   23 ListItem Reports
+ 242  170   48   23 text Reports
+ 384  170   59   23 text —
+ 461  170  122   23 text Today 0:0
+ 601  170  122   23 text Folder
+ 220  174   16   16 Image 
+ 211  193  535   23 ListItem .hidden
+ 242  193   46   23 text .hidden
+ 384  193   59   23 text 0 B
+ 461  193  122   23 text Today 0:0
+ 601  193  122   23 text Document
+ 220  196   16   16 Image 
+ 211  216  535   23 ListItem a very long file name that does not fit into a narrow column of the list.txt
+ 242  216  121   23 text a very long file name that does not fit into a narrow column of the list.txt
+ 384  216   59   23 text 0 B
+ 461  216  122   23 text Today 0:0
+ 601  216  122   23 text Text document
+ 220  220   16   16 Image 
+ 211  239  535   23 ListItem backup.tar.gz
+ 242  239   84   23 text backup.tar.gz
+ 384  239   59   23 text 0.0 MB
+ 461  239  122   23 text Today 0:0
+ 601  239  122   23 text GZ archive
+ 220  242   16   16 Image 
+ 211  262  535   23 ListItem budget-0.ods
+ 242  262  107   23 text budget-0.ods
+ 384  262   59   23 text 0 KB
+ 461  262  122   23 text Today 0:0
+ 601  262  122   23 text ODS spreadsheet
+ 220  266   16   16 Image 
+ 211  285  535   23 ListItem minutes of the meeting.odt
+ 242  285  121   23 text minutes of the meeting.odt
+ 384  285   59   23 text 0 KB
+ 461  285  122   23 text Today 0:0
+ 601  285  122   23 text Document
+ 220  288   16   16 Image 
+ 211  308  535   23 ListItem notes.md
+ 242  308   58   23 text notes.md
+ 384  308   59   23 text 0.0 KB
+ 461  308  122   23 text Today 0:0
+ 601  308  122   23 text Text document
+ 220  312   16   16 Image 
+ 211  331  535   23 ListItem photo.jpg
+ 242  331   59   23 text photo.jpg
+ 384  331   59   23 text 0.0 MB
+ 461  331  122   23 text Today 0:0
+ 601  331  122   23 text JPG image
+ 220  334   16   16 Image 
+ 211  354  535   23 ListItem readme.txt
+ 242  354   67   23 text readme.txt
+ 384  354   59   23 text 0.0 KB
+ 461  354  122   23 text Today 0:0
+ 601  354  122   23 text Text document
+ 220  358   16   16 Image 
+ 211  377  535   23 ListItem script.sh
+ 242  377   53   23 text script.sh
+ 384  377   59   23 text 0 B
+ 461  377  122   23 text Today 0:0
+ 601  377  122   23 text SH script
+ 220  380   16   16 Image 
+ 750   41  158   28 Tab Local
+ 777   41  103   28 text Local
+ 911   41  175   28 Tab Staging
+ 942   41  116   28 text Staging
+1088   41  158   28 Tab Local
+1115   41  103   28 text Local
+1218   41   28   28 Button Close
+1249   41   28   28 Button New Tab
+1224   47   16   16 Image 
+1255   47   16   16 Image 
+ 757   48   14   14 Image 
+ 922   48   14   14 Image 
+1095   48   14   14 Image 
+ 753   72   24   28 Button /
+ 759   72   12   28 text /
+ 777   72   36   28 Button tmp
+ 783   72   24   28 text tmp
+ 813   72    5   28 text ›
+ 818   72  173   28 Button shellship-stage-reference
+ 824   72  161   28 text shellship-stage-reference
+ 991   72    5   28 text ›
+ 996   72   62   28 Button Projects
+1002   72   50   28 text Projects
+1058   72    5   28 text ›
+1063   72   62   28 Button website
+1069   72   50   28 text website
+1252   72   28   28 Button Edit Path
+1258   78   16   16 Image 
+ 747  100  162   24 Button Name
+ 756  100  130   24 text Name
+ 909  100   77   24 Button Size
+ 918  100   59   24 text Size
+ 986  100  140   24 Button Modified
+ 995  100  122   24 text Modified
+1126  100  140   24 Button Kind
+1135  100  122   24 text Kind
+ 888  106   12   12 Image 
+ 747  124  533   23 ListItem ..
+ 747  124  533  676 List 
+ 778  124    8   23 text ..
+ 918  124   59   23 text 
+ 995  124  122   23 text 
+1135  124  122   23 text Enclosing Folder
+ 756  128   16   16 Image 
+ 747  147  533   23 ListItem css
+ 778  147   22   23 text css
+ 918  147   59   23 text —
+ 995  147  122   23 text Today 0:0
+1135  147  122   23 text Folder
+ 756  150   16   16 Image 
+ 747  170  533   23 ListItem images
+ 778  170   45   23 text images
+ 918  170   59   23 text —
+ 995  170  122   23 text Today 0:0
+1135  170  122   23 text Folder
+ 756  174   16   16 Image 
+ 747  193  533   23 ListItem budget-0.ods
+ 778  193  107   23 text budget-0.ods
+ 918  193   59   23 text 0 KB
+ 995  193  122   23 text Today 0:0
+1135  193  122   23 text ODS spreadsheet
+ 756  196   16   16 Image 
+ 747  216  533   23 ListItem index.html
+ 778  216   64   23 text index.html
+ 918  216   59   23 text 0 B
+ 995  216  122   23 text Today 0:0
+1135  216  122   23 text HTML source code
+ 756  220   16   16 Image 
+ 747  239  533   23 ListItem photo.jpg
+ 778  239   59   23 text photo.jpg
+ 918  239   59   23 text 0.0 MB
+ 995  239  122   23 text Today 0:0
+1135  239  122   23 text JPG image
+ 756  242   16   16 Image 
+ 747  262  533   23 ListItem readme.txt
+ 778  262   67   23 text readme.txt
+ 918  262   59   23 text 0 B
+ 995  262  122   23 text Today 0:0
+1135  262  122   23 text Text document
+ 756  266   16   16 Image 
+ 747  285  533   23 ListItem server.conf
+ 778  285   70   23 text server.conf
+ 918  285   59   23 text 0 B
+ 995  285  122   23 text Today 0:0
+1135  285  122   23 text Configuration
+ 756  288   16   16 Image 
+
+== 93-as-on-macos
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -7736,7 +8052,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 93-tabs-of-the-flat-theme
+== 94-tabs-of-the-flat-theme
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -8046,7 +8362,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 94-tabs-with-bar-tint
+== 95-tabs-with-bar-tint
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -8356,7 +8672,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 95-tabs-with-frame
+== 96-tabs-with-frame
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -8666,7 +8982,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 96-tabs-with-frame-tint
+== 97-tabs-with-frame-tint
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -8976,7 +9292,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 97-toolbar-on-macos-icons
+== 98-toolbar-on-macos-icons
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -9280,7 +9596,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 98-toolbar-on-macos-action-labels
+== 99-toolbar-on-macos-action-labels
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -9590,7 +9906,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 99-toolbar-on-macos-icons-and-labels
+== 100-toolbar-on-macos-icons-and-labels
   82   12   36   28 Button on Sidebar
  120   12   36   28 Button disabled Back
  158   12   36   28 Button disabled Forward
@@ -9891,7 +10207,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 100-toolbar-on-macos-text-under-icons
+== 101-toolbar-on-macos-text-under-icons
   82    3   59   46 Button on Sidebar
  143    3   44   46 Button disabled Back
  189    3   61   46 Button disabled Forward
@@ -10208,7 +10524,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 101-toolbar-on-macos-text
+== 102-toolbar-on-macos-text
   82   12   66   28 Button on Sidebar
   91   12   48   28 text Sidebar
  150   12   49   28 Button disabled Back
@@ -10512,7 +10828,7 @@
  756  302   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 102-toolbar-menu-on-macos
+== 103-toolbar-menu-on-macos
  606   36  158   24 Button Add to Toolbar
  632   36  106   24 text Add to Toolbar
  744   41   14   14 Image 
@@ -10531,7 +10847,7 @@
  606  174  158   24 Button Customize Toolbar…
  632  174  126   24 text Customize Toolbar…
 
-== 103-settings-on-macos
+== 104-settings-on-macos
  252  102   60   42 text Settings
  241  150  183   28 TextInput Search settings = 
  247  156   16   16 Image 
@@ -10626,7 +10942,7 @@
  968  710   60   28 Button Close
  980  710   36   28 text Close
 
-== 104-connect-on-macos
+== 105-connect-on-macos
  448  305  132   42 text Connect to Server
  448  353  384   34 Groupbox Host
  448  356  172   28 text Host
@@ -10653,13 +10969,13 @@
  756  507   76   28 Button Connect
  768  507   52   28 text Connect
 
-== 105-question-on-macos
+== 106-question-on-macos
  448  351  104   42 text Can't Connect
  448  405  384   32 text ssh: connect to host web.example.org port 0: Connection timed out
  789  461   43   28 Button OK
  801  461   19   28 text OK
 
-== 106-no-toolbar-on-macos
+== 107-no-toolbar-on-macos
    6   34  204  760 List 
   12   34  186   28 text Favorites
    6   62  198   26 Button user
@@ -10930,7 +11246,7 @@
  756  278   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 107-title-bar-of-the-system
+== 108-title-bar-of-the-system
   34    1   40   24 Button File
   43    1   22   24 text File
   74    1   42   24 Button Edit
@@ -11260,7 +11576,7 @@
  756  314   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 108-toolbar-at-the-left
+== 109-toolbar-at-the-left
   54   36  204  758 List 
   60   36  186   28 text Favorites
   54   64  198   26 Button user
@@ -11534,7 +11850,7 @@
  780  280   16   16 Image 
  780  782  465   15 text 0 items — 0 GB available
 
-== 109-toolbar-at-the-right
+== 110-toolbar-at-the-right
    6   36  204  758 List 
   12   36  186   28 text Favorites
    6   64  198   26 Button user
@@ -11809,7 +12125,7 @@
  732  280   16   16 Image 
  732  782  465   15 text 0 items — 0 GB available
 
-== 110-toolbar-at-the-bottom
+== 111-toolbar-at-the-bottom
    6  767   36   28 Button on Sidebar
   44  767   36   28 Button disabled Back
   82  767   36   28 Button disabled Forward
@@ -12123,7 +12439,7 @@
  756  280   16   16 Image 
  756  744  489   15 text 0 items — 0 GB available
 
-== 111-large-text
+== 112-large-text
    6   35   36   28 Button on Sidebar
    6   74  204  720 List 
   12   74  186   28 text Favorites
@@ -12370,7 +12686,7 @@
  756  408   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 112-light
+== 113-light
    6   35   36   28 Button on Sidebar
    6   74  204  720 List 
   12   74  186   28 text Favorites
@@ -12619,7 +12935,7 @@
  756  408   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 113-folder-that-cannot-be-read
+== 114-folder-that-cannot-be-read
    6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  720 List 
@@ -12807,7 +13123,7 @@
  756  408   16   16 Image 
  756  782  489   15 text 0 items — 0 GB available
 
-== 114-output-of-a-command
+== 115-output-of-a-command
    6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  519 List 
@@ -13067,7 +13383,7 @@
  756  408   16   16 Image 
  756  580  489   15 text 0 items — 0 GB available
 
-== 115-transfer-that-failed
+== 116-transfer-that-failed
    6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  720 List 
@@ -13314,7 +13630,7 @@
  756  408   16   16 Image 
  756  782  443   15 text 0 items — 0 GB available
 
-== 116-list-with-a-transfer-that-failed
+== 117-list-with-a-transfer-that-failed
    6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  519 List 
@@ -13597,7 +13913,7 @@
  756  408   16   16 Image 
  756  580  440   15 text 0 items — 0 GB available
 
-== 117-running-transfer
+== 118-running-transfer
    6   35   36   28 Button on Sidebar
   44   35   36   28 Button Back
    6   74  204  720 List 

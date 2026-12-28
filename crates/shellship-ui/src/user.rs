@@ -93,14 +93,19 @@ user! {
         app().panes()[p].move_tab(from, to);
     }
 
-    /// A tab is on its way to the other pane.
-    fn tab_drag(p: usize, i: usize, at: At) {
-        files::tab_dragged(p, i, at.0, at.1);
+    /// A tab is dragged, and [`Pane::landing`](crate::draw::Pane) says where it lands. True: somewhere else than it is.
+    fn tab_drag(p: usize, i: usize, at: At) -> bool {
+        files::tab_dragged(p, i, at.0, at.1)
     }
 
-    /// True: the other pane has it now.
-    fn tab_drop(p: usize, i: usize, at: At) -> bool {
-        files::tab_dropped(p, i, at.0, at.1)
+    /// It is let go. Outside the window it stays where it is.
+    fn tab_drop(p: usize, i: usize, at: At) {
+        files::tab_dropped(p, i, at.0, at.1);
+    }
+
+    /// The toolkit has dragged it to the other pane, before the tab `to`.
+    fn tab_given(p: usize, i: usize, to: usize) {
+        files::tab_lands(p, i, 1 - p, to);
     }
 
     /// The "+" beside the tabs.
@@ -285,10 +290,10 @@ user! {
         files::lift(p, row);
     }
 
-    /// Where the toolkit or the system drags: files of ours or of another program are over this place, or a tab of the pane `tab`.
+    /// Where the toolkit or the system drags: files of ours or of another program are over this place.
     /// None: they have left the window. True: the pane or the folder there takes them, and says so ([`Pane::drop`](crate::draw::Pane)).
-    fn over(tab: Option<usize>, at: Option<At>) -> bool {
-        files::over(tab, at)
+    fn over(at: Option<At>) -> bool {
+        files::over(at)
     }
 
     fn drop(at: At, shift: bool) {

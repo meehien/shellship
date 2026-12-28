@@ -39,6 +39,8 @@ public:
     static void drag(bridge::List<bridge::Text> uris, bool served);
     // The row at a place of the window; below 0: none.
     int rowAt(const bridge::At &at) const;
+    // Where a tab is in the window.
+    bridge::Area tabPlace(int tab) const;
     // For the check of the layout: what is drawn of a tab.
     Q_INVOKABLE QRect tabShape(int tab) const;
 
