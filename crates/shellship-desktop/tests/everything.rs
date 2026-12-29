@@ -121,6 +121,11 @@ fn press(s: &Stage, at: Area, button: PointerEventButton) {
     let _ = s.draw();
 }
 
+/// A text about it is shown, which is all that some signs do.
+fn told() -> bool {
+    the_window().ui.global::<shellship_desktop::ui::Tip>().get_shown()
+}
+
 fn heard() -> Vec<String> {
     let all = heard::take();
     for h in &all {
@@ -220,11 +225,12 @@ fn press_all(s: &Stage, mine: impl Fn(usize, &str) -> bool) {
                 if e.element.accessible_value() == value && heard().is_empty() {
                     println!("FAULT {scene}: nothing can be typed at {key} {:?}", e.at);
                 }
-            } else if heard().is_empty() {
+            } else if heard().is_empty() && !told() {
                 println!("FAULT {scene}: nothing happens at {key} {:?}", e.at);
-            } else if e.role != AccessibleRole::ListItem && !in_front && s.draw().2 == old && !SAME.iter().any(|(l, _)| l.iter().any(|l| key.ends_with(&format!(" “{l}”")))) {
+            } else if e.role != AccessibleRole::ListItem && !in_front && !told() && s.draw().2 == old && !SAME.iter().any(|(l, _)| l.iter().any(|l| key.ends_with(&format!(" “{l}”")))) {
                 println!("FAULT {scene}: nothing changes with {key}");
             }
+            the_window().ui.global::<shellship_desktop::ui::Tip>().set_shown(false);
             if e.role == AccessibleRole::TextInput {
                 type_one(s, char::from(Key::Return).into());
             }

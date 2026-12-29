@@ -7,8 +7,10 @@
 #include <QIcon>
 #include <QLabel>
 #include <QLayout>
+#include <QMouseEvent>
 #include <QScreen>
 #include <QScrollBar>
+#include <QToolTip>
 
 #include "bridge.h"
 
@@ -118,12 +120,36 @@ QLabel *note(const QString &text, QWidget *parent) {
     return l;
 }
 
+namespace {
+// A press shows its text at once, as KDE's own signs for help do. Qt hides these texts with each press and release, before this.
+class Hint : public QLabel {
+    using QLabel::QLabel;
+    void mousePressEvent(QMouseEvent *e) override { e->accept(); }
+    void mouseReleaseEvent(QMouseEvent *) override { QToolTip::showText(mapToGlobal(QPoint(0, height())), toolTip(), this); }
+};
+
+// Qt breaks the lines of a tooltip only in rich text, and ShellShip has none there (main.cpp).
+QString inLines(const QString &text) {
+    const QFontMetrics font(QToolTip::font());
+    const int room = 50 * font.averageCharWidth();
+    QString all, line;
+    for (const QString &word : text.split(QLatin1Char(' '))) {
+        if (!line.isEmpty() && font.horizontalAdvance(line + QLatin1Char(' ') + word) > room) {
+            all += line + QLatin1Char('\n');
+            line.clear();
+        }
+        line += line.isEmpty() ? word : QLatin1Char(' ') + word;
+    }
+    return all + line;
+}
+} // namespace
+
 QLabel *hint(const QString &text, QWidget *parent) {
-    auto *l = new QLabel(parent);
+    auto *l = new Hint(parent);
     const QIcon sign = QIcon::fromTheme(QStringLiteral("help-hint"), QIcon::fromTheme(QStringLiteral("help-about")));
     // Paler than the buttons.
     l->setPixmap(sign.pixmap(parent->fontMetrics().ascent(), QIcon::Disabled));
-    l->setToolTip(QStringLiteral("<p>%1</p>").arg(text.toHtmlEscaped()));
+    l->setToolTip(inLines(text));
     l->setAccessibleName(text);
     return l;
 }

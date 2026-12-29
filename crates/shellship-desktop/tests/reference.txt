@@ -3682,7 +3682,7 @@
  880  303   16   16 Image 
  378  328  524   62 Groupbox Leave out
  378  331   61   24 text Leave out
- 441  331   24   24 Image About this
+ 441  331   24   24 Button About this
  446  336   14   14 Image 
  378  359  524   28 TextInput Leave out = 
  387  365  506   16 text *.log; .git/; node_modules/
@@ -3698,7 +3698,7 @@
  378  492  524   34 Groupbox Check each copy
  378  495  107   28 text Check each copy
  864  495   38   28 Switch Check each copy
- 487  497   24   24 Image About this
+ 487  497   24   24 Button About this
  492  502   14   14 Image 
  771  544   57   28 Button Copy
  783  544   33   28 text Copy
@@ -3861,7 +3861,7 @@
  392  612  496   34 Groupbox Change
  392  615   48   28 text Change
  630  615  258   28 TextInput Change = 
- 442  617   24   24 Image About this
+ 442  617   24   24 Button About this
  639  621  240   16 text No change
  447  622   14   14 Image 
  762  664   60   28 Button disabled Apply
@@ -3929,7 +3929,7 @@
  392  551  496   34 Groupbox Change
  392  554   48   28 text Change
  630  554  258   28 TextInput Change = 
- 442  556   24   24 Image About this
+ 442  556   24   24 Button About this
  639  560  240   16 text No change
  447  561   14   14 Image 
  392  585  496   34 Groupbox Apply to enclosed items
@@ -4074,7 +4074,7 @@
  378  392  524   34 Groupbox Sizes of folders
  378  395   96   28 text Sizes of folders
  864  395   38   28 Switch Sizes of folders
- 476  397   24   24 Image About this
+ 476  397   24   24 Button About this
  481  402   14   14 Image 
  378  426  524   34 Groupbox Row height
  378  429  200   28 text Row height
@@ -4236,7 +4236,7 @@
  448  490   52   28 text Protocol
  747  490  323   28 Combobox Protocol = Automatic
  756  490  283   28 text Automatic
- 502  492   24   24 Image About this
+ 502  492   24   24 Button About this
 1048  496   16   16 Image 
  507  497   14   14 Image 
  448  521  622   34 Groupbox Folder on the server
@@ -4248,33 +4248,33 @@
  747  558  234   28 TextInput Folder on this computer = 
  987  558   83   28 Button Choose…
  999  558   59   28 text Choose…
- 597  560   24   24 Image About this
+ 597  560   24   24 Button About this
  756  564  216   16 text 
  602  565   14   14 Image 
  448  589  622   38 Groupbox Replace a file only when the new one is complete
  448  592  219   32 text Replace a file only when the new one is complete
  747  594  323   28 Combobox Replace a file only when the new one is complete = Default (On)
  756  594  283   28 text Default (On)
- 669  596   24   24 Image About this
+ 669  596   24   24 Button About this
 1048  600   16   16 Image 
  674  601   14   14 Image 
  448  627  622   34 Groupbox Check each copy
  448  630  107   28 text Check each copy
  747  630  323   28 Combobox Check each copy = Default (Off)
  756  630  283   28 text Default (Off)
- 557  632   24   24 Image About this
+ 557  632   24   24 Button About this
 1048  636   16   16 Image 
  562  637   14   14 Image 
  448  661  622   34 Groupbox Send folders as a tar stream
  448  664  173   28 text Send folders as a tar stream
  747  664  323   28 Combobox Send folders as a tar stream = Default (Off)
  756  664  283   28 text Default (Off)
- 623  666   24   24 Image About this
+ 623  666   24   24 Button About this
 1048  670   16   16 Image 
  628  671   14   14 Image 
  448  695  622   66 Groupbox Leave out
  448  698   61   28 text Leave out
- 511  700   24   24 Image About this
+ 511  700   24   24 Button About this
  448  722   28   28 Button disabled Delete
  482  722   28   28 Button disabled Duplicate
  867  722   76   28 Button Connect
@@ -4390,7 +4390,7 @@
  448  490   52   28 text Protocol
  747  490  323   28 Combobox Protocol = Automatic
  756  490  283   28 text Automatic
- 502  492   24   24 Image About this
+ 502  492   24   24 Button About this
 1048  496   16   16 Image 
  507  497   14   14 Image 
  448  521  622   34 Groupbox Folder on the server
@@ -4402,33 +4402,33 @@
  747  558  234   28 TextInput Folder on this computer = 
  987  558   83   28 Button Choose…
  999  558   59   28 text Choose…
- 597  560   24   24 Image About this
+ 597  560   24   24 Button About this
  756  564  216   16 text 
  602  565   14   14 Image 
  448  589  622   38 Groupbox Replace a file only when the new one is complete
  448  592  219   32 text Replace a file only when the new one is complete
  747  594  323   28 Combobox Replace a file only when the new one is complete = Default (On)
  756  594  283   28 text Default (On)
- 669  596   24   24 Image About this
+ 669  596   24   24 Button About this
 1048  600   16   16 Image 
  674  601   14   14 Image 
  448  627  622   34 Groupbox Check each copy
  448  630  107   28 text Check each copy
  747  630  323   28 Combobox Check each copy = Default (Off)
  756  630  283   28 text Default (Off)
- 557  632   24   24 Image About this
+ 557  632   24   24 Button About this
 1048  636   16   16 Image 
  562  637   14   14 Image 
  448  661  622   34 Groupbox Send folders as a tar stream
  448  664  173   28 text Send folders as a tar stream
  747  664  323   28 Combobox Send folders as a tar stream = Default (Off)
  756  664  283   28 text Default (Off)
- 623  666   24   24 Image About this
+ 623  666   24   24 Button About this
 1048  670   16   16 Image 
  628  671   14   14 Image 
  448  695  622   66 Groupbox Leave out
  448  698   61   28 text Leave out
- 511  700   24   24 Image About this
+ 511  700   24   24 Button About this
  448  722   28   28 Button disabled Delete
  482  722   28   28 Button Duplicate
  867  722   76   28 Button Connect
@@ -5045,7 +5045,7 @@
  628  266  309   28 TextInput Name = Count the Lines
  343  297  594   62 Groupbox Command
  343  300   64   24 text Command
- 409  300   24   24 Image About this
+ 409  300   24   24 Button About this
  414  305   14   14 Image 
  343  328  594   28 TextInput Command = wc -l {files}
  343  359  594   34 Groupbox Run it
@@ -5081,7 +5081,7 @@
  637  349  291   16 text *.md *.txt
  343  374  594   62 Groupbox Editor command
  343  377  101   24 text Editor command
- 446  377   24   24 Image About this
+ 446  377   24   24 Button About this
  451  382   14   14 Image 
  343  405  594   28 TextInput Editor command = 
  352  411  576   16 text kate {file}
@@ -5191,7 +5191,7 @@
  460  645   52   28 text Export…
  530  645   76   28 Button Import…
  542  645   52   28 text Import…
- 612  647   24   24 Image About this
+ 612  647   24   24 Button About this
  617  652   14   14 Image 
  968  699   60   28 Button Close
  980  699   36   28 text Close
@@ -5351,7 +5351,7 @@
  448  411   96   28 text Sizes of folders
  990  411   38   28 Switch Sizes of folders
  241  413  183   30 ListItem Transfers
- 546  413   24   24 Image About this
+ 546  413   24   24 Button About this
  551  418   14   14 Image 
  250  420   16   16 Image 
  275  420  140   16 text Transfers
@@ -5744,7 +5744,7 @@
  448  207   27   28 text SSH
  726  207  302   28 Combobox SSH = Automatic
  735  207  262   28 text Automatic
- 477  209   24   24 Image About this
+ 477  209   24   24 Button About this
  250  210   16   16 Image 
  275  210  140   16 text Appearance
 1006  213   16   16 Image 
@@ -5802,7 +5802,7 @@
  448  204  580   34 Groupbox Encrypted key store
  448  207  123   28 text Encrypted key store
  726  207  302   28 TextInput Encrypted key store = Off
- 573  209   24   24 Image About this
+ 573  209   24   24 Button About this
  250  210   16   16 Image 
  275  210  140   16 text Appearance
  578  214   14   14 Image 
@@ -5820,7 +5820,7 @@
  726  275  213   28 TextInput disabled Key store folder = 
  945  275   83   28 Button disabled Choose…
  957  275   59   28 text Choose…
- 548  277   24   24 Image About this
+ 548  277   24   24 Button About this
  735  281  195   16 text ~/.local/share/shellship/keys
  553  282   14   14 Image 
  241  293  183   30 ListItem Toolbar
@@ -5939,19 +5939,19 @@
  448  541  580   34 Groupbox Replace a file only when the new one is complete
  448  544  304   28 text Replace a file only when the new one is complete
  990  544   38   28 Switch on Replace a file only when the new one is complete
- 754  546   24   24 Image About this
+ 754  546   24   24 Button About this
  759  551   14   14 Image 
  448  575  580   34 Groupbox Check each copy
  448  578  107   28 text Check each copy
  990  578   38   28 Switch Check each copy
- 557  580   24   24 Image About this
+ 557  580   24   24 Button About this
  562  585   14   14 Image 
  448  609  580   33 Groupbox Folders
  448  621  580   15 text Folders
  448  642  580   34 Groupbox Send folders as a tar stream
  448  645  173   28 text Send folders as a tar stream
  990  645   38   28 Switch Send folders as a tar stream
- 623  647   24   24 Image About this
+ 623  647   24   24 Button About this
  628  652   14   14 Image 
  448  676  580   33 Groupbox Files to Copy
  968  699   60   28 Button Close
@@ -5982,7 +5982,7 @@
  250  240   16   16 Image 
  275  240  140   16 text Files
  448  241  101   28 text Editor command
- 551  243   24   24 Image About this
+ 551  243   24   24 Button About this
  556  248   14   14 Image 
  241  263  183   30 ListItem Columns
  250  270   16   16 Image 
@@ -6023,13 +6023,13 @@
  275  480  140   16 text Commands
  448  493  580   66 Groupbox Folder on this computer
  448  496  147   28 text Folder on this computer
- 597  498   24   24 Image About this
+ 597  498   24   24 Button About this
  602  503   14   14 Image 
  448  528  580   28 TextInput Folder on this computer = 
  457  534  562   16 text code {dir}
  448  559  580   66 Groupbox Folder on a server
  448  562  112   28 text Folder on a server
- 562  564   24   24 Image About this
+ 562  564   24   24 Button About this
  567  569   14   14 Image 
  448  594  580   28 TextInput Folder on a server = 
  457  600  562   16 text code --folder-uri {uri}
@@ -6135,7 +6135,7 @@
  726  207  213   28 TextInput disabled Key store folder = 
  945  207   83   28 Button disabled Choose…
  957  207   59   28 text Choose…
- 548  209   24   24 Image About this
+ 548  209   24   24 Button About this
  250  210   16   16 Image 
  275  210  140   16 text Appearance
  735  213  195   16 text ~/.local/share/shellship/keys
@@ -10940,7 +10940,7 @@
  460  656   52   28 text Export…
  530  656   76   28 Button Import…
  542  656   52   28 text Import…
- 612  658   24   24 Image About this
+ 612  658   24   24 Button About this
  617  663   14   14 Image 
  968  710   60   28 Button Close
  980  710   36   28 text Close

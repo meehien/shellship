@@ -352,12 +352,14 @@ export component Info inherits Rectangle {
     in property <string> text;
     width: 24px;
     height: 24px;
-    accessible-role: image;
+    accessible-role: button;
     accessible-label: W.about-this;
     accessible-description: text;
+    accessible-action-default => { tip.show(); }
     Picture { name: "info"; size: 14px; tone: ta.has-hover ? C.text : C.faint; }
-    ta := TouchArea { }
-    TipOn { text: root.text; hover: ta.has-hover; place: root.absolute-position; place-width: root.width; place-height: root.height; mouse-x: 0px; }
+    // It is there only for its text, so a press shows it as well.
+    ta := TouchArea { clicked => { tip.show(); } }
+    tip := TipOn { text: root.text; hover: ta.has-hover; rest: 150ms; place: root.absolute-position; place-width: root.width; place-height: root.height; mouse-x: 0px; }
 }
 
 export component Spinner inherits Rectangle {

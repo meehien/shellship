@@ -3,7 +3,7 @@
 use std::cell::Cell;
 
 use adw::prelude::*;
-use gtk::pango;
+use gtk::{glib, pango};
 use shellship_ui::draw::{BtnKind, Cut, Link};
 
 thread_local! {
@@ -83,9 +83,28 @@ pub fn class(w: &impl IsA<gtk::Widget>, name: &str, on: bool) {
 }
 
 /// The rare thing to know that nobody can guess: a small sign, the text appears
-/// when the pointer is on it. No window explains what its names already say.
+/// when the pointer is on it, or with a press. No window explains what its names already say.
 pub fn hint(text: &str) -> gtk::Image {
-    gtk::Image::builder().icon_name("shellship-hint-symbolic").tooltip_text(text).valign(gtk::Align::Center).css_classes(["shellship-hint"]).build()
+    let sign = gtk::Image::builder().icon_name("shellship-hint-symbolic").tooltip_text(text).valign(gtk::Align::Center).css_classes(["shellship-hint"]).build();
+    let press = gtk::GestureClick::new();
+    press.connect_released(|g, _, _, _| {
+        let Some((sign, text)) = g.widget().and_then(|w| Some((w.clone(), w.tooltip_text()?))) else { return };
+        g.set_state(gtk::EventSequenceState::Claimed);
+        let label = gtk::Label::builder().label(text).wrap(true).max_width_chars(50).xalign(0.0).build();
+        let shown = gtk::Popover::builder().child(&label).build();
+        shown.set_parent(&sign);
+        // Once is enough.
+        sign.set_has_tooltip(false);
+        // It has no other owner, and GTK still needs it while this is told.
+        shown.connect_closed(move |p| {
+            sign.set_has_tooltip(true);
+            let p = p.clone();
+            glib::idle_add_local_once(move || p.unparent());
+        });
+        shown.popup();
+    });
+    sign.add_controller(press);
+    sign
 }
 
 /// The content of a window without a page of its own; the bar at the top has its space.

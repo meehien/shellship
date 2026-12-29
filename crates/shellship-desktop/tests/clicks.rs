@@ -722,6 +722,21 @@ fn hover_texts(s: &Stage) {
     assert!(comes());
     heard(&Event::CursorMoved { device_id, position: PhysicalPosition::new(f64::from(x), f64::from(y) + 300.0) });
     assert!(!tip().get_shown());
+    // The sign with a text about a row: a press shows it at once, and one elsewhere ends it.
+    shellship_ui::inside::act::run("preferences");
+    stage::settle();
+    let _ = s.draw();
+    let signs = w.ui.root_element().query_descendants().match_accessible_label(shellship_ui::words::ABOUT_THIS).find_all();
+    let sign = signs.into_iter().find(|e| e.accessible_description().is_some_and(|t| !t.is_empty())).expect("a sign");
+    let text = sign.accessible_description().unwrap();
+    let (x, y) = (sign.absolute_position().x + 12.0, sign.absolute_position().y + 12.0);
+    let device = |state| Event::MouseInput { device_id, state, button: slint::winit_030::winit::event::MouseButton::Left };
+    move_to(x, y);
+    heard(&device(slint::winit_030::winit::event::ElementState::Pressed));
+    press(s, x, y);
+    assert!(tip().get_shown() && tip().get_text() == text, "“{}” instead of “{text}”", tip().get_text());
+    heard(&device(slint::winit_030::winit::event::ElementState::Pressed));
+    assert!(!tip().get_shown());
     stage::clear();
 }
 

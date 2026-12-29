@@ -144,20 +144,23 @@ export component TipOn {
     in property <length> place-width;
     in property <length> place-height;
     in property <length> mouse-x;
+    // How long the pointer rests before.
+    in property <duration> rest: 600ms;
     width: 0;
     height: 0;
+    public function show() {
+        Tip.text = root.text;
+        Tip.x = root.place.x;
+        Tip.y = root.place.y;
+        Tip.width = root.place-width;
+        Tip.height = root.place-height;
+        Tip.at = root.place.x + root.mouse-x;
+        Tip.shown = true;
+    }
     Timer {
-        interval: 600ms;
+        interval: root.rest;
         running: root.hover && root.text != "" && !Tip.quiet && !(Tip.shown && Tip.text == root.text);
-        triggered => {
-            Tip.text = root.text;
-            Tip.x = root.place.x;
-            Tip.y = root.place.y;
-            Tip.width = root.place-width;
-            Tip.height = root.place-height;
-            Tip.at = root.place.x + root.mouse-x;
-            Tip.shown = true;
-        }
+        triggered => { root.show(); }
     }
     changed hover => {
         if (self.hover) { Tip.quiet = false; }

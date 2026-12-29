@@ -38,7 +38,7 @@ QLabel *title(const QString &text, QWidget *parent);
 // Something to know, in the paler colour.
 QLabel *note(const QString &text, QWidget *parent);
 // The rare thing to know that nobody can guess: a small sign, the text appears
-// when the pointer is on it. No window explains what its names already say.
+// when the pointer is on it, or with a press. No window explains what its names already say.
 QLabel *hint(const QString &text, QWidget *parent);
 // Why something did not work; hidden until showProblem().
 QLabel *problem(QWidget *parent);
