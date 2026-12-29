@@ -87,7 +87,16 @@ impl Location {
     pub fn at(&self, path: &str) -> Location {
         match self {
             Location::Local(_) => Location::Local(path.into()),
+            Location::Remote { server, .. } if self.has_drives() => Location::Remote { server: server.clone(), path: on_server(path) },
             Location::Remote { server, .. } => Location::Remote { server: server.clone(), path: path.into() },
+        }
+    }
+
+    /// Paths on this computer begin with a drive. On a server it is seen from its folder.
+    fn has_drives(&self) -> bool {
+        match self {
+            Location::Local(_) => cfg!(windows),
+            Location::Remote { path, .. } => path.strip_prefix('/').is_some_and(is_drive),
         }
     }
 
@@ -112,13 +121,13 @@ impl Location {
         }
     }
 
-    fn is_end(&self, c: char) -> bool {
-        c == '/' || cfg!(windows) && self.server().is_none() && c == '\\'
+    pub fn is_end(&self, c: char) -> bool {
+        c == '/' || c == '\\' && self.has_drives()
     }
 
     /// Is this the whole path of something on the same computer?
     pub fn is_full(&self, path: &str) -> bool {
-        path.starts_with('/') || self.server().is_none() && Path::new(path).is_absolute()
+        path.starts_with('/') || if self.server().is_none() { Path::new(path).is_absolute() } else { self.has_drives() && is_drive(path) }
     }
 
     /// "~" with something behind it.
@@ -129,7 +138,7 @@ impl Location {
     /// A path without the separator at its end, which only a top folder has.
     pub fn without_end<'a>(&self, path: &'a str) -> &'a str {
         let short = path.trim_end_matches(|c| self.is_end(c));
-        if short.is_empty() || cfg!(windows) && short.ends_with(':') { path } else { short }
+        if short.is_empty() || short.ends_with(':') && self.has_drives() { path } else { short }
     }
 
     /// The last name in a path.
@@ -277,6 +286,22 @@ fn percent_decode(s: &str) -> Option<Vec<u8>> {
         }
     }
     Some(out)
+}
+
+/// Does it begin with a drive, like C:\Sites or C:/Sites?
+pub fn is_drive(path: &str) -> bool {
+    let b = path.as_bytes();
+    b.len() > 1 && b[0].is_ascii_alphabetic() && b[1] == b':' && matches!(b.get(2), None | Some(b'/' | b'\\'))
+}
+
+/// A path of a server as SFTP has it: that of C:\Sites is “/C:/Sites”. Others stay as they are.
+pub fn on_server(path: &str) -> String {
+    if !is_drive(path) {
+        return path.into();
+    }
+    let path = path.replace('\\', "/");
+    let path = path.trim_end_matches('/');
+    if path.len() == 2 { format!("/{path}/") } else { format!("/{path}") }
 }
 
 fn remote_parent(path: &str) -> Option<String> {
@@ -520,6 +545,20 @@ mod tests {
         let other = if cfg!(windows) { "//other/tmp" } else { "/tmp" };
         assert_eq!(Location::from_uri("file://other/tmp"), Some(Location::Local(other.into())));
         assert_eq!(Location::from_uri("file:///bad%2"), None);
+    }
+
+    #[test]
+    fn a_server_with_windows() {
+        for (typed, path) in [(r"C:\Sites\a b\", "/C:/Sites/a b"), ("d:/x", "/d:/x"), ("C:", "/C:/"), (r"C:\", "/C:/"), ("/C:/x", "/C:/x"), ("/srv", "/srv"), ("C:x", "C:x"), ("ab:/x", "ab:/x")] {
+            assert_eq!(on_server(typed), path, "{typed}");
+        }
+        let at = |path: &str| Location::Remote { server: Server::new("box"), path: path.into() };
+        let (windows, linux) = (at("/C:/Users/me"), at("/home/me"));
+        assert!(windows.is_full(r"D:\x") && windows.is_full("/D:/x") && !windows.is_full("x") && windows.is_in_home(r"~\x"));
+        assert_eq!((windows.at(r"D:\x\"), windows.without_end("C:/")), (at("/D:/x"), "C:/"));
+        // Elsewhere a folder can have such a name.
+        assert!(!linux.is_full("C:/x") && !linux.is_in_home(r"~\x"));
+        assert_eq!(linux.at("C:x"), at("C:x"));
     }
 
     #[cfg(windows)]

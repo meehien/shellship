@@ -86,7 +86,7 @@ user! {
     fn tab_menu(p: usize, i: usize, at: At) {
         enter_pane(p);
         app().pane().select(i);
-        menu::open(act::entries(shellship_model::actions::tab_menu()), at, 0.0, 0.0);
+        menu::open(act::entries(shellship_model::actions::tab_menu(app().tab().loc().server().is_some())), at, 0.0, 0.0);
     }
 
     fn tab_moved(p: usize, from: usize, to: usize) {
@@ -331,8 +331,7 @@ fn typed_path(here: &Location, text: &str) -> Option<Location> {
         return Some(here.at(here.without_end(text)));
     }
     let (from, rest) = if text == "~" { (home, "") } else if here.is_in_home(text) { (home, &text[2..]) } else { (here.clone(), text) };
-    let local = here.server().is_none();
-    let parts = rest.split(|c| c == '/' || cfg!(windows) && local && c == '\\').filter(|p| !p.is_empty() && *p != ".");
+    let parts = rest.split(|c| here.is_end(c)).filter(|p| !p.is_empty() && *p != ".");
     Some(parts.fold(from, |at, p| if p == ".." { at.parent().unwrap_or(at) } else { at.join(p) }))
 }
 
@@ -857,5 +856,8 @@ mod tests {
         assert_eq!(to(" "), None);
         assert_eq!(typed_path(&here, "sftp://db/var").unwrap().server().unwrap().host, "db");
         assert_eq!(typed_path(&here, "~").unwrap(), here.at(""));
+        let here = here.at("/C:/Users/me");
+        let to = |t: &str| typed_path(&here, t).map(|l| l.path_string());
+        assert_eq!([r"D:\Sites\", "D:/Sites", r"..\you", "/D:/Sites", r"C:\"].map(|t| to(t).unwrap()), ["/D:/Sites", "/D:/Sites", "/C:/Users/you", "/D:/Sites", "/C:/"]);
     }
 }

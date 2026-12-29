@@ -393,9 +393,13 @@ pub fn folder_menu() -> Vec<Entry> {
     m
 }
 
+/// `remote`: the tab is on a server.
 #[must_use]
-pub fn tab_menu() -> Vec<Entry> {
-    acts(&["duplicate-tab", "tab-to-other", "-", "pin-tab", "tab-options", "-", "close-tab", "close-other-tabs"])
+pub fn tab_menu(remote: bool) -> Vec<Entry> {
+    let mut m = acts(&["duplicate-tab", "tab-to-other", "-", "pin-tab", "tab-options"]);
+    m.extend(remote.then(|| act("connection-settings")));
+    m.extend(acts(&["-", "close-tab", "close-other-tabs"]));
+    m
 }
 
 /// Of the "+" beside the tabs. `remote`: the tab in front is on a server.
@@ -601,7 +605,8 @@ mod tests {
     fn menus_know_every_action() {
         let mut bar = Vec::new();
         all(&menu_bar(), &mut bar);
-        all(&tab_menu(), &mut bar);
+        all(&tab_menu(true), &mut bar);
+        assert!(!tab_menu(false).contains(&act("connection-settings")));
         for a in ACTIONS {
             let elsewhere = ["change-link", "edit-commands"].contains(&a.id);
             assert!(bar.contains(&a.id) || elsewhere, "{}", a.id);

@@ -98,6 +98,7 @@ impl Frame for QuickOpen {
         let t = app().tab();
         match c.target {
             Target::Pair(id) => app().go_to(&id, false),
+            Target::Folder(Location::Remote { server, path }) if path.is_empty() => app().connect(&server, false),
             Target::Folder(l) => t.browser.navigate(l),
             Target::File(dir, name) => t.browser.navigate_selecting(dir, &name),
         }

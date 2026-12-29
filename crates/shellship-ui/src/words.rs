@@ -21,6 +21,7 @@ words! {
     SAVED = "Saved Syncs and Searches";
     PIN = "Pin";
     UNPIN = "Unpin";
+    CONNECTION_SETTINGS = "Connection Settings";
     EDIT_FAVORITE = "Edit Favorite";
     REMOVE_FAVORITE = "Remove from Favorites";
     /// Beside the name of the program in a shell.

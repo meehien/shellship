@@ -60,11 +60,7 @@ fn again(done: &Saved) {
 /// Open the server of a connection.
 fn go(done: Saved) {
     // The other pane first: the server's tab is the one to work in.
-    if let Some(folder) = done.local_folder {
-        let (pane, to) = (app().other(), Location::Local(folder));
-        let t = pane.tab();
-        if t.loc().server().is_none() { t.browser.navigate(to) } else { drop(pane.open(to)) }
-    }
+    app().show_beside(&done.server);
     app().pane().open(Location::Remote { server: done.server, path: String::new() });
 }
 

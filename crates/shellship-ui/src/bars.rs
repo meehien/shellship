@@ -141,7 +141,10 @@ pub fn edit_favorite(id: &str) {
 #[must_use]
 pub fn new_tab_menu() -> Vec<Item> {
     let mut all = act::entries(actions::new_tab_menu(app().tab().loc().server().is_some()));
-    all.extend(shellship_model::sites::top().into_iter().map(|s| Item::new(s.title, move || app().go(home_of(&s.server), true)).picture(&s.sign.icon, tint(&s.sign))));
+    all.extend(shellship_model::sites::top().into_iter().map(|s| {
+        let (server, label) = (s.server, s.label);
+        Item::new(s.title, move || app().connect(&server, true)).picture(&s.sign.icon, tint(&s.sign)).settings(move || crate::frames::connection::open(Some(&label)))
+    }));
     all
 }
 
@@ -262,7 +265,7 @@ impl Bars {
         let spot = self.spots.borrow().get(n).cloned();
         match spot {
             Some(Spot::Place(id, _)) => app().go_to(&id, new_tab),
-            Some(Spot::Server(s)) => app().go(home_of(&s), new_tab),
+            Some(Spot::Server(s)) => app().connect(&s, new_tab),
             Some(Spot::Tag(id)) => {
                 let t = app().tab();
                 let same = t.narrow.borrow().tag.as_deref() == Some(id);
@@ -287,7 +290,7 @@ impl Bars {
             Some(Spot::Place(..)) => vec![],
             Some(Spot::Server(s)) => {
                 let (label, off) = (s.label(), s.clone());
-                let mut m = vec![Item::new("Edit Connection…", move || crate::frames::connection::open(Some(&label))).pictured("document-edit")];
+                let mut m = vec![Item::new("Connection Settings…", move || crate::frames::connection::open(Some(&label))).pictured("document-edit")];
                 if conn::status(&s) == Status::Online {
                     m.push(Item::new("Disconnect", move || app().disconnect(&off)).pictured("network-disconnect"));
                 }

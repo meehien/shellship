@@ -161,6 +161,11 @@ impl Item {
         self.buttons.push(ItemBtn { icon: "close", tip: words::REMOVE_FAVORITE, always: false, key: "Del", closes: false, press: Rc::new(remove) });
         self
     }
+    /// Of a connection.
+    pub(crate) fn settings(mut self, open: impl Fn() + 'static) -> Item {
+        self.buttons.push(ItemBtn { icon: "edit", tip: words::CONNECTION_SETTINGS, always: false, key: "F2", closes: true, press: Rc::new(open) });
+        self
+    }
     pub(crate) fn pin(mut self, on: bool, change: impl Fn() + 'static) -> Item {
         self.buttons.push(ItemBtn { icon: if on && Exception::KdePictures.here() { "pinned" } else { "pin" }, tip: if on { words::UNPIN } else { words::PIN }, always: on, key: "", closes: false, press: Rc::new(change) });
         self

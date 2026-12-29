@@ -228,6 +228,22 @@ impl App {
         }
     }
 
+    /// A connection, in its folder. When it begins, its folder on this computer opens in the other pane.
+    pub fn connect(&self, server: &Server, new_tab: bool) {
+        if conn::status(server) == conn::Status::Offline {
+            self.show_beside(server);
+        }
+        self.go(crate::bars::home_of(server), new_tab);
+    }
+
+    /// What belongs to the server on this computer.
+    pub fn show_beside(&self, server: &Server) {
+        let Some(folder) = shellship_model::sites::local_folder_of(server) else { return };
+        let (pane, to) = (self.other(), Location::Local(folder));
+        let t = pane.tab();
+        if t.loc().server().is_none() { t.browser.navigate(to) } else { drop(pane.open(to)) }
+    }
+
     /// A favorite, by its id. A pair has a folder for each pane.
     pub fn go_to(&self, id: &str, new_tab: bool) {
         let Some((loc, right)) = shellship_model::places::decode(id) else { return };

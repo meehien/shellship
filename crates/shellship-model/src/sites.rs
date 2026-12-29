@@ -65,8 +65,8 @@ const FIELDS: [Field; 26] = [
     field("colour", "Connection", "Color", "", Kind::Choice(colours), choice_of_colour, false),
     field("note", "Connection", "Note", "", Kind::Text { hint: "" }, line, false),
     field("protocol", "Files", "Protocol", crate::protocol::HINT, Kind::Choice(|| pairs(crate::protocol::CHOICES)), |v| one_of(crate::protocol::CHOICES, v), true),
-    field("remote-folder", "Files", "Start in", "", Kind::Text { hint: "the login folder" }, remote_folder, false),
-    field("local-folder", "Files", "Local folder", "Opens in the other pane when you connect", Kind::File { hint: "", folder: true }, local_folder, false),
+    field("remote-folder", "Files", "Folder on the server", "", Kind::Text { hint: "the login folder" }, remote_folder, false),
+    field("local-folder", "Files", "Folder on this computer", "Opens in the other pane when you connect", Kind::File { hint: "", folder: true }, local_folder, false),
     field("temporary-names", "Files", "", "", Kind::Shared, |v| shared("temporary-names", v), false),
     field("verify-copies", "Files", "", "", Kind::Shared, |v| shared("verify-copies", v), false),
     field("tar-folders", "Files", "", "", Kind::Shared, |v| shared("tar-folders", v), false),
@@ -128,11 +128,16 @@ fn shared(id: &str, v: &str) -> Result<String, String> {
 
 fn remote_folder(v: &str) -> Result<String, String> {
     let v = line(v)?;
+    // It stays as it is typed.
+    if crate::vfs::is_drive(&v) {
+        return Ok(v);
+    }
+    let v = if v.starts_with(r"~\") { v.replace('\\', "/") } else { v };
     if v.is_empty() || v.starts_with('/') || v == "~" || v.starts_with("~/") {
         // "/" stays.
         return Ok(if v.len() > 1 { v.trim_end_matches('/').into() } else { v });
     }
-    Err("Enter a full path on the server, like /var/www or ~/projects.".into())
+    Err(r"Enter a full path on the server, like /var/www, C:\Sites or ~/projects.".into())
 }
 
 fn local_folder(v: &str) -> Result<String, String> {
@@ -217,8 +222,13 @@ pub fn start_folder(server: &Server, home: &str) -> String {
     match folder.strip_prefix('~') {
         Some(rest) => format!("{}{rest}", home.trim_end_matches('/')),
         None if folder.is_empty() => home.into(),
-        None => folder,
+        None => crate::vfs::on_server(&folder),
     }
+}
+
+/// The folder on this computer that belongs to it, if it is there.
+pub fn local_folder_of(server: &Server) -> Option<std::path::PathBuf> {
+    Some(value(&server.label(), "local-folder")).filter(|f| !f.is_empty()).map(|f| crate::places::expand_home(&f)).filter(|p| p.is_dir())
 }
 
 // ---- the list --------------------------------------------------------------------------------------
@@ -514,8 +524,6 @@ pub struct Saved {
     /// The connection was closed because values that it uses changed. Tabs on
     /// it have to read their folders again.
     pub closed: bool,
-    /// The folder for the other pane.
-    pub local_folder: Option<std::path::PathBuf>,
 }
 
 /// Which field is wrong, and why.
@@ -745,9 +753,8 @@ impl Draft {
         if closed {
             crate::conn::disconnect(&server);
         }
-        let local_folder = new.get("local-folder").map(|f| crate::places::expand_home(f)).filter(|p| p.is_dir());
         *self = Draft::load(Some(&label));
-        Ok(Saved { server, closed, local_folder })
+        Ok(Saved { server, closed })
     }
 }
 
@@ -1197,7 +1204,7 @@ pub(crate) mod tests {
         alone("", |_| {
             let s = Server::new("box");
             assert_eq!(start_folder(&s, "/home/me"), "/home/me");
-            for (v, want) in [("/srv/www/", "/srv/www"), ("~", "/home/me"), ("~/a b", "/home/me/a b"), ("/", "/")] {
+            for (v, want) in [("/srv/www/", "/srv/www"), ("~", "/home/me"), ("~/a b", "/home/me/a b"), ("/", "/"), (r"C:\Sites\", "/C:/Sites"), ("D:/x", "/D:/x"), (r"~\a\b", "/home/me/a/b")] {
                 draft(&[("host", "box"), ("remote-folder", v)]).save(false).unwrap();
                 assert_eq!(start_folder(&s, "/home/me"), want);
             }

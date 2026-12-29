@@ -311,7 +311,8 @@ pub fn entries(menu: Vec<Entry>) -> Vec<Item> {
 /// A connection: to open, or to pin.
 fn site(s: sites::Site) -> Item {
     let (server, pin, pinned) = (s.server.clone(), s.server, s.pinned);
-    Item::new(s.title, move || app().go(crate::bars::home_of(&server), false)).picture(&s.sign.icon, crate::bars::tint(&s.sign)).pin(pinned, move || sites::pin(&pin, !pinned))
+    let shown = Item::new(s.title, move || app().connect(&server, false)).picture(&s.sign.icon, crate::bars::tint(&s.sign));
+    shown.settings(move || frames::connection::open(Some(&s.label))).pin(pinned, move || sites::pin(&pin, !pinned))
 }
 
 fn own_commands() -> Vec<Item> {
