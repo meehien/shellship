@@ -114,15 +114,14 @@
 
 == add-favorite: Add to Favorites 532 x 262
   10   10  512   24 QLabel Add to Favorites
- 292   43  230   32 QLineEdit (home ↔ other)
+ 292   43  230   32 QLineEdit (home)
   10   43   43   32 QLabel Name
  292   87  230   34 QPushButton Default
   10   87   33   34 QLabel Icon
- 292  133  230   32 QLineEdit ~
-  10  133   63   32 QLabel Left pane
- 292  177  230   32 QLineEdit ~/other
-  10  177   72   32 QLabel Right pane
-  10  218  116   34 QPushButton Only This Folder
+ 292  133  230   32 QComboBox One folder of 0
+  10  133   46   32 QLabel Opens
+ 292  177  230   32 QLineEdit ~
+  10  177   45   32 QLabel Folder
  348  218   84   34 QPushButton Add
  438  218   84   34 QPushButton &Close
 
@@ -483,10 +482,10 @@
  241  461   57   32 QLabel Protocol
  304  461   14   32 QLabel (picture)
  579  505  286   32 QLineEdit (the login folder)
- 241  505   50   32 QLabel Start in
+ 241  505  129   32 QLabel Folder on the server
  579  549  286   32 QLineEdit ()
- 241  549   77   32 QLabel Local folder
- 324  549   14   32 QLabel (picture)
+ 241  549  153   32 QLabel Folder on this computer
+ 400  549   14   32 QLabel (picture)
  579  595  286   32 QComboBox Default (On) of 0
  241  593  263   36 QLabel Replace a file only when the new one is complete
  510  593   14   36 QLabel (picture)

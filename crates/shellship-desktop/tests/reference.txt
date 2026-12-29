@@ -629,13 +629,13 @@
  246   82  205   24 Button Connect to Server…
  252   82  123   24 text Connect to Server…
  405   82   40   24 text Ctrl+K
- 246  115  181   24 Button Raspberry Pi
- 272  115  149   24 text Raspberry Pi
+ 246  115  157   24 Button Raspberry Pi
+ 272  115  125   24 text Raspberry Pi
  427  115   24   24 Button Unpin “Raspberry Pi”
  252  120   14   14 Image 
  432  120   14   14 Image 
- 246  139  181   24 Button web
- 272  139  149   24 text web
+ 246  139  157   24 Button web
+ 272  139  125   24 text web
  427  139   24   24 Button Unpin “web”
  252  144   14   14 Image 
  432  144   14   14 Image 
@@ -799,13 +799,13 @@
  426  114  205   24 Button Connect to Server…
  432  114  123   24 text Connect to Server…
  585  114   40   24 text Ctrl+K
- 426  147  181   24 Button Raspberry Pi
- 452  147  149   24 text Raspberry Pi
+ 426  147  157   24 Button Raspberry Pi
+ 452  147  125   24 text Raspberry Pi
  607  147   24   24 Button Unpin “Raspberry Pi”
  432  152   14   14 Image 
  612  152   14   14 Image 
- 426  171  181   24 Button web
- 452  171  149   24 text web
+ 426  171  157   24 Button web
+ 452  171  125   24 text web
  607  171   24   24 Button Unpin “web”
  432  176   14   14 Image 
  612  176   14   14 Image 
@@ -814,90 +814,90 @@
  611  209   14   14 Image 
  639  204  198   24 Button Raspberry Pi
  665  204  166   24 text Raspberry Pi
- 837  204   24   24 Button Unpin “Raspberry Pi”
+ 861  204   24   24 Button Unpin “Raspberry Pi”
  645  209   14   14 Image 
- 842  209   14   14 Image 
- 639  234  222   24 Button disabled Work
- 645  234  210   24 text Work
- 639  258  222   24 Button Backup
+ 866  209   14   14 Image 
+ 639  234  246   24 Button disabled Work
+ 645  234  234   24 text Work
+ 639  258  246   24 Button Backup
  665  258  166   24 text Backup
  645  263   14   14 Image 
- 639  288  222   24 Button disabled Work / Web
- 645  288  210   24 text Work / Web
- 639  312  222   24 Button Staging
+ 639  288  246   24 Button disabled Work / Web
+ 645  288  234   24 text Work / Web
+ 639  312  246   24 Button Staging
  665  312  166   24 text Staging
  645  317   14   14 Image 
  639  336  198   24 Button web
  665  336  166   24 text web
- 837  336   24   24 Button Unpin “web”
+ 861  336   24   24 Button Unpin “web”
  645  341   14   14 Image 
- 842  341   14   14 Image 
- 639  366  222   24 Button disabled ~/.ssh/config
- 645  366  210   24 text ~/.ssh/config
- 639  390  222   24 Button database
+ 866  341   14   14 Image 
+ 639  366  246   24 Button disabled ~/.ssh/config
+ 645  366  234   24 text ~/.ssh/config
+ 639  390  246   24 Button database
  665  390  166   24 text database
  645  395   14   14 Image 
- 639  414  222   24 Button archive-of-the-department
+ 639  414  246   24 Button archive-of-the-department
  665  414  166   24 text archive-of-the-department
  645  419   14   14 Image 
 
 == 13-menu-of-connections-tree
  426   66  210   24 Button Raspberry Pi
  452   66  178   24 text Raspberry Pi
- 636   66   24   24 Button Unpin “Raspberry Pi”
+ 660   66   24   24 Button Unpin “Raspberry Pi”
  432   71   14   14 Image 
- 641   71   14   14 Image 
- 426   96  234   24 Button disabled Work
- 432   96  222   24 text Work
- 426  120  234   24 Button Backup
+ 665   71   14   14 Image 
+ 426   96  258   24 Button disabled Work
+ 432   96  246   24 text Work
+ 426  120  258   24 Button Backup
  464  120  166   24 text Backup
  444  125   14   14 Image 
- 426  150  234   24 Button disabled Work / Web
- 432  150  222   24 text Work / Web
- 426  174  234   24 Button Staging
+ 426  150  258   24 Button disabled Work / Web
+ 432  150  246   24 text Work / Web
+ 426  174  258   24 Button Staging
  464  174  166   24 text Staging
  444  179   14   14 Image 
  426  198  210   24 Button web
  464  198  166   24 text web
- 636  198   24   24 Button Unpin “web”
+ 660  198   24   24 Button Unpin “web”
  444  203   14   14 Image 
- 641  203   14   14 Image 
- 426  228  234   24 Button disabled ~/.ssh/config
- 432  228  222   24 text ~/.ssh/config
- 426  252  234   24 Button database
+ 665  203   14   14 Image 
+ 426  228  258   24 Button disabled ~/.ssh/config
+ 432  228  246   24 text ~/.ssh/config
+ 426  252  258   24 Button database
  464  252  166   24 text database
  444  257   14   14 Image 
- 426  276  234   24 Button archive-of-the-department
+ 426  276  258   24 Button archive-of-the-department
  464  276  166   24 text archive-of-the-department
  444  281   14   14 Image 
 
 == 14-menu-of-connections-blocks
  426   66  198   24 Button Raspberry Pi
  452   66  166   24 text Raspberry Pi
- 624   66   24   24 Button Unpin “Raspberry Pi”
+ 648   66   24   24 Button Unpin “Raspberry Pi”
  432   71   14   14 Image 
- 629   71   14   14 Image 
- 426   96  222   24 Button disabled Work
- 432   96  210   24 text Work
- 426  120  222   24 Button Backup
+ 653   71   14   14 Image 
+ 426   96  246   24 Button disabled Work
+ 432   96  234   24 text Work
+ 426  120  246   24 Button Backup
  452  120  166   24 text Backup
  432  125   14   14 Image 
- 426  150  222   24 Button disabled Work / Web
- 432  150  210   24 text Work / Web
- 426  174  222   24 Button Staging
+ 426  150  246   24 Button disabled Work / Web
+ 432  150  234   24 text Work / Web
+ 426  174  246   24 Button Staging
  452  174  166   24 text Staging
  432  179   14   14 Image 
  426  198  198   24 Button web
  452  198  166   24 text web
- 624  198   24   24 Button Unpin “web”
+ 648  198   24   24 Button Unpin “web”
  432  203   14   14 Image 
- 629  203   14   14 Image 
- 426  228  222   24 Button disabled ~/.ssh/config
- 432  228  210   24 text ~/.ssh/config
- 426  252  222   24 Button database
+ 653  203   14   14 Image 
+ 426  228  246   24 Button disabled ~/.ssh/config
+ 432  228  234   24 text ~/.ssh/config
+ 426  252  246   24 Button database
  452  252  166   24 text database
  432  257   14   14 Image 
- 426  276  222   24 Button archive-of-the-department
+ 426  276  246   24 Button archive-of-the-department
  452  276  166   24 text archive-of-the-department
  432  281   14   14 Image 
 
@@ -911,10 +911,10 @@
  312  154  123   24 text Connect to Server…
  465  154   40   24 text Ctrl+K
  306  187  205   24 Button Raspberry Pi
- 332  187  173   24 text Raspberry Pi
+ 332  187  149   24 text Raspberry Pi
  312  192   14   14 Image 
  306  211  205   24 Button web
- 332  211  173   24 text web
+ 332  211  149   24 text web
  312  216   14   14 Image 
 
 == 16-menu-of-a-file
@@ -4239,18 +4239,18 @@
  502  492   24   24 Image About this
 1048  496   16   16 Image 
  507  497   14   14 Image 
- 448  521  622   34 Groupbox Start in
- 448  524  247   28 text Start in
- 747  524  323   28 TextInput Start in = 
+ 448  521  622   34 Groupbox Folder on the server
+ 448  524  247   28 text Folder on the server
+ 747  524  323   28 TextInput Folder on the server = 
  756  530  305   16 text the login folder
- 448  555  622   34 Groupbox Local folder
- 448  558   74   28 text Local folder
- 747  558  234   28 TextInput Local folder = 
+ 448  555  622   34 Groupbox Folder on this computer
+ 448  558  147   28 text Folder on this computer
+ 747  558  234   28 TextInput Folder on this computer = 
  987  558   83   28 Button Choose…
  999  558   59   28 text Choose…
- 524  560   24   24 Image About this
+ 597  560   24   24 Image About this
  756  564  216   16 text 
- 529  565   14   14 Image 
+ 602  565   14   14 Image 
  448  589  622   38 Groupbox Replace a file only when the new one is complete
  448  592  219   32 text Replace a file only when the new one is complete
  747  594  323   28 Combobox Replace a file only when the new one is complete = Default (On)
@@ -4393,18 +4393,18 @@
  502  492   24   24 Image About this
 1048  496   16   16 Image 
  507  497   14   14 Image 
- 448  521  622   34 Groupbox Start in
- 448  524  247   28 text Start in
- 747  524  323   28 TextInput Start in = 
+ 448  521  622   34 Groupbox Folder on the server
+ 448  524  247   28 text Folder on the server
+ 747  524  323   28 TextInput Folder on the server = 
  756  530  305   16 text the login folder
- 448  555  622   34 Groupbox Local folder
- 448  558   74   28 text Local folder
- 747  558  234   28 TextInput Local folder = 
+ 448  555  622   34 Groupbox Folder on this computer
+ 448  558  147   28 text Folder on this computer
+ 747  558  234   28 TextInput Folder on this computer = 
  987  558   83   28 Button Choose…
  999  558   59   28 text Choose…
- 524  560   24   24 Image About this
+ 597  560   24   24 Image About this
  756  564  216   16 text 
- 529  565   14   14 Image 
+ 602  565   14   14 Image 
  448  589  622   38 Groupbox Replace a file only when the new one is complete
  448  592  219   32 text Replace a file only when the new one is complete
  747  594  323   28 Combobox Replace a file only when the new one is complete = Default (On)
@@ -4981,59 +4981,62 @@
  392  342  496   34 Groupbox Name
  392  345  226   28 text Name
  630  345  258   28 TextInput Name = 
- 639  351  240   16 text Documents ↔ website
+ 639  351  240   16 text Documents
  392  376  496   34 Groupbox Icon
  392  379  226   28 text Icon
  630  379   91   28 Button Default
  664  379   45   28 text Default
  642  385   16   16 Image 
- 392  410  496   34 Groupbox Left pane
- 392  413  226   28 text Left pane
- 630  413  169   28 TextInput Left pane = ~/Documents
- 805  413   83   28 Button Choose…
- 817  413   59   28 text Choose…
- 392  444  496   34 Groupbox Right pane
- 392  447  226   28 text Right pane
- 630  447  169   28 TextInput Right pane = ~/Projects/website
+ 392  410  496   34 Groupbox Opens
+ 392  413  226   28 text Opens
+ 630  413  258   28 Combobox Opens = One folder
+ 639  413  218   28 text One folder
+ 866  419   16   16 Image 
+ 392  444  496   34 Groupbox Folder
+ 392  447  226   28 text Folder
+ 630  447  169   28 TextInput Folder = ~/Documents
  805  447   83   28 Button Choose…
  817  447   59   28 text Choose…
- 392  496  125   28 Button Only This Folder
- 404  496  101   28 text Only This Folder
  773  496   49   28 Button Add
  785  496   25   28 text Add
  828  496   60   28 Button Close
  840  496   36   28 text Close
 
 == 67-favorite
- 392  294   90   42 text Edit Favorite
- 392  342  496   34 Groupbox Name
- 392  345  226   28 text Name
- 630  345  258   28 TextInput Name = Website
- 392  376  496   34 Groupbox Icon
- 392  379  226   28 text Icon
- 630  379   91   28 Button Default
- 664  379   45   28 text Default
- 642  385   16   16 Image 
- 392  410  496   34 Groupbox Left pane
- 392  413  226   28 text Left pane
- 630  413  169   28 TextInput Left pane = ~/Projects/website
- 805  413   83   28 Button Choose…
- 817  413   59   28 text Choose…
- 392  444  496   34 Groupbox Right pane
- 392  447  226   28 text Right pane
- 630  447  169   28 TextInput Right pane = sftp://web/srv/www
- 805  447   83   28 Button Choose…
- 817  447   59   28 text Choose…
- 392  496   80   28 Button disabled Move Up
- 404  496   56   28 text Move Up
- 478  496   97   28 Button Move Down
- 490  496   73   28 text Move Down
- 581  496   74   28 Button Remove
- 593  496   50   28 text Remove
- 767  496   55   28 Button Save
- 779  496   31   28 text Save
- 828  496   60   28 Button Close
- 840  496   36   28 text Close
+ 392  277   90   42 text Edit Favorite
+ 392  325  496   34 Groupbox Name
+ 392  328  226   28 text Name
+ 630  328  258   28 TextInput Name = Website
+ 392  359  496   34 Groupbox Icon
+ 392  362  226   28 text Icon
+ 630  362   91   28 Button Default
+ 664  362   45   28 text Default
+ 642  368   16   16 Image 
+ 392  393  496   34 Groupbox Opens
+ 392  396  226   28 text Opens
+ 630  396  258   28 Combobox Opens = A folder in each pane
+ 639  396  218   28 text A folder in each pane
+ 866  402   16   16 Image 
+ 392  427  496   34 Groupbox Left pane
+ 392  430  226   28 text Left pane
+ 630  430  169   28 TextInput Left pane = ~/Projects/website
+ 805  430   83   28 Button Choose…
+ 817  430   59   28 text Choose…
+ 392  461  496   34 Groupbox Right pane
+ 392  464  226   28 text Right pane
+ 630  464  169   28 TextInput Right pane = sftp://web/srv/www
+ 805  464   83   28 Button Choose…
+ 817  464   59   28 text Choose…
+ 392  513   80   28 Button disabled Move Up
+ 404  513   56   28 text Move Up
+ 478  513   97   28 Button Move Down
+ 490  513   73   28 text Move Down
+ 581  513   74   28 Button Remove
+ 593  513   50   28 text Remove
+ 767  513   55   28 Button Save
+ 779  513   31   28 text Save
+ 828  513   60   28 Button Close
+ 840  513   36   28 text Close
 
 == 68-command
  343  215  106   42 text Edit Command

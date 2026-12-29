@@ -484,6 +484,16 @@ fn everything_is_pressed_where_it_is() {
     assert!(window().menus.model().row_count() == 2 && shown(0).len() == 6);
     window().menus.close();
     stage::settle();
+    // The folder on this computer that belongs to a connection comes with it, wherever it is opened.
+    let music = s.home.join("Music");
+    settings::update(settings::Change::Favorites, |s| drop(s.servers.get_mut("web").unwrap().insert("local-folder".into(), music.to_string_lossy().into_owned())));
+    a.activate(1);
+    let tabs = r.tabs.borrow().len();
+    a.connect(&shellship_model::vfs::Server::new("web"), false);
+    assert_eq!((l.tab().loc(), r.tabs.borrow().len()), (shellship_model::vfs::Location::Local(music), tabs + 1));
+    settings::update(settings::Change::Favorites, |s| drop(s.servers.get_mut("web").unwrap().remove("local-folder")));
+    r.close(r.at.get());
+    stage::settle();
     // A favorite can be a pair: it has a folder for each pane, and a name.
     let at = |p: &str| shellship_model::vfs::Location::Local(s.home.join(p));
     let (left, right) = (at("Documents/Reports"), at("Projects/website"));
@@ -494,7 +504,10 @@ fn everything_is_pressed_where_it_is() {
     let _ = s.draw();
     on(&s, "Favorites");
     on(&s, "Add to Favorites…");
-    a.frames.top().expect("a form").frame.clone().set("name", "Both of them");
+    let form = a.frames.top().expect("a form").frame.clone();
+    assert_eq!(form.view().rows.iter().filter(|r| ["left", "right"].contains(&&*r.id)).map(|r| r.id.clone()).collect::<Vec<_>>(), ["right"], "the folder of the pane that is used");
+    form.clone().set("opens", "both");
+    form.set("name", "Both of them");
     let _ = s.draw();
     on(&s, "Add");
     l.tab().browser.navigate(at("Music"));

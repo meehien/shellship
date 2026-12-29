@@ -170,13 +170,12 @@
  815  350   92   34 GtkMenuButton 
  815  350   92   34 GtkToggleButton off 
  847  355   50   24 GtkLabel Default
- 363  412  290   19 GtkLabel Left pane
- 659  405  248   34 GtkEntry ~
- 363  467  290   19 GtkLabel Right pane
- 659  460  248   34 GtkEntry ~/other
+ 363  412  445   19 GtkLabel Opens
+ 816  412   67   19 GtkLabel One folder
+ 891  414   16   16 GtkImage pan-down-symbolic
+ 363  467  290   19 GtkLabel Folder
+ 659  460  248   34 GtkEntry ~
  569  235  133   19 GtkLabel Add to Favorites
- 349  516  141   34 GtkButton 
- 366  521  107   24 GtkLabel Only This Folder
  798  516   70   34 GtkButton 
  815  521   36   24 GtkLabel Close
  874  516   47   34 GtkButton 
@@ -705,10 +704,10 @@
  425  632   16   16 GtkImage shellship-hint-symbolic
  812  630   65   19 GtkLabel Automatic
  885  632   16   16 GtkImage pan-down-symbolic
- 366  685  241   19 GtkLabel Start in
+ 366  685  241   19 GtkLabel Folder on the server
  653  678  248   34 GtkEntry 
- 366  740   74   19 GtkLabel Local folder
- 446  742   16   16 GtkImage shellship-hint-symbolic
+ 366  740  151   19 GtkLabel Folder on this computer
+ 523  742   16   16 GtkImage shellship-hint-symbolic
  653  733  248   34 GtkEntry 
  366  795  307   19 GtkLabel Replace a file only when the new one is complete
  679  797   16   16 GtkImage shellship-hint-symbolic
